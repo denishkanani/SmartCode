@@ -289,11 +289,15 @@ export function DashboardView({ summary, loading, onNavigate }: DashboardViewPro
                   <div className="text-xs text-slate-400">Local Git & GitHub Status</div>
                   <div className="mt-1 text-sm text-slate-200">
                     {gitStatus?.isGitRepo
-                      ? `Branch ${gitStatus.branch || 'main'} · ${gitStatus.changedFiles.length} uncommitted change${
+                      ? `Branch ${gitStatus.branch || 'main'}${
+                          gitStatus.upstream
+                            ? ` (${gitStatus.upstream} ↑${gitStatus.ahead ?? 0} ↓${gitStatus.behind ?? 0})`
+                            : ''
+                        } · ${gitStatus.changedFiles.length} uncommitted change${
                           gitStatus.changedFiles.length === 1 ? '' : 's'
                         } · ${gitStatus.commits.length} local commit${
                           gitStatus.commits.length === 1 ? '' : 's'
-                        }`
+                        }${gitStatus.inMergeConflict ? ' · MERGE CONFLICT' : ''}`
                       : 'Local Git repository not initialized yet'}
                   </div>
                 </div>

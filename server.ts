@@ -53,6 +53,7 @@ import {
   rotateVSCodeBridgeToken,
   updateAiSession,
   updateExecutionPolicy,
+  updateGitHubIssueRun,
   updateGitHubPrDraft,
   updateProjectMemory,
   updateProjectSettings,
@@ -173,6 +174,7 @@ import {
   getGitFileAtRef,
   getGitFileDiff,
   getLocalGitStatus,
+  getPullRequestPreflight,
   initLocalGitRepo,
   listGitConflicts,
   previewCloneDestination,
@@ -181,7 +183,9 @@ import {
   renameGitBranch,
   resolveGitConflictFile,
   revertGitCommit,
+  setGitBranchUpstream,
   stageGitFiles,
+  stageGitPatch,
   suggestCommitMessage,
   unstageGitFiles,
 } from './server/git.ts';
@@ -222,6 +226,7 @@ import {
   deleteGitHubSession,
   getGitHubSession,
   getRedirectUri,
+  getRequestRedirectUri,
   isAllowedRequestOrigin,
   renderOAuthCallbackHtml,
   saveGitHubSession,
@@ -416,7 +421,7 @@ export function createApp() {
         client_id: process.env['GITHUB_CLIENT_ID'] || '',
         client_secret: process.env['GITHUB_CLIENT_SECRET'] || '',
         code,
-        redirect_uri: getRedirectUri('/auth/callback'),
+        redirect_uri: getRequestRedirectUri(req, '/auth/callback'),
       });
       if (stateValidation.codeVerifier) {
         tokenParams.set('code_verifier', stateValidation.codeVerifier);
@@ -509,14 +514,15 @@ export function createApp() {
   });
 
   // --- Protected API Routes ---
-  app.get('/api/github/auth/url', requireAuth, (_req, res) => {
+  app.get('/api/github/auth/url', requireAuth, (req, res) => {
     const clientId = process.env['GITHUB_CLIENT_ID']?.trim();
     const clientSecret = process.env['GITHUB_CLIENT_SECRET']?.trim();
+    const callbackUrl = getRequestRedirectUri(req, '/auth/callback');
     if (!clientId || !clientSecret) {
       res.status(400).json({
         error:
           'GitHub OAuth is not configured on this server. Add GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in server environment secrets.',
-        callbackUrl: getRedirectUri('/auth/callback'),
+        callbackUrl,
         requiredScopes: REQUIRED_GITHUB_SCOPES,
       });
       return;
@@ -530,7 +536,7 @@ export function createApp() {
 
     const params = new URLSearchParams({
       client_id: clientId,
-      redirect_uri: getRedirectUri('/auth/callback'),
+      redirect_uri: callbackUrl,
       response_type: 'code',
       scope: GITHUB_SCOPE,
       state,
@@ -540,7 +546,7 @@ export function createApp() {
     res.json({
       url: `${GITHUB_AUTHORIZE_URL}?${params.toString()}`,
       pkceSupported: true,
-      callbackUrl: getRedirectUri('/auth/callback'),
+      callbackUrl,
       requiredScopes: REQUIRED_GITHUB_SCOPES,
     });
   });
@@ -551,7 +557,7 @@ export function createApp() {
     const oauthConfigured = Boolean(
       process.env['GITHUB_CLIENT_ID']?.trim() && process.env['GITHUB_CLIENT_SECRET']?.trim(),
     );
-    const callbackUrl = getRedirectUri('/auth/callback');
+    const callbackUrl = getRequestRedirectUri(req, '/auth/callback');
 
     if (!session) {
       res.json({
@@ -634,7 +640,7 @@ export function createApp() {
   });
 
   app.post('/api/github/disconnect', requireAuth, async (req, res) => {
-    if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+    if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
       res.status(403).json({ error: 'Forbidden origin' });
       return;
     }
@@ -793,7 +799,7 @@ export function createApp() {
       shell: detectShellCapabilities(),
       dataDir: getDataDir(),
       workspacesDir: getWorkspacesDir(),
-      callbackUrl: getRedirectUri('/auth/callback'),
+      callbackUrl: getRequestRedirectUri(req, '/auth/callback'),
     });
   });
 
@@ -2780,7 +2786,12 @@ export function createApp() {
 
   // --- Approvals Queue ---
   app.get('/api/projects/:id/approvals', requireAuth, (req, res) => {
-    res.json({ approvals: listApprovals(String(req.params['id'])) });
+    const project = getProjectById(String(req.params['id']));
+    if (!project) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    res.json({ approvals: listApprovals(project.id) });
   });
 
   app.post('/api/approvals/:id/resolve', requireAuth, async (req, res) => {
@@ -2857,13 +2868,18 @@ export function createApp() {
             accessToken: gh?.accessToken,
           },
         );
+        try {
+          syncProjectKnowledgeGraph(approval.projectId);
+        } catch {
+          // non-fatal
+        }
       } else if (approval.actionType === 'git_branch_delete') {
         executionResult = deleteGitBranch(approval.projectId, String(approval.payload['name'] || ''), {
           confirmDelete: true,
           force: Boolean(approval.payload['force']),
         });
       } else if (approval.actionType === 'github_issue_write') {
-        if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+        if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
           throw new Error('Forbidden origin for GitHub Issue action.');
         }
         const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
@@ -2911,7 +2927,7 @@ export function createApp() {
           throw new Error(`Unsupported GitHub issue operation "${op}".`);
         }
       } else if (approval.actionType === 'github_pr') {
-        if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+        if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
           throw new Error('Forbidden origin for GitHub Pull Request action.');
         }
         const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
@@ -2919,34 +2935,65 @@ export function createApp() {
         if (!gh) {
           throw new Error('GitHub account must be connected to create a Pull Request.');
         }
-        const createdPr = await createGitHubPullRequest(
-          gh.accessToken,
-          String(approval.payload['ownerRepo']),
-          {
-            title: String(approval.payload['title']),
-            body: String(approval.payload['body'] || ''),
-            head: String(approval.payload['head']),
-            base: String(approval.payload['base'] || 'main'),
-            draft: Boolean(approval.payload['draft']),
-          },
-        );
+        const ownerRepo = String(approval.payload['ownerRepo']);
+        const headBranch = String(approval.payload['head']);
+        const baseBranch = String(approval.payload['base'] || 'main');
+        const createdPr = await createGitHubPullRequest(gh.accessToken, ownerRepo, {
+          title: String(approval.payload['title']),
+          body: String(approval.payload['body'] || ''),
+          head: headBranch,
+          base: baseBranch,
+          draft: Boolean(approval.payload['draft']),
+        });
         const draftId = approval.payload['draftId'] ? String(approval.payload['draftId']) : null;
+        let linkedIssues: number[] = [];
+        let changedFiles: string[] = [];
         if (draftId) {
           try {
-            assertGitHubPrDraftBelongsToProject(draftId, approval.projectId);
+            const draft = assertGitHubPrDraftBelongsToProject(draftId, approval.projectId);
+            linkedIssues = draft.linkedIssues;
+            changedFiles = draft.changedFiles;
             updateGitHubPrDraft(draftId, {
               status: 'published',
               prNumber: createdPr.number,
               prUrl: createdPr.htmlUrl,
             });
-            syncProjectKnowledgeGraph(approval.projectId);
           } catch {
             // non-fatal
           }
         }
+        if (linkedIssues.length > 0) {
+          try {
+            const runs = listGitHubIssueRuns(approval.projectId, 30);
+            for (const run of runs) {
+              if (run.ownerRepo.toLowerCase() === ownerRepo.toLowerCase() && linkedIssues.includes(run.issueNumber)) {
+                updateGitHubIssueRun(run.id, { prNumber: createdPr.number, prUrl: createdPr.htmlUrl });
+              }
+            }
+          } catch {
+            // non-fatal
+          }
+        }
+        try {
+          createMemoryEntry({
+            projectId: approval.projectId,
+            category: 'implementation_decisions',
+            title: `Published GitHub PR #${createdPr.number}: ${createdPr.title.slice(0, 80)}`,
+            content: `Created Pull Request #${createdPr.number} (${headBranch} -> ${baseBranch}) on ${ownerRepo}. URL: ${createdPr.htmlUrl}`,
+            sourceReference: `github:pr:${ownerRepo}#${createdPr.number}`,
+            importanceScore: 80,
+            verificationStatus: 'verified_fact',
+            relatedFiles: changedFiles,
+            changedBy: 'github_pr_published',
+            changeReason: 'Approved Pull Request published to GitHub',
+          });
+          syncProjectKnowledgeGraph(approval.projectId);
+        } catch {
+          // non-fatal
+        }
         executionResult = createdPr;
       } else if (approval.actionType === 'github_pr_merge') {
-        if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+        if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
           throw new Error('Forbidden origin for GitHub Pull Request merge.');
         }
         const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
@@ -2954,10 +3001,25 @@ export function createApp() {
         if (!gh) {
           throw new Error('GitHub account must be connected to merge a Pull Request.');
         }
-        executionResult = await mergeGitHubPullRequest(
+        const ownerRepo = String(approval.payload['ownerRepo'] || '');
+        const prNumber = Number(approval.payload['prNumber'] || 0);
+        const [repoInfo, prDetail] = await Promise.all([
+          getGitHubRepo(gh.accessToken, ownerRepo),
+          getGitHubPullRequestDetail(gh.accessToken, ownerRepo, prNumber),
+        ]);
+        if (repoInfo.permissions && !repoInfo.permissions.push && !repoInfo.permissions.admin) {
+          throw new Error(`Insufficient GitHub permissions to merge PR #${prNumber} on ${ownerRepo}.`);
+        }
+        if (prDetail.merged || prDetail.state !== 'open') {
+          throw new Error(`Pull Request #${prNumber} is ${prDetail.merged ? 'already merged' : `not open (${prDetail.state})`}.`);
+        }
+        if (prDetail.mergeable === false || prDetail.mergeableState === 'dirty') {
+          throw new Error(`Pull Request #${prNumber} has merge conflicts or is not mergeable.`);
+        }
+        const mergeResult = await mergeGitHubPullRequest(
           gh.accessToken,
-          String(approval.payload['ownerRepo'] || ''),
-          Number(approval.payload['prNumber'] || 0),
+          ownerRepo,
+          prNumber,
           {
             mergeMethod:
               approval.payload['mergeMethod'] === 'squash' ||
@@ -2972,6 +3034,26 @@ export function createApp() {
               : undefined,
           },
         );
+        if (mergeResult.merged) {
+          try {
+            createMemoryEntry({
+              projectId: approval.projectId,
+              category: 'completed_features',
+              title: `Merged PR #${prNumber}: ${prDetail.title.slice(0, 80)}`,
+              content: `Merged Pull Request #${prNumber} (${prDetail.headRef} -> ${prDetail.baseRef}) into ${ownerRepo}. SHA: ${mergeResult.sha || 'unknown'}.`,
+              sourceReference: `github:pr:${ownerRepo}#${prNumber}`,
+              importanceScore: 86,
+              verificationStatus: 'verified_fact',
+              relatedFiles: prDetail.files.map((f) => f.filename).slice(0, 15),
+              changedBy: 'github_pr_merged',
+              changeReason: 'Approved Pull Request merged on GitHub',
+            });
+            syncProjectKnowledgeGraph(approval.projectId);
+          } catch {
+            // non-fatal
+          }
+        }
+        executionResult = mergeResult;
       }
 
       logActivity(approval.projectId, 'security', `Approved & executed: ${approval.title}`, 'success');
@@ -3030,6 +3112,15 @@ export function createApp() {
       res.json({ git: stageGitFiles(String(req.params['id']), paths) });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Git stage failed' });
+    }
+  });
+
+  app.post('/api/projects/:id/git/stage-patch', requireAuth, (req, res) => {
+    try {
+      const { filePath, patch } = (req.body || {}) as { filePath?: string; patch?: string };
+      res.json({ git: stageGitPatch(String(req.params['id']), String(filePath || ''), String(patch || '')) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Git hunk stage failed' });
     }
   });
 
@@ -3156,9 +3247,28 @@ export function createApp() {
     }
   });
 
+  app.post('/api/projects/:id/git/branch/upstream', requireAuth, (req, res) => {
+    try {
+      const { branch, upstream } = (req.body || {}) as { branch?: string; upstream?: string };
+      res.json({
+        git: setGitBranchUpstream(
+          String(req.params['id']),
+          String(branch || ''),
+          String(upstream || ''),
+        ),
+      });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to set upstream branch' });
+    }
+  });
+
   app.post('/api/projects/:id/git/branch/delete', requireAuth, (req, res) => {
     try {
-      const projectId = String(req.params['id']);
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
       const { name, force, confirmDelete, queueApproval } = (req.body || {}) as {
         name?: string;
         force?: boolean;
@@ -3167,7 +3277,7 @@ export function createApp() {
       };
       if (queueApproval) {
         const approval = createApproval({
-          projectId,
+          projectId: project.id,
           actionType: 'git_branch_delete',
           title: `Approve Delete Branch "${String(name || '')}"`,
           description: `Delete local Git branch "${String(name || '')}"${force ? ' (force)' : ''}.`,
@@ -3178,7 +3288,7 @@ export function createApp() {
         return;
       }
       res.json({
-        git: deleteGitBranch(projectId, String(name || ''), { confirmDelete, force }),
+        git: deleteGitBranch(project.id, String(name || ''), { confirmDelete, force }),
       });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Branch delete failed' });
@@ -3228,7 +3338,11 @@ export function createApp() {
 
   app.post('/api/projects/:id/git/push-request', requireAuth, (req, res) => {
     try {
-      const projectId = String(req.params['id']);
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
       const { remote = 'origin', branch, force, confirmForcePush } = (req.body || {}) as {
         remote?: string;
         branch?: string;
@@ -3242,7 +3356,7 @@ export function createApp() {
         return;
       }
       const approval = createApproval({
-        projectId,
+        projectId: project.id,
         actionType: force ? 'git_push_force' : 'git_push',
         title: `Approve Git ${force ? 'Force Push' : 'Push'} (${remote}${branch ? `/${branch}` : ''})`,
         description: force
@@ -3382,7 +3496,7 @@ export function createApp() {
 
   app.post('/api/github/repos', requireAuth, async (req, res) => {
     try {
-      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
         res.status(403).json({ error: 'Forbidden origin' });
         return;
       }
@@ -3419,7 +3533,7 @@ export function createApp() {
 
   app.post('/api/github/clone', requireAuth, (req, res) => {
     try {
-      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
         res.status(403).json({ error: 'Forbidden origin' });
         return;
       }
@@ -3458,8 +3572,14 @@ export function createApp() {
       const state =
         req.query['state'] === 'closed' || req.query['state'] === 'all' ? req.query['state'] : 'open';
       const labels = typeof req.query['labels'] === 'string' ? req.query['labels'] : undefined;
+      const assignee = typeof req.query['assignee'] === 'string' ? req.query['assignee'] : undefined;
       const query = typeof req.query['query'] === 'string' ? req.query['query'] : undefined;
-      const issues = await listGitHubIssues(gh.accessToken, repo, { state, labels, query });
+      const issues = await listGitHubIssues(gh.accessToken, repo, {
+        state,
+        labels,
+        assignee,
+        query,
+      });
       res.json({ issues });
     } catch (err) {
       sendGitHubRouteError(res, err, 'Failed to load issues');
@@ -3485,7 +3605,7 @@ export function createApp() {
 
   app.post('/api/github/issues/create', requireAuth, async (req, res) => {
     try {
-      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
         res.status(403).json({ error: 'Forbidden origin' });
         return;
       }
@@ -3521,7 +3641,7 @@ export function createApp() {
 
   app.patch('/api/github/issues/:number', requireAuth, async (req, res) => {
     try {
-      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
         res.status(403).json({ error: 'Forbidden origin' });
         return;
       }
@@ -3558,7 +3678,7 @@ export function createApp() {
 
   app.post('/api/github/issues/:number/comments', requireAuth, async (req, res) => {
     try {
-      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
         res.status(403).json({ error: 'Forbidden origin' });
         return;
       }
@@ -3591,7 +3711,12 @@ export function createApp() {
 
   app.post('/api/projects/:id/github/issues/write-request', requireAuth, (req, res) => {
     try {
-      const projectId = String(req.params['id']);
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const projectId = project.id;
       const { operation, ownerRepo, issueNumber, title, body, state, labels, assignees } =
         (req.body || {}) as {
           operation?: 'create' | 'comment' | 'update';
@@ -3662,7 +3787,7 @@ export function createApp() {
 
   app.patch('/api/github/pulls/:number', requireAuth, async (req, res) => {
     try {
-      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
         res.status(403).json({ error: 'Forbidden origin' });
         return;
       }
@@ -3698,7 +3823,7 @@ export function createApp() {
 
   app.post('/api/github/pulls/:number/comments', requireAuth, async (req, res) => {
     try {
-      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
         res.status(403).json({ error: 'Forbidden origin' });
         return;
       }
@@ -3731,7 +3856,7 @@ export function createApp() {
 
   app.post('/api/github/pulls/:number/reviewers', requireAuth, async (req, res) => {
     try {
-      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
         res.status(403).json({ error: 'Forbidden origin' });
         return;
       }
@@ -3764,7 +3889,12 @@ export function createApp() {
 
   app.post('/api/projects/:id/github/pr-merge-request', requireAuth, (req, res) => {
     try {
-      const projectId = String(req.params['id']);
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const projectId = project.id;
       const { ownerRepo, prNumber, mergeMethod = 'merge', commitTitle, commitMessage } =
         (req.body || {}) as {
           ownerRepo?: string;
@@ -3802,7 +3932,7 @@ export function createApp() {
 
   app.post('/api/projects/:id/github/fix-issue', requireAuth, async (req, res) => {
     try {
-      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
         res.status(403).json({ error: 'Forbidden origin' });
         return;
       }
@@ -3857,6 +3987,22 @@ export function createApp() {
     }
   });
 
+  app.get('/api/projects/:id/github/pr-preflight', requireAuth, (req, res) => {
+    try {
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const ownerRepo = String(req.query['ownerRepo'] || '');
+      const head = typeof req.query['head'] === 'string' ? req.query['head'] : undefined;
+      const base = typeof req.query['base'] === 'string' ? req.query['base'] : undefined;
+      res.json({ preflight: getPullRequestPreflight(project.id, ownerRepo, head, base) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to inspect PR preflight' });
+    }
+  });
+
   app.get('/api/projects/:id/github/pr-drafts', requireAuth, (req, res) => {
     const project = getProjectById(String(req.params['id']));
     if (!project) {
@@ -3868,7 +4014,12 @@ export function createApp() {
 
   app.post('/api/projects/:id/github/pr-draft', requireAuth, async (req, res) => {
     try {
-      const projectId = String(req.params['id']);
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const projectId = project.id;
       const { ownerRepo, headBranch, baseBranch, linkedIssueNumbers, customNotes, provider } =
         (req.body || {}) as {
           ownerRepo?: string;
@@ -3943,7 +4094,12 @@ export function createApp() {
 
   app.post('/api/projects/:id/github/pr-request', requireAuth, (req, res) => {
     try {
-      const projectId = String(req.params['id']);
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const projectId = project.id;
       const { ownerRepo, title, body, head, base = 'main', draft } = req.body as {
         ownerRepo?: string;
         title?: string;
@@ -3979,7 +4135,7 @@ export function createApp() {
     res.json({
       events: listGitHubWebhookEvents(project.id),
       webhookSecretConfigured: Boolean(process.env['GITHUB_WEBHOOK_SECRET']?.trim()),
-      webhookEndpoint: `${getRedirectUri('')}/api/github/webhooks`,
+      webhookEndpoint: getRequestRedirectUri(req, '/api/github/webhooks'),
     });
   });
 

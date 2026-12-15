@@ -33,6 +33,7 @@ import {
   validateGitCommitHash,
   validateGitHubCloneUrl,
   validateGitRefName,
+  validateGitRevisionSpec,
 } from './security.ts';
 import { isPathInsideBoundary, resolvePlatformBinary } from './windowsCompat.ts';
 import type {
@@ -45,6 +46,7 @@ import type {
   GitFileDiffResult,
   GitInstallationInfo,
   GitLocalStatus,
+  GitPrPreflight,
   GitRemoteInfo,
   ProjectRecord,
 } from '../src/types/smartcode.ts';
@@ -470,6 +472,29 @@ export function getLocalGitStatus(workspaceRoot: string, projectId?: string): Gi
       }
     }
 
+    // Include remote tracking branches in branchDetails
+    try {
+      const remoteRefsRaw = runGitOut(gitRoot, [
+        'for-each-ref',
+        '--format=%(refname:short)',
+        'refs/remotes',
+      ]);
+      for (const rName of remoteRefsRaw.split(/\r?\n/).filter(Boolean)) {
+        const trimmed = rName.trim();
+        if (!trimmed || trimmed.endsWith('/HEAD')) continue;
+        branchDetails.push({
+          name: trimmed,
+          current: false,
+          remote: true,
+          upstream: null,
+          ahead: 0,
+          behind: 0,
+        });
+      }
+    } catch {
+      // ignore if no remote refs
+    }
+
     if (branches.length === 0) {
       branches.push(branch);
     }
@@ -521,14 +546,14 @@ export function getLocalGitStatus(workspaceRoot: string, projectId?: string): Gi
         'log',
         '-n',
         '25',
-        '--pretty=format:%h|%H|%s|%an|%ae|%aI',
+        '--pretty=format:%h%x1f%H%x1f%s%x1f%an%x1f%ae%x1f%aI',
       ]);
       commits = logRaw
         ? logRaw
             .split(/\r?\n/)
             .filter(Boolean)
             .map((line) => {
-              const [hash, fullHash, message, author, authorEmail, date] = line.split('|');
+              const [hash, fullHash, message, author, authorEmail, date] = line.split('\x1f');
               return {
                 hash: hash || '',
                 fullHash: fullHash || hash || '',
@@ -666,14 +691,14 @@ export function getGitFileDiff(
     ? path.relative(gitRoot, resolveSafeWorkspacePath(gitRoot, opts.filePath.trim())).replace(/\\/g, '/')
     : undefined;
 
-  if (cleanFile && isSensitiveSecretFile(cleanFile)) {
-    throw new Error('Secret files are excluded from Git diff preview for security.');
+  if (cleanFile && isSmartCodeInternalOrSecretPath(cleanFile)) {
+    throw new Error('Secret or internal SmartCode files are excluded from Git diff preview for security.');
   }
 
   let diffText = '';
   if (opts.baseRef && opts.targetRef) {
-    const base = validateGitRefName(opts.baseRef, 'base reference');
-    const target = validateGitRefName(opts.targetRef, 'target reference');
+    const base = validateGitRevisionSpec(opts.baseRef, 'base reference');
+    const target = validateGitRevisionSpec(opts.targetRef, 'target reference');
     const args = ['diff', `${base}..${target}`];
     if (cleanFile) args.push('--', cleanFile);
     diffText = runGit(gitRoot, args, { allowNonZero: true }).stdout;
@@ -738,7 +763,7 @@ export function getGitFileAtRef(
   if (!rel || isSensitiveSecretFile(rel)) {
     throw new Error('Cannot inspect historical version of sensitive or invalid path.');
   }
-  const cleanRef = ref.trim() === 'HEAD' ? 'HEAD' : validateGitRefName(ref, 'Git reference');
+  const cleanRef = ref.trim() === 'HEAD' ? 'HEAD' : validateGitRevisionSpec(ref, 'Git reference');
   const content = runGit(gitRoot, ['show', `${cleanRef}:${rel}`]).stdout;
   return { filePath: rel, ref: cleanRef, content: redactSecrets(content) };
 }
@@ -797,6 +822,43 @@ export function stageGitFiles(projectId: string, paths?: string[]): GitLocalStat
       'warning',
     );
   }
+  return getLocalGitStatus(project.rootPath, projectId);
+}
+
+/**
+ * Stages a specific unified diff patch/hunk into the Git index without modifying working tree files.
+ */
+export function stageGitPatch(
+  projectId: string,
+  filePath: string,
+  patchText: string,
+): GitLocalStatus {
+  const { project, gitRoot } = getRepoRootForProject(projectId);
+  const abs = resolveSafeWorkspacePath(gitRoot, filePath.trim());
+  const rel = path.relative(gitRoot, abs).replace(/\\/g, '/');
+  if (isSmartCodeInternalOrSecretPath(rel)) {
+    throw new Error(`Blocked staging patch for secret or internal file: "${rel}".`);
+  }
+  const cleanPatch = patchText.replace(/\r\n/g, '\n');
+  if (!cleanPatch.trim() || !cleanPatch.includes('@@')) {
+    throw new Error('Valid unified diff patch with hunk header (@@) is required.');
+  }
+  const finalPatch = cleanPatch.endsWith('\n') ? cleanPatch : `${cleanPatch}\n`;
+  try {
+    execFileSync(resolvePlatformBinary('git'), ['apply', '--cached', '--unidiff-zero', '-'], {
+      cwd: gitRoot,
+      input: finalPatch,
+      encoding: 'utf8',
+      timeout: 15000,
+      windowsHide: true,
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+    });
+  } catch (err) {
+    const e = err as { stderr?: string; message?: string };
+    throw new Error(redactSecrets((e.stderr || e.message || 'Failed to stage diff patch').trim()));
+  }
+  logActivity(projectId, 'git', `Staged selected diff hunk in ${rel}`, 'info');
   return getLocalGitStatus(project.rootPath, projectId);
 }
 
@@ -1050,6 +1112,19 @@ export function renameGitBranch(
   return getLocalGitStatus(project.rootPath, projectId);
 }
 
+export function setGitBranchUpstream(
+  projectId: string,
+  branchName: string,
+  upstreamRef: string,
+): GitLocalStatus {
+  const { project, gitRoot } = getRepoRootForProject(projectId);
+  const cleanBranch = validateGitRefName(branchName, 'branch');
+  const cleanUpstream = validateGitRefName(upstreamRef, 'upstream branch');
+  runGit(gitRoot, ['branch', `--set-upstream-to=${cleanUpstream}`, cleanBranch]);
+  logActivity(projectId, 'git', `Set upstream for "${cleanBranch}" -> "${cleanUpstream}"`, 'info');
+  return getLocalGitStatus(project.rootPath, projectId);
+}
+
 export function deleteGitBranch(
   projectId: string,
   branchName: string,
@@ -1155,10 +1230,10 @@ export function getGitCommitDetail(projectId: string, rawHash: string): GitCommi
   const headerRaw = runGitOut(gitRoot, [
     'show',
     '--no-patch',
-    '--pretty=format:%h|%H|%an|%ae|%aI|%s|%b',
+    '--pretty=format:%h%x1f%H%x1f%an%x1f%ae%x1f%aI%x1f%s%x1f%b',
     hash,
   ]);
-  const [shortHash, fullHash, author, authorEmail, date, subject, ...bodyParts] = headerRaw.split('|');
+  const [shortHash, fullHash, author, authorEmail, date, subject, ...bodyParts] = headerRaw.split('\x1f');
 
   const numstatRaw = runGit(gitRoot, ['show', '--numstat', '--pretty=format:', hash], {
     allowNonZero: true,
@@ -1175,7 +1250,7 @@ export function getGitCommitDetail(projectId: string, rawHash: string): GitCommi
         deletions: Number.isFinite(Number(delRaw)) ? Number(delRaw) : 0,
       };
     })
-    .filter((f) => Boolean(f.path) && !isSensitiveSecretFile(f.path));
+    .filter((f) => Boolean(f.path) && !isSmartCodeInternalOrSecretPath(f.path));
 
   const patchText = runGit(gitRoot, ['show', '--pretty=format:', hash], {
     allowNonZero: true,
@@ -1188,7 +1263,7 @@ export function getGitCommitDetail(projectId: string, rawHash: string): GitCommi
     authorEmail: authorEmail || '',
     date: date || '',
     subject: subject || '',
-    body: bodyParts.join('|').trim(),
+    body: bodyParts.join('\n').trim(),
     files,
     diffText: redactSecrets(patchText).slice(0, 60000),
   };
@@ -1205,12 +1280,12 @@ export function compareGitRefs(
   diff: GitFileDiffResult;
 } {
   const { gitRoot } = getRepoRootForProject(projectId);
-  const baseRef = validateGitRefName(baseRefInput, 'base reference');
-  const targetRef = validateGitRefName(targetRefInput, 'target reference');
+  const baseRef = validateGitRevisionSpec(baseRefInput, 'base reference');
+  const targetRef = validateGitRevisionSpec(targetRefInput, 'target reference');
 
   const logRaw = runGit(
     gitRoot,
-    ['log', '--pretty=format:%h|%H|%s|%an|%ae|%aI', `${baseRef}..${targetRef}`, '-n', '30'],
+    ['log', '--pretty=format:%h%x1f%H%x1f%s%x1f%an%x1f%ae%x1f%aI', `${baseRef}..${targetRef}`, '-n', '30'],
     { allowNonZero: true },
   ).stdout;
 
@@ -1219,7 +1294,7 @@ export function compareGitRefs(
         .split(/\r?\n/)
         .filter(Boolean)
         .map((line) => {
-          const [hash, fullHash, message, author, authorEmail, date] = line.split('|');
+          const [hash, fullHash, message, author, authorEmail, date] = line.split('\x1f');
           return {
             hash: hash || '',
             fullHash: fullHash || hash || '',
@@ -1477,7 +1552,107 @@ export function continueGitMerge(projectId: string, commitMessage?: string): Git
     runGit(gitRoot, ['commit', '--no-edit']);
   }
   logActivity(projectId, 'git', 'Completed Git merge commit', 'success');
-  return getLocalGitStatus(project.rootPath, projectId);
+  const post = getLocalGitStatus(project.rootPath, projectId);
+  try {
+    const latest = post.commits[0];
+    if (latest) {
+      createMemoryEntry({
+        projectId,
+        category: 'completed_features',
+        title: `Completed Git Merge ${latest.hash}`,
+        content: `Completed merge on branch ${post.branch || 'main'}: ${latest.message}`,
+        sourceReference: `git:merge:${latest.fullHash || latest.hash}`,
+        importanceScore: 60,
+        verificationStatus: 'verified_fact',
+        changedBy: 'git_merge',
+        changeReason: 'Recorded completed Git merge commit',
+      });
+    }
+    syncProjectKnowledgeGraph(projectId);
+  } catch {
+    // non-fatal
+  }
+  return post;
+}
+
+/**
+ * Inspects working tree, branch state, staged changes, and commit history before PR creation.
+ */
+export function getPullRequestPreflight(
+  projectId: string,
+  ownerRepo: string,
+  headBranchInput?: string,
+  baseBranchInput = 'main',
+): GitPrPreflight {
+  const project = getProjectById(projectId);
+  if (!project) throw new Error('Project not found');
+  const status = getLocalGitStatus(project.rootPath, project.id);
+  const headBranch = validateGitRefName(headBranchInput || status.branch || 'main', 'head branch');
+  const baseBranch = validateGitRefName(baseBranchInput || 'main', 'base branch');
+
+  const stagedCount = status.stagedFiles?.length ?? 0;
+  const unstagedCount = status.unstagedFiles?.length ?? 0;
+  const untrackedCount = status.untrackedFiles?.length ?? 0;
+  const workingTreeClean = status.changedFiles.length === 0;
+  const inMergeConflict = Boolean(status.inMergeConflict);
+  const commitsCount = status.commits.length;
+  const hasRemote = (status.remotes?.length ?? 0) > 0;
+  const remoteBranchExists = Boolean(
+    status.branchDetails?.some((b) => b.remote && b.name.endsWith(`/${headBranch}`)),
+  );
+
+  let aheadOfBase = commitsCount;
+  if (status.isGitRepo && status.gitRoot) {
+    try {
+      const cnt = runGitOut(status.gitRoot, ['rev-list', '--count', `${baseBranch}..${headBranch}`]);
+      const parsed = Number(cnt);
+      if (Number.isFinite(parsed)) aheadOfBase = parsed;
+    } catch {
+      aheadOfBase = commitsCount;
+    }
+  }
+
+  const warnings: string[] = [];
+  if (!status.isGitRepo) {
+    warnings.push('Workspace is not a local Git repository yet.');
+  }
+  if (inMergeConflict) {
+    warnings.push('Unresolved merge conflicts exist in the repository.');
+  }
+  if (!workingTreeClean) {
+    warnings.push(
+      `Working tree has ${stagedCount} staged, ${unstagedCount} unstaged, and ${untrackedCount} untracked change(s) not yet committed.`,
+    );
+  }
+  if (commitsCount === 0) {
+    warnings.push('No commits exist in the local repository yet. Commit changes before creating a PR.');
+  } else if (headBranch === baseBranch) {
+    warnings.push(`Head branch "${headBranch}" matches base branch "${baseBranch}". Create a feature branch first.`);
+  } else if (aheadOfBase === 0) {
+    warnings.push(`Branch "${headBranch}" has 0 commits ahead of "${baseBranch}".`);
+  }
+  if (hasRemote && !remoteBranchExists) {
+    warnings.push(`Remote tracking branch for "${headBranch}" has not been pushed yet.`);
+  }
+
+  return {
+    isGitRepo: status.isGitRepo,
+    ownerRepo,
+    currentBranch: status.branch,
+    headBranch,
+    baseBranch,
+    workingTreeClean,
+    stagedCount,
+    unstagedCount,
+    untrackedCount,
+    inMergeConflict,
+    commitsCount,
+    aheadOfBase,
+    hasRemote,
+    remoteBranchExists,
+    warnings,
+    ready: status.isGitRepo && !inMergeConflict && commitsCount > 0 && headBranch !== baseBranch,
+  };
 }
 
 /**

@@ -488,11 +488,11 @@ export function syncProjectKnowledgeGraph(projectId: string): {
 
     const logRaw = execFileSync(
       resolvePlatformBinary('git'),
-      ['log', '-n', '10', '--pretty=format:%h|%s|%aI'],
+      ['log', '-n', '10', '--pretty=format:%h%x1f%s%x1f%aI'],
       { cwd: project.rootPath, encoding: 'utf8', timeout: 4000, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] },
     ).trim();
     for (const line of logRaw.split(/\r?\n/).filter(Boolean)) {
-      const [hash, msg, dt] = line.split('|');
+      const [hash, msg, dt] = line.split('\x1f');
       if (!hash) continue;
       const cNode = upsertKnowledgeNode({
         projectId,
@@ -514,6 +514,7 @@ export function syncProjectKnowledgeGraph(projectId: string): {
     // Workspace may not have a Git repo initialized yet
   }
 
+  const issueNodeMap = new Map<string, KnowledgeNodeRecord>();
   for (const ir of listGitHubIssueRuns(projectId, 20)) {
     const issueNode = upsertKnowledgeNode({
       projectId,
@@ -528,6 +529,7 @@ export function syncProjectKnowledgeGraph(projectId: string): {
         verificationPassed: ir.verificationPassed,
       },
     });
+    issueNodeMap.set(`${ir.ownerRepo}#${ir.issueNumber}`, issueNode);
     upsertKnowledgeEdge({
       projectId,
       fromNodeId: projectNode.id,
@@ -576,6 +578,17 @@ export function syncProjectKnowledgeGraph(projectId: string): {
       toNodeId: prNode.id,
       relation: 'tracks_pr',
     });
+    for (const issueNum of prd.linkedIssues || []) {
+      const linkedIssueNode = issueNodeMap.get(`${prd.ownerRepo}#${issueNum}`);
+      if (linkedIssueNode) {
+        upsertKnowledgeEdge({
+          projectId,
+          fromNodeId: prNode.id,
+          toNodeId: linkedIssueNode.id,
+          relation: 'addresses_issue',
+        });
+      }
+    }
     for (const f of prd.changedFiles.slice(0, 10)) {
       const fn = ensureFileAndModule(f);
       if (fn) {

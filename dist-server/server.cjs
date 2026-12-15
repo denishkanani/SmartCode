@@ -35,10 +35,10 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 // node_modules/dotenv/lib/main.js
 var require_main = __commonJS({
   "node_modules/dotenv/lib/main.js"(exports2, module2) {
-    var fs15 = require("fs");
-    var path19 = require("path");
+    var fs16 = require("fs");
+    var path20 = require("path");
     var os2 = require("os");
-    var crypto9 = require("crypto");
+    var crypto10 = require("crypto");
     var TIPS = [
       "\u25C8 encrypted .env [www.dotenvx.com]",
       "\u25C8 secrets for agents [www.dotenvx.com]",
@@ -167,7 +167,7 @@ var require_main = __commonJS({
       if (options && options.path && options.path.length > 0) {
         if (Array.isArray(options.path)) {
           for (const filepath of options.path) {
-            if (fs15.existsSync(filepath)) {
+            if (fs16.existsSync(filepath)) {
               possibleVaultPath = filepath.endsWith(".vault") ? filepath : `${filepath}.vault`;
             }
           }
@@ -175,15 +175,15 @@ var require_main = __commonJS({
           possibleVaultPath = options.path.endsWith(".vault") ? options.path : `${options.path}.vault`;
         }
       } else {
-        possibleVaultPath = path19.resolve(process.cwd(), ".env.vault");
+        possibleVaultPath = path20.resolve(process.cwd(), ".env.vault");
       }
-      if (fs15.existsSync(possibleVaultPath)) {
+      if (fs16.existsSync(possibleVaultPath)) {
         return possibleVaultPath;
       }
       return null;
     }
     function _resolveHome(envPath) {
-      return envPath[0] === "~" ? path19.join(os2.homedir(), envPath.slice(1)) : envPath;
+      return envPath[0] === "~" ? path20.join(os2.homedir(), envPath.slice(1)) : envPath;
     }
     function _configVault(options) {
       const debug = parseBoolean(process.env.DOTENV_CONFIG_DEBUG || options && options.debug);
@@ -200,7 +200,7 @@ var require_main = __commonJS({
       return { parsed };
     }
     function configDotenv(options) {
-      const dotenvPath = path19.resolve(process.cwd(), ".env");
+      const dotenvPath = path20.resolve(process.cwd(), ".env");
       let encoding = "utf8";
       let processEnv = process.env;
       if (options && options.processEnv != null) {
@@ -228,13 +228,13 @@ var require_main = __commonJS({
       }
       let lastError2;
       const parsedAll = {};
-      for (const path20 of optionPaths) {
+      for (const path21 of optionPaths) {
         try {
-          const parsed = DotenvModule.parse(fs15.readFileSync(path20, { encoding }));
+          const parsed = DotenvModule.parse(fs16.readFileSync(path21, { encoding }));
           DotenvModule.populate(parsedAll, parsed, options);
         } catch (e2) {
           if (debug) {
-            _debug(`failed to load ${path20} ${e2.message}`);
+            _debug(`failed to load ${path21} ${e2.message}`);
           }
           lastError2 = e2;
         }
@@ -247,7 +247,7 @@ var require_main = __commonJS({
         const shortPaths = [];
         for (const filePath of optionPaths) {
           try {
-            const relative = path19.relative(process.cwd(), filePath);
+            const relative = path20.relative(process.cwd(), filePath);
             shortPaths.push(relative);
           } catch (e2) {
             if (debug) {
@@ -282,7 +282,7 @@ var require_main = __commonJS({
       const authTag = ciphertext.subarray(-16);
       ciphertext = ciphertext.subarray(12, -16);
       try {
-        const aesgcm = crypto9.createDecipheriv("aes-256-gcm", key, nonce);
+        const aesgcm = crypto10.createDecipheriv("aes-256-gcm", key, nonce);
         aesgcm.setAuthTag(authTag);
         return `${aesgcm.update(ciphertext)}${aesgcm.final()}`;
       } catch (error) {
@@ -1657,8 +1657,8 @@ var require_node = __commonJS({
           }
           break;
         case "FILE":
-          var fs15 = require("fs");
-          stream2 = new fs15.SyncWriteStream(fd2, { autoClose: false });
+          var fs16 = require("fs");
+          stream2 = new fs16.SyncWriteStream(fd2, { autoClose: false });
           stream2._type = "fs";
           break;
         case "PIPE":
@@ -14460,11 +14460,11 @@ var require_mime_types = __commonJS({
       }
       return exts[0];
     }
-    function lookup(path19) {
-      if (!path19 || typeof path19 !== "string") {
+    function lookup(path20) {
+      if (!path20 || typeof path20 !== "string") {
         return false;
       }
-      var extension3 = extname("x." + path19).toLowerCase().substr(1);
+      var extension3 = extname("x." + path20).toLowerCase().substr(1);
       if (!extension3) {
         return false;
       }
@@ -18865,7 +18865,7 @@ var require_path_to_regexp = __commonJS({
   "node_modules/path-to-regexp/index.js"(exports2, module2) {
     module2.exports = pathToRegexp;
     var MATCHING_GROUP_REGEXP = /\\.|\((?:\?<(.*?)>)?(?!\?)/g;
-    function pathToRegexp(path19, keys, options) {
+    function pathToRegexp(path20, keys, options) {
       options = options || {};
       keys = keys || [];
       var strict = options.strict;
@@ -18879,8 +18879,8 @@ var require_path_to_regexp = __commonJS({
       var pos = 0;
       var backtrack = "";
       var m2;
-      if (path19 instanceof RegExp) {
-        while (m2 = MATCHING_GROUP_REGEXP.exec(path19.source)) {
+      if (path20 instanceof RegExp) {
+        while (m2 = MATCHING_GROUP_REGEXP.exec(path20.source)) {
           if (m2[0][0] === "\\") continue;
           keys.push({
             name: m2[1] || name++,
@@ -18888,18 +18888,18 @@ var require_path_to_regexp = __commonJS({
             offset: m2.index
           });
         }
-        return path19;
+        return path20;
       }
-      if (Array.isArray(path19)) {
-        path19 = path19.map(function(value) {
+      if (Array.isArray(path20)) {
+        path20 = path20.map(function(value) {
           return pathToRegexp(value, keys, options).source;
         });
-        return new RegExp(path19.join("|"), flags);
+        return new RegExp(path20.join("|"), flags);
       }
-      if (typeof path19 !== "string") {
+      if (typeof path20 !== "string") {
         throw new TypeError("path must be a string, array of strings, or regular expression");
       }
-      path19 = path19.replace(
+      path20 = path20.replace(
         /\\.|(\/)?(\.)?:(\w+)(\(.*?\))?(\*)?(\?)?|[.*]|\/\(/g,
         function(match2, slash, format, key, capture, star, optional, offset) {
           if (match2[0] === "\\") {
@@ -18916,7 +18916,7 @@ var require_path_to_regexp = __commonJS({
           if (slash || format) {
             backtrack = "";
           } else {
-            backtrack += path19.slice(pos, offset);
+            backtrack += path20.slice(pos, offset);
           }
           pos = offset + match2.length;
           if (match2 === "*") {
@@ -18946,7 +18946,7 @@ var require_path_to_regexp = __commonJS({
           return result;
         }
       );
-      while (m2 = MATCHING_GROUP_REGEXP.exec(path19)) {
+      while (m2 = MATCHING_GROUP_REGEXP.exec(path20)) {
         if (m2[0][0] === "\\") continue;
         if (keysOffset + i2 === keys.length || keys[keysOffset + i2].offset > m2.index) {
           keys.splice(keysOffset + i2, 0, {
@@ -18958,13 +18958,13 @@ var require_path_to_regexp = __commonJS({
         }
         i2++;
       }
-      path19 += strict ? "" : path19[path19.length - 1] === "/" ? "?" : "/?";
+      path20 += strict ? "" : path20[path20.length - 1] === "/" ? "?" : "/?";
       if (end) {
-        path19 += "$";
-      } else if (path19[path19.length - 1] !== "/") {
-        path19 += lookahead ? "(?=/|$)" : "(?:/|$)";
+        path20 += "$";
+      } else if (path20[path20.length - 1] !== "/") {
+        path20 += lookahead ? "(?=/|$)" : "(?:/|$)";
       }
-      return new RegExp("^" + path19, flags);
+      return new RegExp("^" + path20, flags);
     }
   }
 });
@@ -18977,19 +18977,19 @@ var require_layer = __commonJS({
     var debug = require_src()("express:router:layer");
     var hasOwnProperty = Object.prototype.hasOwnProperty;
     module2.exports = Layer;
-    function Layer(path19, options, fn) {
+    function Layer(path20, options, fn) {
       if (!(this instanceof Layer)) {
-        return new Layer(path19, options, fn);
+        return new Layer(path20, options, fn);
       }
-      debug("new %o", path19);
+      debug("new %o", path20);
       var opts = options || {};
       this.handle = fn;
       this.name = fn.name || "<anonymous>";
       this.params = void 0;
       this.path = void 0;
-      this.regexp = pathRegexp(path19, this.keys = [], opts);
-      this.regexp.fast_star = path19 === "*";
-      this.regexp.fast_slash = path19 === "/" && opts.end === false;
+      this.regexp = pathRegexp(path20, this.keys = [], opts);
+      this.regexp.fast_star = path20 === "*";
+      this.regexp.fast_slash = path20 === "/" && opts.end === false;
     }
     Layer.prototype.handle_error = function handle_error(error, req, res, next) {
       var fn = this.handle;
@@ -19013,20 +19013,20 @@ var require_layer = __commonJS({
         next(err);
       }
     };
-    Layer.prototype.match = function match2(path19) {
+    Layer.prototype.match = function match2(path20) {
       var match3;
-      if (path19 != null) {
+      if (path20 != null) {
         if (this.regexp.fast_slash) {
           this.params = {};
           this.path = "";
           return true;
         }
         if (this.regexp.fast_star) {
-          this.params = { "0": decode_param(path19) };
-          this.path = path19;
+          this.params = { "0": decode_param(path20) };
+          this.path = path20;
           return true;
         }
-        match3 = this.regexp.exec(path19);
+        match3 = this.regexp.exec(path20);
       }
       if (!match3) {
         this.params = void 0;
@@ -19119,10 +19119,10 @@ var require_route = __commonJS({
     var slice = Array.prototype.slice;
     var toString = Object.prototype.toString;
     module2.exports = Route;
-    function Route(path19) {
-      this.path = path19;
+    function Route(path20) {
+      this.path = path20;
       this.stack = [];
-      debug("new %o", path19);
+      debug("new %o", path20);
       this.methods = {};
     }
     Route.prototype._handles_method = function _handles_method(method) {
@@ -19334,8 +19334,8 @@ var require_router = __commonJS({
         if (++sync > 100) {
           return setImmediate(next, err);
         }
-        var path19 = getPathname(req);
-        if (path19 == null) {
+        var path20 = getPathname(req);
+        if (path20 == null) {
           return done(layerError);
         }
         var layer;
@@ -19343,7 +19343,7 @@ var require_router = __commonJS({
         var route;
         while (match2 !== true && idx < stack.length) {
           layer = stack[idx++];
-          match2 = matchLayer(layer, path19);
+          match2 = matchLayer(layer, path20);
           route = layer.route;
           if (typeof match2 !== "boolean") {
             layerError = layerError || match2;
@@ -19381,18 +19381,18 @@ var require_router = __commonJS({
           } else if (route) {
             layer.handle_request(req, res, next);
           } else {
-            trim_prefix(layer, layerError, layerPath, path19);
+            trim_prefix(layer, layerError, layerPath, path20);
           }
           sync = 0;
         });
       }
-      function trim_prefix(layer, layerError, layerPath, path19) {
+      function trim_prefix(layer, layerError, layerPath, path20) {
         if (layerPath.length !== 0) {
-          if (layerPath !== path19.slice(0, layerPath.length)) {
+          if (layerPath !== path20.slice(0, layerPath.length)) {
             next(layerError);
             return;
           }
-          var c = path19[layerPath.length];
+          var c = path20[layerPath.length];
           if (c && c !== "/" && c !== ".") return next(layerError);
           debug("trim prefix (%s) from url %s", layerPath, req.url);
           removed = layerPath;
@@ -19470,7 +19470,7 @@ var require_router = __commonJS({
     };
     proto.use = function use(fn) {
       var offset = 0;
-      var path19 = "/";
+      var path20 = "/";
       if (typeof fn !== "function") {
         var arg = fn;
         while (Array.isArray(arg) && arg.length !== 0) {
@@ -19478,7 +19478,7 @@ var require_router = __commonJS({
         }
         if (typeof arg !== "function") {
           offset = 1;
-          path19 = fn;
+          path20 = fn;
         }
       }
       var callbacks = flatten(slice.call(arguments, offset));
@@ -19490,8 +19490,8 @@ var require_router = __commonJS({
         if (typeof fn !== "function") {
           throw new TypeError("Router.use() requires a middleware function but got a " + gettype(fn));
         }
-        debug("use %o %s", path19, fn.name || "<anonymous>");
-        var layer = new Layer(path19, {
+        debug("use %o %s", path20, fn.name || "<anonymous>");
+        var layer = new Layer(path20, {
           sensitive: this.caseSensitive,
           strict: false,
           end: false
@@ -19501,9 +19501,9 @@ var require_router = __commonJS({
       }
       return this;
     };
-    proto.route = function route(path19) {
-      var route2 = new Route(path19);
-      var layer = new Layer(path19, {
+    proto.route = function route(path20) {
+      var route2 = new Route(path20);
+      var layer = new Layer(path20, {
         sensitive: this.caseSensitive,
         strict: this.strict,
         end: true
@@ -19513,8 +19513,8 @@ var require_router = __commonJS({
       return route2;
     };
     methods.concat("all").forEach(function(method) {
-      proto[method] = function(path19) {
-        var route = this.route(path19);
+      proto[method] = function(path20) {
+        var route = this.route(path20);
         route[method].apply(route, slice.call(arguments, 1));
         return this;
       };
@@ -19550,9 +19550,9 @@ var require_router = __commonJS({
       }
       return toString.call(obj).replace(objectRegExp, "$1");
     }
-    function matchLayer(layer, path19) {
+    function matchLayer(layer, path20) {
       try {
-        return layer.match(path19);
+        return layer.match(path20);
       } catch (err) {
         return err;
       }
@@ -19670,13 +19670,13 @@ var require_view = __commonJS({
   "node_modules/express/lib/view.js"(exports2, module2) {
     "use strict";
     var debug = require_src()("express:view");
-    var path19 = require("path");
-    var fs15 = require("fs");
-    var dirname = path19.dirname;
-    var basename3 = path19.basename;
-    var extname = path19.extname;
-    var join = path19.join;
-    var resolve = path19.resolve;
+    var path20 = require("path");
+    var fs16 = require("fs");
+    var dirname = path20.dirname;
+    var basename3 = path20.basename;
+    var extname = path20.extname;
+    var join = path20.join;
+    var resolve = path20.resolve;
     module2.exports = View;
     function View(name, options) {
       var opts = options || {};
@@ -19705,17 +19705,17 @@ var require_view = __commonJS({
       this.path = this.lookup(fileName);
     }
     View.prototype.lookup = function lookup(name) {
-      var path20;
+      var path21;
       var roots = [].concat(this.root);
       debug('lookup "%s"', name);
-      for (var i2 = 0; i2 < roots.length && !path20; i2++) {
+      for (var i2 = 0; i2 < roots.length && !path21; i2++) {
         var root = roots[i2];
         var loc = resolve(root, name);
         var dir = dirname(loc);
         var file = basename3(loc);
-        path20 = this.resolve(dir, file);
+        path21 = this.resolve(dir, file);
       }
-      return path20;
+      return path21;
     };
     View.prototype.render = function render(options, callback) {
       debug('render "%s"', this.path);
@@ -19723,21 +19723,21 @@ var require_view = __commonJS({
     };
     View.prototype.resolve = function resolve2(dir, file) {
       var ext = this.ext;
-      var path20 = join(dir, file);
-      var stat3 = tryStat(path20);
+      var path21 = join(dir, file);
+      var stat3 = tryStat(path21);
       if (stat3 && stat3.isFile()) {
-        return path20;
+        return path21;
       }
-      path20 = join(dir, basename3(file, ext), "index" + ext);
-      stat3 = tryStat(path20);
+      path21 = join(dir, basename3(file, ext), "index" + ext);
+      stat3 = tryStat(path21);
       if (stat3 && stat3.isFile()) {
-        return path20;
+        return path21;
       }
     };
-    function tryStat(path20) {
-      debug('stat "%s"', path20);
+    function tryStat(path21) {
+      debug('stat "%s"', path21);
       try {
-        return fs15.statSync(path20);
+        return fs16.statSync(path21);
       } catch (e2) {
         return void 0;
       }
@@ -19971,14 +19971,14 @@ var require_etag = __commonJS({
   "node_modules/etag/index.js"(exports2, module2) {
     "use strict";
     module2.exports = etag;
-    var crypto9 = require("crypto");
+    var crypto10 = require("crypto");
     var Stats = require("fs").Stats;
     var toString = Object.prototype.toString;
     function entitytag(entity) {
       if (entity.length === 0) {
         return '"0-2jmj7l5rSw0yVb/vlWAYkK/YBwk"';
       }
-      var hash = crypto9.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
+      var hash = crypto10.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
       var len = typeof entity === "string" ? Buffer.byteLength(entity, "utf8") : entity.length;
       return '"' + len.toString(16) + "-" + hash + '"';
     }
@@ -20091,8 +20091,8 @@ var require_types = __commonJS({
 // node_modules/mime/mime.js
 var require_mime = __commonJS({
   "node_modules/mime/mime.js"(exports2, module2) {
-    var path19 = require("path");
-    var fs15 = require("fs");
+    var path20 = require("path");
+    var fs16 = require("fs");
     function Mime() {
       this.types = /* @__PURE__ */ Object.create(null);
       this.extensions = /* @__PURE__ */ Object.create(null);
@@ -20113,7 +20113,7 @@ var require_mime = __commonJS({
     };
     Mime.prototype.load = function(file) {
       this._loading = file;
-      var map = {}, content = fs15.readFileSync(file, "ascii"), lines = content.split(/[\r\n]+/);
+      var map = {}, content = fs16.readFileSync(file, "ascii"), lines = content.split(/[\r\n]+/);
       lines.forEach(function(line) {
         var fields = line.replace(/\s*#.*|^\s*|\s*$/g, "").split(/\s+/);
         map[fields.shift()] = fields;
@@ -20121,8 +20121,8 @@ var require_mime = __commonJS({
       this.define(map);
       this._loading = null;
     };
-    Mime.prototype.lookup = function(path20, fallback) {
-      var ext = path20.replace(/^.*[\.\/\\]/, "").toLowerCase();
+    Mime.prototype.lookup = function(path21, fallback) {
+      var ext = path21.replace(/^.*[\.\/\\]/, "").toLowerCase();
       return this.types[ext] || fallback || this.default_type;
     };
     Mime.prototype.extension = function(mimeType) {
@@ -20351,33 +20351,33 @@ var require_send = __commonJS({
     var escapeHtml = require_escape_html();
     var etag = require_etag();
     var fresh = require_fresh();
-    var fs15 = require("fs");
+    var fs16 = require("fs");
     var mime = require_mime();
     var ms = require_ms2();
     var onFinished = require_on_finished();
     var parseRange = require_range_parser();
-    var path19 = require("path");
+    var path20 = require("path");
     var statuses = require_statuses();
     var Stream4 = require("stream");
     var util = require("util");
-    var extname = path19.extname;
-    var join = path19.join;
-    var normalize = path19.normalize;
-    var resolve = path19.resolve;
-    var sep = path19.sep;
+    var extname = path20.extname;
+    var join = path20.join;
+    var normalize = path20.normalize;
+    var resolve = path20.resolve;
+    var sep = path20.sep;
     var BYTES_RANGE_REGEXP = /^ *bytes=/;
     var MAX_MAXAGE = 60 * 60 * 24 * 365 * 1e3;
     var UP_PATH_REGEXP = /(?:^|[\\/])\.\.(?:[\\/]|$)/;
     module2.exports = send;
     module2.exports.mime = mime;
-    function send(req, path20, options) {
-      return new SendStream(req, path20, options);
+    function send(req, path21, options) {
+      return new SendStream(req, path21, options);
     }
-    function SendStream(req, path20, options) {
+    function SendStream(req, path21, options) {
       Stream4.call(this);
       var opts = options || {};
       this.options = opts;
-      this.path = path20;
+      this.path = path21;
       this.req = req;
       this._acceptRanges = opts.acceptRanges !== void 0 ? Boolean(opts.acceptRanges) : true;
       this._cacheControl = opts.cacheControl !== void 0 ? Boolean(opts.cacheControl) : true;
@@ -20423,8 +20423,8 @@ var require_send = __commonJS({
       this._index = index2;
       return this;
     }, "send.index: pass index as option");
-    SendStream.prototype.root = function root(path20) {
-      this._root = resolve(String(path20));
+    SendStream.prototype.root = function root(path21) {
+      this._root = resolve(String(path21));
       debug("root %s", this._root);
       return this;
     };
@@ -20537,10 +20537,10 @@ var require_send = __commonJS({
       var lastModified = this.res.getHeader("Last-Modified");
       return parseHttpDate(lastModified) <= parseHttpDate(ifRange);
     };
-    SendStream.prototype.redirect = function redirect(path20) {
+    SendStream.prototype.redirect = function redirect(path21) {
       var res = this.res;
       if (hasListeners(this, "directory")) {
-        this.emit("directory", res, path20);
+        this.emit("directory", res, path21);
         return;
       }
       if (this.hasTrailingSlash()) {
@@ -20560,42 +20560,42 @@ var require_send = __commonJS({
     SendStream.prototype.pipe = function pipe(res) {
       var root = this._root;
       this.res = res;
-      var path20 = decode(this.path);
-      if (path20 === -1) {
+      var path21 = decode(this.path);
+      if (path21 === -1) {
         this.error(400);
         return res;
       }
-      if (~path20.indexOf("\0")) {
+      if (~path21.indexOf("\0")) {
         this.error(400);
         return res;
       }
       var parts;
       if (root !== null) {
-        if (path20) {
-          path20 = normalize("." + sep + path20);
+        if (path21) {
+          path21 = normalize("." + sep + path21);
         }
-        if (UP_PATH_REGEXP.test(path20)) {
-          debug('malicious path "%s"', path20);
+        if (UP_PATH_REGEXP.test(path21)) {
+          debug('malicious path "%s"', path21);
           this.error(403);
           return res;
         }
-        parts = path20.split(sep);
-        path20 = normalize(join(root, path20));
+        parts = path21.split(sep);
+        path21 = normalize(join(root, path21));
       } else {
-        if (UP_PATH_REGEXP.test(path20)) {
-          debug('malicious path "%s"', path20);
+        if (UP_PATH_REGEXP.test(path21)) {
+          debug('malicious path "%s"', path21);
           this.error(403);
           return res;
         }
-        parts = normalize(path20).split(sep);
-        path20 = resolve(path20);
+        parts = normalize(path21).split(sep);
+        path21 = resolve(path21);
       }
       if (containsDotFile(parts)) {
         var access = this._dotfiles;
         if (access === void 0) {
           access = parts[parts.length - 1][0] === "." ? this._hidden ? "allow" : "ignore" : "allow";
         }
-        debug('%s dotfile "%s"', access, path20);
+        debug('%s dotfile "%s"', access, path21);
         switch (access) {
           case "allow":
             break;
@@ -20609,13 +20609,13 @@ var require_send = __commonJS({
         }
       }
       if (this._index.length && this.hasTrailingSlash()) {
-        this.sendIndex(path20);
+        this.sendIndex(path21);
         return res;
       }
-      this.sendFile(path20);
+      this.sendFile(path21);
       return res;
     };
-    SendStream.prototype.send = function send2(path20, stat3) {
+    SendStream.prototype.send = function send2(path21, stat3) {
       var len = stat3.size;
       var options = this.options;
       var opts = {};
@@ -20627,9 +20627,9 @@ var require_send = __commonJS({
         this.headersAlreadySent();
         return;
       }
-      debug('pipe "%s"', path20);
-      this.setHeader(path20, stat3);
-      this.type(path20);
+      debug('pipe "%s"', path21);
+      this.setHeader(path21, stat3);
+      this.type(path21);
       if (this.isConditionalGET()) {
         if (this.isPreconditionFailure()) {
           this.error(412);
@@ -20678,28 +20678,28 @@ var require_send = __commonJS({
         res.end();
         return;
       }
-      this.stream(path20, opts);
+      this.stream(path21, opts);
     };
-    SendStream.prototype.sendFile = function sendFile(path20) {
+    SendStream.prototype.sendFile = function sendFile(path21) {
       var i2 = 0;
       var self2 = this;
-      debug('stat "%s"', path20);
-      fs15.stat(path20, function onstat(err, stat3) {
-        if (err && err.code === "ENOENT" && !extname(path20) && path20[path20.length - 1] !== sep) {
+      debug('stat "%s"', path21);
+      fs16.stat(path21, function onstat(err, stat3) {
+        if (err && err.code === "ENOENT" && !extname(path21) && path21[path21.length - 1] !== sep) {
           return next(err);
         }
         if (err) return self2.onStatError(err);
-        if (stat3.isDirectory()) return self2.redirect(path20);
-        self2.emit("file", path20, stat3);
-        self2.send(path20, stat3);
+        if (stat3.isDirectory()) return self2.redirect(path21);
+        self2.emit("file", path21, stat3);
+        self2.send(path21, stat3);
       });
       function next(err) {
         if (self2._extensions.length <= i2) {
           return err ? self2.onStatError(err) : self2.error(404);
         }
-        var p = path20 + "." + self2._extensions[i2++];
+        var p = path21 + "." + self2._extensions[i2++];
         debug('stat "%s"', p);
-        fs15.stat(p, function(err2, stat3) {
+        fs16.stat(p, function(err2, stat3) {
           if (err2) return next(err2);
           if (stat3.isDirectory()) return next();
           self2.emit("file", p, stat3);
@@ -20707,7 +20707,7 @@ var require_send = __commonJS({
         });
       }
     };
-    SendStream.prototype.sendIndex = function sendIndex(path20) {
+    SendStream.prototype.sendIndex = function sendIndex(path21) {
       var i2 = -1;
       var self2 = this;
       function next(err) {
@@ -20715,9 +20715,9 @@ var require_send = __commonJS({
           if (err) return self2.onStatError(err);
           return self2.error(404);
         }
-        var p = join(path20, self2._index[i2]);
+        var p = join(path21, self2._index[i2]);
         debug('stat "%s"', p);
-        fs15.stat(p, function(err2, stat3) {
+        fs16.stat(p, function(err2, stat3) {
           if (err2) return next(err2);
           if (stat3.isDirectory()) return next();
           self2.emit("file", p, stat3);
@@ -20726,10 +20726,10 @@ var require_send = __commonJS({
       }
       next();
     };
-    SendStream.prototype.stream = function stream(path20, options) {
+    SendStream.prototype.stream = function stream(path21, options) {
       var self2 = this;
       var res = this.res;
-      var stream2 = fs15.createReadStream(path20, options);
+      var stream2 = fs16.createReadStream(path21, options);
       this.emit("stream", stream2);
       stream2.pipe(res);
       function cleanup() {
@@ -20744,10 +20744,10 @@ var require_send = __commonJS({
         self2.emit("end");
       });
     };
-    SendStream.prototype.type = function type(path20) {
+    SendStream.prototype.type = function type(path21) {
       var res = this.res;
       if (res.getHeader("Content-Type")) return;
-      var type2 = mime.lookup(path20);
+      var type2 = mime.lookup(path21);
       if (!type2) {
         debug("no content-type");
         return;
@@ -20756,9 +20756,9 @@ var require_send = __commonJS({
       debug("content-type %s", type2);
       res.setHeader("Content-Type", type2 + (charset ? "; charset=" + charset : ""));
     };
-    SendStream.prototype.setHeader = function setHeader2(path20, stat3) {
+    SendStream.prototype.setHeader = function setHeader2(path21, stat3) {
       var res = this.res;
-      this.emit("headers", res, path20, stat3);
+      this.emit("headers", res, path21, stat3);
       if (this._acceptRanges && !res.getHeader("Accept-Ranges")) {
         debug("accept ranges");
         res.setHeader("Accept-Ranges", "bytes");
@@ -20817,9 +20817,9 @@ var require_send = __commonJS({
       }
       return err instanceof Error ? createError(status, err, { expose: false }) : createError(status, err);
     }
-    function decode(path20) {
+    function decode(path21) {
       try {
-        return decodeURIComponent(path20);
+        return decodeURIComponent(path21);
       } catch (err) {
         return -1;
       }
@@ -21744,10 +21744,10 @@ var require_utils2 = __commonJS({
     var querystring = require("querystring");
     exports2.etag = createETagGenerator({ weak: false });
     exports2.wetag = createETagGenerator({ weak: true });
-    exports2.isAbsolute = function(path19) {
-      if ("/" === path19[0]) return true;
-      if (":" === path19[1] && ("\\" === path19[2] || "/" === path19[2])) return true;
-      if ("\\\\" === path19.substring(0, 2)) return true;
+    exports2.isAbsolute = function(path20) {
+      if ("/" === path20[0]) return true;
+      if (":" === path20[1] && ("\\" === path20[2] || "/" === path20[2])) return true;
+      if ("\\\\" === path20.substring(0, 2)) return true;
     };
     exports2.flatten = deprecate3.function(
       flatten,
@@ -21959,7 +21959,7 @@ var require_application = __commonJS({
     };
     app.use = function use(fn) {
       var offset = 0;
-      var path19 = "/";
+      var path20 = "/";
       if (typeof fn !== "function") {
         var arg = fn;
         while (Array.isArray(arg) && arg.length !== 0) {
@@ -21967,7 +21967,7 @@ var require_application = __commonJS({
         }
         if (typeof arg !== "function") {
           offset = 1;
-          path19 = fn;
+          path20 = fn;
         }
       }
       var fns = flatten(slice.call(arguments, offset));
@@ -21978,12 +21978,12 @@ var require_application = __commonJS({
       var router = this._router;
       fns.forEach(function(fn2) {
         if (!fn2 || !fn2.handle || !fn2.set) {
-          return router.use(path19, fn2);
+          return router.use(path20, fn2);
         }
-        debug(".use app under %s", path19);
-        fn2.mountpath = path19;
+        debug(".use app under %s", path20);
+        fn2.mountpath = path20;
         fn2.parent = this;
-        router.use(path19, function mounted_app(req, res, next) {
+        router.use(path20, function mounted_app(req, res, next) {
           var orig = req.app;
           fn2.handle(req, res, function(err) {
             setPrototypeOf(req, orig.request);
@@ -21995,9 +21995,9 @@ var require_application = __commonJS({
       }, this);
       return this;
     };
-    app.route = function route(path19) {
+    app.route = function route(path20) {
       this.lazyrouter();
-      return this._router.route(path19);
+      return this._router.route(path20);
     };
     app.engine = function engine(ext, fn) {
       if (typeof fn !== "function") {
@@ -22048,7 +22048,7 @@ var require_application = __commonJS({
       }
       return this;
     };
-    app.path = function path19() {
+    app.path = function path20() {
       return this.parent ? this.parent.path() + this.mountpath : "";
     };
     app.enabled = function enabled(setting) {
@@ -22064,19 +22064,19 @@ var require_application = __commonJS({
       return this.set(setting, false);
     };
     methods.forEach(function(method) {
-      app[method] = function(path19) {
+      app[method] = function(path20) {
         if (method === "get" && arguments.length === 1) {
-          return this.set(path19);
+          return this.set(path20);
         }
         this.lazyrouter();
-        var route = this._router.route(path19);
+        var route = this._router.route(path20);
         route[method].apply(route, slice.call(arguments, 1));
         return this;
       };
     });
-    app.all = function all(path19) {
+    app.all = function all(path20) {
       this.lazyrouter();
-      var route = this._router.route(path19);
+      var route = this._router.route(path20);
       var args = slice.call(arguments, 1);
       for (var i2 = 0; i2 < methods.length; i2++) {
         route[methods[i2]].apply(route, args);
@@ -22844,7 +22844,7 @@ var require_request = __commonJS({
       var subdomains2 = !isIP2(hostname) ? hostname.split(".").reverse() : [hostname];
       return subdomains2.slice(offset);
     });
-    defineGetter(req, "path", function path19() {
+    defineGetter(req, "path", function path20() {
       return parse(this).pathname;
     });
     defineGetter(req, "hostname", function hostname() {
@@ -22896,11 +22896,11 @@ var require_request = __commonJS({
 // node_modules/cookie-signature/index.js
 var require_cookie_signature = __commonJS({
   "node_modules/cookie-signature/index.js"(exports2) {
-    var crypto9 = require("crypto");
+    var crypto10 = require("crypto");
     exports2.sign = function(val, secret) {
       if ("string" != typeof val) throw new TypeError("Cookie value must be provided as a string.");
       if ("string" != typeof secret) throw new TypeError("Secret string must be provided.");
-      return val + "." + crypto9.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
+      return val + "." + crypto10.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
     };
     exports2.unsign = function(val, secret) {
       if ("string" != typeof val) throw new TypeError("Signed cookie string must be provided.");
@@ -22909,7 +22909,7 @@ var require_cookie_signature = __commonJS({
       return sha1(mac) == sha1(val) ? str : false;
     };
     function sha1(str) {
-      return crypto9.createHash("sha1").update(str).digest("hex");
+      return crypto10.createHash("sha1").update(str).digest("hex");
     }
   }
 });
@@ -23166,7 +23166,7 @@ var require_response = __commonJS({
     var http4 = require("http");
     var isAbsolute = require_utils2().isAbsolute;
     var onFinished = require_on_finished();
-    var path19 = require("path");
+    var path20 = require("path");
     var statuses = require_statuses();
     var merge = require_utils_merge();
     var sign = require_cookie_signature().sign;
@@ -23175,9 +23175,9 @@ var require_response = __commonJS({
     var setCharset = require_utils2().setCharset;
     var cookie = require_cookie();
     var send = require_send();
-    var extname = path19.extname;
+    var extname = path20.extname;
     var mime = send.mime;
-    var resolve = path19.resolve;
+    var resolve = path20.resolve;
     var vary = require_vary();
     var res = Object.create(http4.ServerResponse.prototype);
     module2.exports = res;
@@ -23354,26 +23354,26 @@ var require_response = __commonJS({
       this.type("txt");
       return this.send(body);
     };
-    res.sendFile = function sendFile(path20, options, callback) {
+    res.sendFile = function sendFile(path21, options, callback) {
       var done = callback;
       var req = this.req;
       var res2 = this;
       var next = req.next;
       var opts = options || {};
-      if (!path20) {
+      if (!path21) {
         throw new TypeError("path argument is required to res.sendFile");
       }
-      if (typeof path20 !== "string") {
+      if (typeof path21 !== "string") {
         throw new TypeError("path must be a string to res.sendFile");
       }
       if (typeof options === "function") {
         done = options;
         opts = {};
       }
-      if (!opts.root && !isAbsolute(path20)) {
+      if (!opts.root && !isAbsolute(path21)) {
         throw new TypeError("path must be absolute or specify root to res.sendFile");
       }
-      var pathname = encodeURI(path20);
+      var pathname = encodeURI(path21);
       var file = send(req, pathname, opts);
       sendfile(res2, file, opts, function(err) {
         if (done) return done(err);
@@ -23383,7 +23383,7 @@ var require_response = __commonJS({
         }
       });
     };
-    res.sendfile = function(path20, options, callback) {
+    res.sendfile = function(path21, options, callback) {
       var done = callback;
       var req = this.req;
       var res2 = this;
@@ -23393,7 +23393,7 @@ var require_response = __commonJS({
         done = options;
         opts = {};
       }
-      var file = send(req, path20, opts);
+      var file = send(req, path21, opts);
       sendfile(res2, file, opts, function(err) {
         if (done) return done(err);
         if (err && err.code === "EISDIR") return next();
@@ -23406,7 +23406,7 @@ var require_response = __commonJS({
       res.sendfile,
       "res.sendfile: Use res.sendFile instead"
     );
-    res.download = function download(path20, filename, options, callback) {
+    res.download = function download(path21, filename, options, callback) {
       var done = callback;
       var name = filename;
       var opts = options || null;
@@ -23423,7 +23423,7 @@ var require_response = __commonJS({
         opts = filename;
       }
       var headers = {
-        "Content-Disposition": contentDisposition(name || path20)
+        "Content-Disposition": contentDisposition(name || path21)
       };
       if (opts && opts.headers) {
         var keys = Object.keys(opts.headers);
@@ -23436,7 +23436,7 @@ var require_response = __commonJS({
       }
       opts = Object.create(opts);
       opts.headers = headers;
-      var fullPath = !opts.root ? resolve(path20) : path20;
+      var fullPath = !opts.root ? resolve(path21) : path21;
       return this.sendFile(fullPath, opts, done);
     };
     res.contentType = res.type = function contentType(type) {
@@ -23737,11 +23737,11 @@ var require_serve_static = __commonJS({
         }
         var forwardError = !fallthrough;
         var originalUrl = parseUrl.original(req);
-        var path19 = parseUrl(req).pathname;
-        if (path19 === "/" && originalUrl.pathname.substr(-1) !== "/") {
-          path19 = "";
+        var path20 = parseUrl(req).pathname;
+        if (path20 === "/" && originalUrl.pathname.substr(-1) !== "/") {
+          path20 = "";
         }
-        var stream = send(req, path19, opts);
+        var stream = send(req, path20, opts);
         stream.on("directory", onDirectory);
         if (setHeaders) {
           stream.on("headers", setHeaders);
@@ -30761,31 +30761,31 @@ var require_node_domexception = __commonJS({
 });
 
 // node_modules/fetch-blob/from.js
-var import_node_fs9, import_node_path10, import_node_domexception, stat, blobFromSync, blobFrom, fileFrom, fileFromSync, fromBlob, fromFile, BlobDataItem;
+var import_node_fs8, import_node_path9, import_node_domexception, stat, blobFromSync, blobFrom, fileFrom, fileFromSync, fromBlob, fromFile, BlobDataItem;
 var init_from = __esm({
   "node_modules/fetch-blob/from.js"() {
-    import_node_fs9 = require("node:fs");
-    import_node_path10 = require("node:path");
+    import_node_fs8 = require("node:fs");
+    import_node_path9 = require("node:path");
     import_node_domexception = __toESM(require_node_domexception(), 1);
     init_file();
     init_fetch_blob();
-    ({ stat } = import_node_fs9.promises);
-    blobFromSync = (path19, type) => fromBlob((0, import_node_fs9.statSync)(path19), path19, type);
-    blobFrom = (path19, type) => stat(path19).then((stat3) => fromBlob(stat3, path19, type));
-    fileFrom = (path19, type) => stat(path19).then((stat3) => fromFile(stat3, path19, type));
-    fileFromSync = (path19, type) => fromFile((0, import_node_fs9.statSync)(path19), path19, type);
-    fromBlob = (stat3, path19, type = "") => new fetch_blob_default([new BlobDataItem({
-      path: path19,
+    ({ stat } = import_node_fs8.promises);
+    blobFromSync = (path20, type) => fromBlob((0, import_node_fs8.statSync)(path20), path20, type);
+    blobFrom = (path20, type) => stat(path20).then((stat3) => fromBlob(stat3, path20, type));
+    fileFrom = (path20, type) => stat(path20).then((stat3) => fromFile(stat3, path20, type));
+    fileFromSync = (path20, type) => fromFile((0, import_node_fs8.statSync)(path20), path20, type);
+    fromBlob = (stat3, path20, type = "") => new fetch_blob_default([new BlobDataItem({
+      path: path20,
       size: stat3.size,
       lastModified: stat3.mtimeMs,
       start: 0
     })], { type });
-    fromFile = (stat3, path19, type = "") => new file_default([new BlobDataItem({
-      path: path19,
+    fromFile = (stat3, path20, type = "") => new file_default([new BlobDataItem({
+      path: path20,
       size: stat3.size,
       lastModified: stat3.mtimeMs,
       start: 0
-    })], (0, import_node_path10.basename)(path19), { type, lastModified: stat3.mtimeMs });
+    })], (0, import_node_path9.basename)(path20), { type, lastModified: stat3.mtimeMs });
     BlobDataItem = class _BlobDataItem {
       #path;
       #start;
@@ -30812,7 +30812,7 @@ var init_from = __esm({
         if (mtimeMs > this.lastModified) {
           throw new import_node_domexception.default("The requested file could not be read, typically due to permission problems that have occurred after a reference to a file was acquired.", "NotReadableError");
         }
-        yield* (0, import_node_fs9.createReadStream)(this.#path, {
+        yield* (0, import_node_fs8.createReadStream)(this.#path, {
           start: this.#start,
           end: this.#start + this.size - 1
         });
@@ -35630,22 +35630,22 @@ var require_crypto2 = __commonJS({
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.NodeCrypto = void 0;
-    var crypto9 = require("crypto");
+    var crypto10 = require("crypto");
     var NodeCrypto = class {
       async sha256DigestBase64(str) {
-        return crypto9.createHash("sha256").update(str).digest("base64");
+        return crypto10.createHash("sha256").update(str).digest("base64");
       }
       randomBytesBase64(count) {
-        return crypto9.randomBytes(count).toString("base64");
+        return crypto10.randomBytes(count).toString("base64");
       }
       async verify(pubkey, data, signature) {
-        const verifier = crypto9.createVerify("RSA-SHA256");
+        const verifier = crypto10.createVerify("RSA-SHA256");
         verifier.update(data);
         verifier.end();
         return verifier.verify(pubkey, signature, "base64");
       }
       async sign(privateKey, data) {
-        const signer = crypto9.createSign("RSA-SHA256");
+        const signer = crypto10.createSign("RSA-SHA256");
         signer.update(data);
         signer.end();
         return signer.sign(privateKey, "base64");
@@ -35663,7 +35663,7 @@ var require_crypto2 = __commonJS({
        *   string in hexadecimal encoding.
        */
       async sha256DigestHex(str) {
-        return crypto9.createHash("sha256").update(str).digest("hex");
+        return crypto10.createHash("sha256").update(str).digest("hex");
       }
       /**
        * Computes the HMAC hash of a message using the provided crypto key and the
@@ -35675,7 +35675,7 @@ var require_crypto2 = __commonJS({
        */
       async signWithHmacSha256(key, msg) {
         const cryptoKey = typeof key === "string" ? key : toBuffer(key);
-        return toArrayBuffer(crypto9.createHmac("sha256", cryptoKey).update(msg).digest());
+        return toArrayBuffer(crypto10.createHmac("sha256", cryptoKey).update(msg).digest());
       }
     };
     exports2.NodeCrypto = NodeCrypto;
@@ -35906,9 +35906,9 @@ var require_util2 = __commonJS({
     exports2.removeUndefinedValuesInObject = removeUndefinedValuesInObject;
     exports2.isValidFile = isValidFile;
     exports2.getWellKnownCertificateConfigFileLocation = getWellKnownCertificateConfigFileLocation;
-    var fs15 = require("fs");
+    var fs16 = require("fs");
     var os2 = require("os");
-    var path19 = require("path");
+    var path20 = require("path");
     var WELL_KNOWN_CERTIFICATE_CONFIG_FILE = "certificate_config.json";
     var CLOUDSDK_CONFIG_DIRECTORY = "gcloud";
     function snakeToCamel(str) {
@@ -35994,15 +35994,15 @@ var require_util2 = __commonJS({
     }
     async function isValidFile(filePath) {
       try {
-        const stats = await fs15.promises.lstat(filePath);
+        const stats = await fs16.promises.lstat(filePath);
         return stats.isFile();
       } catch (e2) {
         return false;
       }
     }
     function getWellKnownCertificateConfigFileLocation() {
-      const configDir = process.env.CLOUDSDK_CONFIG || (_isWindows() ? path19.join(process.env.APPDATA || "", CLOUDSDK_CONFIG_DIRECTORY) : path19.join(process.env.HOME || "", ".config", CLOUDSDK_CONFIG_DIRECTORY));
-      return path19.join(configDir, WELL_KNOWN_CERTIFICATE_CONFIG_FILE);
+      const configDir = process.env.CLOUDSDK_CONFIG || (_isWindows() ? path20.join(process.env.APPDATA || "", CLOUDSDK_CONFIG_DIRECTORY) : path20.join(process.env.HOME || "", ".config", CLOUDSDK_CONFIG_DIRECTORY));
+      return path20.join(configDir, WELL_KNOWN_CERTIFICATE_CONFIG_FILE);
     }
     function _isWindows() {
       return os2.platform().startsWith("win");
@@ -36530,10 +36530,10 @@ var require_oauth2client = __commonJS({
        * https://github.com/googleapis/google-auth-library-nodejs/blob/main/samples/oauth2-codeVerifier.js
        */
       async generateCodeVerifierAsync() {
-        const crypto9 = (0, crypto_1.createCrypto)();
-        const randomString = crypto9.randomBytesBase64(96);
+        const crypto10 = (0, crypto_1.createCrypto)();
+        const randomString = crypto10.randomBytesBase64(96);
         const codeVerifier = randomString.replace(/\+/g, "~").replace(/=/g, "_").replace(/\//g, "-");
-        const unencodedCodeChallenge = await crypto9.sha256DigestBase64(codeVerifier);
+        const unencodedCodeChallenge = await crypto10.sha256DigestBase64(codeVerifier);
         const codeChallenge = unencodedCodeChallenge.split("=")[0].replace(/\+/g, "-").replace(/\//g, "_");
         return { codeVerifier, codeChallenge };
       }
@@ -36974,7 +36974,7 @@ var require_oauth2client = __commonJS({
        * @return Returns a promise resolving to LoginTicket on verification.
        */
       async verifySignedJwtWithCertsAsync(jwt, certs, requiredAudience, issuers, maxExpiry) {
-        const crypto9 = (0, crypto_1.createCrypto)();
+        const crypto10 = (0, crypto_1.createCrypto)();
         if (!maxExpiry) {
           maxExpiry = _OAuth2Client.DEFAULT_MAX_TOKEN_LIFETIME_SECS_;
         }
@@ -36987,7 +36987,7 @@ var require_oauth2client = __commonJS({
         let envelope;
         let payload;
         try {
-          envelope = JSON.parse(crypto9.decodeBase64StringUtf8(segments[0]));
+          envelope = JSON.parse(crypto10.decodeBase64StringUtf8(segments[0]));
         } catch (err) {
           if (err instanceof Error) {
             err.message = `Can't parse token envelope: ${segments[0]}': ${err.message}`;
@@ -36998,7 +36998,7 @@ var require_oauth2client = __commonJS({
           throw new Error("Can't parse token envelope: " + segments[0]);
         }
         try {
-          payload = JSON.parse(crypto9.decodeBase64StringUtf8(segments[1]));
+          payload = JSON.parse(crypto10.decodeBase64StringUtf8(segments[1]));
         } catch (err) {
           if (err instanceof Error) {
             err.message = `Can't parse token payload '${segments[0]}`;
@@ -37015,7 +37015,7 @@ var require_oauth2client = __commonJS({
         if (envelope.alg === "ES256") {
           signature = formatEcdsa.joseToDer(signature, "ES256").toString("base64");
         }
-        const verified = await crypto9.verify(cert, signed, signature);
+        const verified = await crypto10.verify(cert, signed, signature);
         if (!verified) {
           throw new Error("Invalid token signature: " + jwt);
         }
@@ -37390,14 +37390,14 @@ var require_buffer_equal_constant_time = __commonJS({
 var require_jwa = __commonJS({
   "node_modules/jwa/index.js"(exports2, module2) {
     var Buffer4 = require_safe_buffer().Buffer;
-    var crypto9 = require("crypto");
+    var crypto10 = require("crypto");
     var formatEcdsa = require_ecdsa_sig_formatter();
     var util = require("util");
     var MSG_INVALID_ALGORITHM = '"%s" is not a valid algorithm.\n  Supported algorithms are:\n  "HS256", "HS384", "HS512", "RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512" and "none".';
     var MSG_INVALID_SECRET = "secret must be a string or buffer";
     var MSG_INVALID_VERIFIER_KEY = "key must be a string or a buffer";
     var MSG_INVALID_SIGNER_KEY = "key must be a string, a buffer or an object";
-    var supportsKeyObjects = typeof crypto9.createPublicKey === "function";
+    var supportsKeyObjects = typeof crypto10.createPublicKey === "function";
     if (supportsKeyObjects) {
       MSG_INVALID_VERIFIER_KEY += " or a KeyObject";
       MSG_INVALID_SECRET += "or a KeyObject";
@@ -37487,17 +37487,17 @@ var require_jwa = __commonJS({
       return function sign(thing, secret) {
         checkIsSecretKey(secret);
         thing = normalizeInput(thing);
-        var hmac = crypto9.createHmac("sha" + bits, secret);
+        var hmac = crypto10.createHmac("sha" + bits, secret);
         var sig = (hmac.update(thing), hmac.digest("base64"));
         return fromBase64(sig);
       };
     }
     var bufferEqual;
-    var timingSafeEqual = "timingSafeEqual" in crypto9 ? function timingSafeEqual2(a, b) {
+    var timingSafeEqual = "timingSafeEqual" in crypto10 ? function timingSafeEqual2(a, b) {
       if (a.byteLength !== b.byteLength) {
         return false;
       }
-      return crypto9.timingSafeEqual(a, b);
+      return crypto10.timingSafeEqual(a, b);
     } : function timingSafeEqual2(a, b) {
       if (!bufferEqual) {
         bufferEqual = require_buffer_equal_constant_time();
@@ -37514,7 +37514,7 @@ var require_jwa = __commonJS({
       return function sign(thing, privateKey) {
         checkIsPrivateKey(privateKey);
         thing = normalizeInput(thing);
-        var signer = crypto9.createSign("RSA-SHA" + bits);
+        var signer = crypto10.createSign("RSA-SHA" + bits);
         var sig = (signer.update(thing), signer.sign(privateKey, "base64"));
         return fromBase64(sig);
       };
@@ -37524,7 +37524,7 @@ var require_jwa = __commonJS({
         checkIsPublicKey(publicKey);
         thing = normalizeInput(thing);
         signature = toBase64(signature);
-        var verifier = crypto9.createVerify("RSA-SHA" + bits);
+        var verifier = crypto10.createVerify("RSA-SHA" + bits);
         verifier.update(thing);
         return verifier.verify(publicKey, signature, "base64");
       };
@@ -37533,11 +37533,11 @@ var require_jwa = __commonJS({
       return function sign(thing, privateKey) {
         checkIsPrivateKey(privateKey);
         thing = normalizeInput(thing);
-        var signer = crypto9.createSign("RSA-SHA" + bits);
+        var signer = crypto10.createSign("RSA-SHA" + bits);
         var sig = (signer.update(thing), signer.sign({
           key: privateKey,
-          padding: crypto9.constants.RSA_PKCS1_PSS_PADDING,
-          saltLength: crypto9.constants.RSA_PSS_SALTLEN_DIGEST
+          padding: crypto10.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto10.constants.RSA_PSS_SALTLEN_DIGEST
         }, "base64"));
         return fromBase64(sig);
       };
@@ -37547,12 +37547,12 @@ var require_jwa = __commonJS({
         checkIsPublicKey(publicKey);
         thing = normalizeInput(thing);
         signature = toBase64(signature);
-        var verifier = crypto9.createVerify("RSA-SHA" + bits);
+        var verifier = crypto10.createVerify("RSA-SHA" + bits);
         verifier.update(thing);
         return verifier.verify({
           key: publicKey,
-          padding: crypto9.constants.RSA_PKCS1_PSS_PADDING,
-          saltLength: crypto9.constants.RSA_PSS_SALTLEN_DIGEST
+          padding: crypto10.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto10.constants.RSA_PSS_SALTLEN_DIGEST
         }, signature, "base64");
       };
     }
@@ -37948,11 +37948,11 @@ var require_getCredentials = __commonJS({
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.getCredentials = getCredentials;
-    var path19 = require("path");
-    var fs15 = require("fs");
+    var path20 = require("path");
+    var fs16 = require("fs");
     var util_1 = require("util");
     var errorWithCode_1 = require_errorWithCode();
-    var readFile = fs15.readFile ? (0, util_1.promisify)(fs15.readFile) : async () => {
+    var readFile = fs16.readFile ? (0, util_1.promisify)(fs16.readFile) : async () => {
       throw new errorWithCode_1.ErrorWithCode("use key rather than keyFile.", "MISSING_CREDENTIALS");
     };
     var ExtensionFiles;
@@ -38020,7 +38020,7 @@ var require_getCredentials = __commonJS({
        * @returns An instance of a class that implements ICredentialsProvider.
        */
       static create(keyFilePath) {
-        const keyFileExtension = path19.extname(keyFilePath);
+        const keyFileExtension = path20.extname(keyFilePath);
         switch (keyFileExtension) {
           case ExtensionFiles.JSON:
             return new JsonCredentialsProvider(keyFilePath);
@@ -39629,12 +39629,12 @@ var require_filesubjecttokensupplier = __commonJS({
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.FileSubjectTokenSupplier = void 0;
     var util_1 = require("util");
-    var fs15 = require("fs");
-    var readFile = (0, util_1.promisify)(fs15.readFile ?? (() => {
+    var fs16 = require("fs");
+    var readFile = (0, util_1.promisify)(fs16.readFile ?? (() => {
     }));
-    var realpath = (0, util_1.promisify)(fs15.realpath ?? (() => {
+    var realpath = (0, util_1.promisify)(fs16.realpath ?? (() => {
     }));
-    var lstat = (0, util_1.promisify)(fs15.lstat ?? (() => {
+    var lstat = (0, util_1.promisify)(fs16.lstat ?? (() => {
     }));
     var FileSubjectTokenSupplier = class {
       filePath;
@@ -39752,7 +39752,7 @@ var require_certificatesubjecttokensupplier = __commonJS({
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.CertificateSubjectTokenSupplier = exports2.InvalidConfigurationError = exports2.CertificateSourceUnavailableError = exports2.CERTIFICATE_CONFIGURATION_ENV_VARIABLE = void 0;
     var util_1 = require_util2();
-    var fs15 = require("fs");
+    var fs16 = require("fs");
     var crypto_1 = require("crypto");
     var https2 = require("https");
     exports2.CERTIFICATE_CONFIGURATION_ENV_VARIABLE = "GOOGLE_API_CERTIFICATE_CONFIG";
@@ -39846,7 +39846,7 @@ var require_certificatesubjecttokensupplier = __commonJS({
         const configPath = this.certificateConfigPath;
         let fileContents;
         try {
-          fileContents = await fs15.promises.readFile(configPath, "utf8");
+          fileContents = await fs16.promises.readFile(configPath, "utf8");
         } catch (err) {
           throw new CertificateSourceUnavailableError(`Failed to read certificate config file at: ${configPath}`);
         }
@@ -39871,14 +39871,14 @@ var require_certificatesubjecttokensupplier = __commonJS({
       async #getKeyAndCert(certPath, keyPath) {
         let cert, key;
         try {
-          cert = await fs15.promises.readFile(certPath);
+          cert = await fs16.promises.readFile(certPath);
           new crypto_1.X509Certificate(cert);
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
           throw new CertificateSourceUnavailableError(`Failed to read certificate file at ${certPath}: ${message}`);
         }
         try {
-          key = await fs15.promises.readFile(keyPath);
+          key = await fs16.promises.readFile(keyPath);
           (0, crypto_1.createPrivateKey)(key);
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
@@ -39897,7 +39897,7 @@ var require_certificatesubjecttokensupplier = __commonJS({
           return JSON.stringify([leafCert.raw.toString("base64")]);
         }
         try {
-          const chainPems = await fs15.promises.readFile(this.trustChainPath, "utf8");
+          const chainPems = await fs16.promises.readFile(this.trustChainPath, "utf8");
           const pemBlocks = chainPems.match(/-----BEGIN CERTIFICATE-----[^-]+-----END CERTIFICATE-----/g) ?? [];
           const chainCerts = pemBlocks.map((pem, index) => {
             try {
@@ -40128,14 +40128,14 @@ var require_awsrequestsigner = __commonJS({
       }
     };
     exports2.AwsRequestSigner = AwsRequestSigner;
-    async function sign(crypto9, key, msg) {
-      return await crypto9.signWithHmacSha256(key, msg);
+    async function sign(crypto10, key, msg) {
+      return await crypto10.signWithHmacSha256(key, msg);
     }
-    async function getSigningKey(crypto9, key, dateStamp, region, serviceName) {
-      const kDate = await sign(crypto9, `AWS4${key}`, dateStamp);
-      const kRegion = await sign(crypto9, kDate, region);
-      const kService = await sign(crypto9, kRegion, serviceName);
-      const kSigning = await sign(crypto9, kService, "aws4_request");
+    async function getSigningKey(crypto10, key, dateStamp, region, serviceName) {
+      const kDate = await sign(crypto10, `AWS4${key}`, dateStamp);
+      const kRegion = await sign(crypto10, kDate, region);
+      const kService = await sign(crypto10, kRegion, serviceName);
+      const kSigning = await sign(crypto10, kService, "aws4_request");
       return kSigning;
     }
     async function generateAuthenticationHeaderMap(options) {
@@ -40599,7 +40599,7 @@ var require_pluggable_auth_handler = __commonJS({
     exports2.PluggableAuthHandler = exports2.ExecutableError = void 0;
     var executable_response_1 = require_executable_response();
     var childProcess = require("child_process");
-    var fs15 = require("fs");
+    var fs16 = require("fs");
     var ExecutableError = class extends Error {
       /**
        * The exit code returned by the executable.
@@ -40684,14 +40684,14 @@ var require_pluggable_auth_handler = __commonJS({
         }
         let filePath;
         try {
-          filePath = await fs15.promises.realpath(this.outputFile);
+          filePath = await fs16.promises.realpath(this.outputFile);
         } catch {
           return void 0;
         }
-        if (!(await fs15.promises.lstat(filePath)).isFile()) {
+        if (!(await fs16.promises.lstat(filePath)).isFile()) {
           return void 0;
         }
-        const responseString = await fs15.promises.readFile(filePath, {
+        const responseString = await fs16.promises.readFile(filePath, {
           encoding: "utf8"
         });
         if (responseString === "") {
@@ -41101,8 +41101,8 @@ var require_gdchclient = __commonJS({
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.GdchClient = exports2.GDCH_SERVICE_ACCOUNT_TYPE = void 0;
-    var crypto9 = require("crypto");
-    var fs15 = require("fs");
+    var crypto10 = require("crypto");
+    var fs16 = require("fs");
     var https2 = require("https");
     var oauth2client_1 = require_oauth2client();
     var DEFAULT_LIFETIME_IN_SECONDS = 3600;
@@ -41292,7 +41292,7 @@ var require_gdchclient = __commonJS({
         const encodedHeader = this.base64UrlEncode(JSON.stringify(header));
         const encodedPayload = this.base64UrlEncode(JSON.stringify(payload));
         const signingInput = `${encodedHeader}.${encodedPayload}`;
-        const signature = crypto9.sign("sha256", Buffer.from(signingInput), {
+        const signature = crypto10.sign("sha256", Buffer.from(signingInput), {
           key: this.privateKey,
           dsaEncoding: "ieee-p1363"
         });
@@ -41325,7 +41325,7 @@ var require_gdchclient = __commonJS({
         const currentPath = this.caCertPath;
         this.caAgentPromise = (async () => {
           try {
-            const ca = await fs15.promises.readFile(currentPath);
+            const ca = await fs16.promises.readFile(currentPath);
             return new https2.Agent({ ca });
           } catch (err) {
             if (this.cachedCaCertPath === currentPath) {
@@ -41385,11 +41385,11 @@ var require_googleauth = __commonJS({
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.GoogleAuth = exports2.GoogleAuthExceptionMessages = void 0;
     var child_process_1 = require("child_process");
-    var fs15 = require("fs");
+    var fs16 = require("fs");
     var gaxios_1 = require_src3();
     var gcpMetadata = require_src5();
     var os2 = require("os");
-    var path19 = require("path");
+    var path20 = require("path");
     var crypto_1 = require_crypto3();
     var computeclient_1 = require_computeclient();
     var idtokenclient_1 = require_idtokenclient();
@@ -41674,20 +41674,20 @@ var require_googleauth = __commonJS({
         if (!configDir) {
           if (this._isWindows()) {
             if (process.env["APPDATA"]) {
-              configDir = path19.join(process.env["APPDATA"], "gcloud");
+              configDir = path20.join(process.env["APPDATA"], "gcloud");
             }
           } else {
             const home = process.env["HOME"];
             if (home) {
-              configDir = path19.join(home, ".config", "gcloud");
+              configDir = path20.join(home, ".config", "gcloud");
             }
           }
         }
         if (!configDir) {
           return null;
         }
-        const location = path19.join(configDir, "application_default_credentials.json");
-        if (!fs15.existsSync(location)) {
+        const location = path20.join(configDir, "application_default_credentials.json");
+        if (!fs16.existsSync(location)) {
           return null;
         }
         const client = await this._getApplicationCredentialsFromFilePath(location, options);
@@ -41704,8 +41704,8 @@ var require_googleauth = __commonJS({
           throw new Error("The file path is invalid.");
         }
         try {
-          filePath = fs15.realpathSync(filePath);
-          if (!fs15.lstatSync(filePath).isFile()) {
+          filePath = fs16.realpathSync(filePath);
+          if (!fs16.lstatSync(filePath).isFile()) {
             throw new Error();
           }
         } catch (err) {
@@ -41714,7 +41714,7 @@ var require_googleauth = __commonJS({
           }
           throw err;
         }
-        const readStream = fs15.createReadStream(filePath);
+        const readStream = fs16.createReadStream(filePath);
         return this.fromStream(readStream, options);
       }
       /**
@@ -42041,8 +42041,8 @@ var require_googleauth = __commonJS({
         if (this.jsonContent) {
           return this._cacheClientFromJSON(this.jsonContent, this.clientOptions);
         } else if (this.keyFilename) {
-          const filePath = path19.resolve(this.keyFilename);
-          const stream = fs15.createReadStream(filePath);
+          const filePath = path20.resolve(this.keyFilename);
+          const stream = fs16.createReadStream(filePath);
           return await this.fromStreamAsync(stream, this.clientOptions);
         } else if (this.apiKey) {
           const client = await this.fromAPIKey(this.apiKey, this.clientOptions);
@@ -42155,24 +42155,24 @@ var require_googleauth = __commonJS({
           const signed = await client.sign(data);
           return signed.signedBlob;
         }
-        const crypto9 = (0, crypto_1.createCrypto)();
+        const crypto10 = (0, crypto_1.createCrypto)();
         if (client instanceof jwtclient_1.JWT && client.key) {
-          const sign = await crypto9.sign(client.key, data);
+          const sign = await crypto10.sign(client.key, data);
           return sign;
         }
         const creds = await this.getCredentials();
         if (!creds.client_email) {
           throw new Error("Cannot sign data without `client_email`.");
         }
-        return this.signBlob(crypto9, creds.client_email, data, endpoint);
+        return this.signBlob(crypto10, creds.client_email, data, endpoint);
       }
-      async signBlob(crypto9, emailOrUniqueId, data, endpoint) {
+      async signBlob(crypto10, emailOrUniqueId, data, endpoint) {
         const url = new URL(endpoint + `${emailOrUniqueId}:signBlob`);
         const res = await this.request({
           method: "POST",
           url: url.href,
           data: {
-            payload: crypto9.encodeBase64StringUtf8(data)
+            payload: crypto10.encodeBase64StringUtf8(data)
           },
           retry: true,
           retryConfig: {
@@ -46393,9 +46393,9 @@ module.exports = __toCommonJS(server_exports);
 })();
 
 // server.ts
-var import_node_crypto7 = __toESM(require("node:crypto"), 1);
+var import_node_crypto8 = __toESM(require("node:crypto"), 1);
 var import_node_http3 = __toESM(require("node:http"), 1);
-var import_node_path18 = __toESM(require("node:path"), 1);
+var import_node_path19 = __toESM(require("node:path"), 1);
 var import_express = __toESM(require_express2(), 1);
 var import_cookie_parser = __toESM(require_cookie_parser(), 1);
 
@@ -46554,7 +46554,8 @@ var SECRET_PATTERNS = [
   { label: "GITHUB_TOKEN", regex: /\b(?:ghp|gho|ghu|ghs|ghr|github_pat)_[A-Za-z0-9_]{16,}\b/g },
   { label: "GOOGLE_KEY", regex: /\bAIza[0-9A-Za-z_-]{20,}\b/g },
   { label: "AWS_KEY", regex: /\bAKIA[0-9A-Z]{16}\b/g },
-  { label: "BEARER_TOKEN", regex: /(Authorization\s*:\s*Bearer\s+)[^\s"']+/gi },
+  { label: "BEARER_TOKEN", regex: /(Authorization\s*:\s*(?:Bearer|Basic)\s+)[^\s"']+/gi },
+  { label: "GIT_ACCESS_TOKEN", regex: /(x-access-token:)[^\s@"']+/gi },
   {
     label: "ENV_SECRET",
     regex: /\b([A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|API_KEY|PRIVATE_KEY|PASSCODE|CREDENTIAL)\s*=\s*)(["']?)([^"'\s\r\n]+)\2/gi
@@ -47074,6 +47075,39 @@ function sha256Hex(value) {
 function generateSecureToken(bytes = 32) {
   return import_node_crypto.default.randomBytes(bytes).toString("hex");
 }
+function validateGitRefName(rawRef, label = "Git reference") {
+  const clean = rawRef.trim();
+  if (!clean || clean.startsWith("-") || clean.includes("..") || clean.includes("@{") || clean.endsWith(".") || clean.endsWith("/") || clean.endsWith(".lock") || !/^[a-zA-Z0-9._/-]+$/.test(clean)) {
+    throw new Error(`Invalid ${label} name.`);
+  }
+  return clean;
+}
+function validateGitRevisionSpec(rawRev, label = "Git revision") {
+  const clean = rawRev.trim();
+  if (!clean) {
+    throw new Error(`Invalid ${label} name.`);
+  }
+  const match2 = clean.match(/^([a-zA-Z0-9._/-]+)((?:~[0-9]+|\^[0-9]*)*)$/);
+  if (!match2) {
+    throw new Error(`Invalid ${label} name.`);
+  }
+  validateGitRefName(match2[1], label);
+  return clean;
+}
+function validateGitCommitHash(rawHash) {
+  const clean = rawHash.trim();
+  if (!/^[a-fA-F0-9]{4,64}$/.test(clean)) {
+    throw new Error("Invalid Git commit hash.");
+  }
+  return clean;
+}
+function validateGitOwnerRepo(rawOwnerRepo) {
+  const clean = rawOwnerRepo.trim();
+  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(clean) || clean.includes("..")) {
+    throw new Error("Repository must be formatted as owner/repo.");
+  }
+  return clean;
+}
 
 // server/db.ts
 function getDataDir() {
@@ -47525,6 +47559,82 @@ function initSchema(db) {
     );
     CREATE INDEX IF NOT EXISTS idx_debugging_incidents_project_updated
       ON debugging_incidents(project_id, resolution_status, updated_at DESC);
+
+    -- Phase 8: GitHub Issue Solver Runs, PR Drafts, Webhooks, and Encrypted OAuth Sessions
+    CREATE TABLE IF NOT EXISTS github_issue_runs (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      owner_repo TEXT NOT NULL,
+      issue_number INTEGER NOT NULL,
+      issue_title TEXT NOT NULL,
+      issue_url TEXT NOT NULL DEFAULT '',
+      task_id TEXT,
+      status TEXT NOT NULL DEFAULT 'analyzing',
+      analysis TEXT NOT NULL DEFAULT '',
+      plan_json TEXT NOT NULL DEFAULT '[]',
+      affected_files_json TEXT NOT NULL DEFAULT '[]',
+      staged_change_ids_json TEXT NOT NULL DEFAULT '[]',
+      verification_command TEXT,
+      verification_passed INTEGER NOT NULL DEFAULT 0,
+      verification_output TEXT,
+      pr_number INTEGER,
+      pr_url TEXT,
+      memory_entry_id TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_github_issue_runs_project
+      ON github_issue_runs(project_id, updated_at DESC);
+
+    CREATE TABLE IF NOT EXISTS github_pr_drafts (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      owner_repo TEXT NOT NULL,
+      head_branch TEXT NOT NULL,
+      base_branch TEXT NOT NULL,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      changed_files_json TEXT NOT NULL DEFAULT '[]',
+      verification_summary TEXT NOT NULL DEFAULT '',
+      risks_json TEXT NOT NULL DEFAULT '[]',
+      linked_issues_json TEXT NOT NULL DEFAULT '[]',
+      status TEXT NOT NULL DEFAULT 'draft',
+      pr_number INTEGER,
+      pr_url TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_github_pr_drafts_project
+      ON github_pr_drafts(project_id, updated_at DESC);
+
+    CREATE TABLE IF NOT EXISTS github_webhook_events (
+      id TEXT PRIMARY KEY,
+      delivery_id TEXT NOT NULL UNIQUE,
+      project_id TEXT,
+      event_type TEXT NOT NULL,
+      repo_full_name TEXT NOT NULL DEFAULT '',
+      action TEXT,
+      summary TEXT NOT NULL DEFAULT '',
+      payload_summary_json TEXT NOT NULL DEFAULT '{}',
+      verified_signature INTEGER NOT NULL DEFAULT 0,
+      received_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_github_webhook_events_received
+      ON github_webhook_events(received_at DESC);
+
+    CREATE TABLE IF NOT EXISTS oauth_github_sessions (
+      session_id TEXT PRIMARY KEY,
+      encrypted_token TEXT NOT NULL,
+      account_login TEXT,
+      account_name TEXT,
+      granted_scopes_json TEXT NOT NULL DEFAULT '[]',
+      expires_at INTEGER NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
   `);
   const sessionCols = db.prepare("PRAGMA table_info(ai_sessions)").all().map((c) => String(c["name"]));
   if (!sessionCols.includes("provider_thread_id")) {
@@ -48960,6 +49070,263 @@ function listAgentRuns(projectId, limit = 25) {
   const rows = db.prepare("SELECT * FROM agent_runs WHERE project_id = ? ORDER BY started_at DESC LIMIT ?").all(projectId, safeLimit);
   return rows.map(mapAgentRunRow);
 }
+function mapGitHubIssueRunRow(row) {
+  return {
+    id: String(row["id"]),
+    projectId: String(row["project_id"]),
+    ownerRepo: String(row["owner_repo"]),
+    issueNumber: Number(row["issue_number"]),
+    issueTitle: String(row["issue_title"]),
+    issueUrl: String(row["issue_url"] ?? ""),
+    taskId: row["task_id"] ? String(row["task_id"]) : null,
+    status: String(row["status"]),
+    analysis: String(row["analysis"] ?? ""),
+    plan: safeJsonParse(row["plan_json"], []),
+    affectedFiles: safeJsonParse(row["affected_files_json"], []),
+    stagedChangeIds: safeJsonParse(row["staged_change_ids_json"], []),
+    verificationCommand: row["verification_command"] ? String(row["verification_command"]) : null,
+    verificationPassed: Number(row["verification_passed"] ?? 0) === 1,
+    verificationOutput: row["verification_output"] ? String(row["verification_output"]) : null,
+    prNumber: row["pr_number"] !== null && row["pr_number"] !== void 0 ? Number(row["pr_number"]) : null,
+    prUrl: row["pr_url"] ? String(row["pr_url"]) : null,
+    memoryEntryId: row["memory_entry_id"] ? String(row["memory_entry_id"]) : null,
+    createdAt: String(row["created_at"]),
+    updatedAt: String(row["updated_at"])
+  };
+}
+function createGitHubIssueRun(input) {
+  const db = getDb();
+  const id = newId("ghiss");
+  const ts = nowIso();
+  db.prepare(
+    `INSERT INTO github_issue_runs
+      (id, project_id, owner_repo, issue_number, issue_title, issue_url, task_id, status, analysis, plan_json, affected_files_json, staged_change_ids_json, verification_command, verification_passed, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`
+  ).run(
+    id,
+    input.projectId,
+    input.ownerRepo,
+    input.issueNumber,
+    input.issueTitle,
+    input.issueUrl || "",
+    input.taskId ?? null,
+    input.status ?? "analyzing",
+    input.analysis || "",
+    JSON.stringify(input.plan || []),
+    JSON.stringify(input.affectedFiles || []),
+    JSON.stringify(input.stagedChangeIds || []),
+    input.verificationCommand ?? null,
+    ts,
+    ts
+  );
+  return getGitHubIssueRunById(id);
+}
+function getGitHubIssueRunById(runId) {
+  const row = getDb().prepare("SELECT * FROM github_issue_runs WHERE id = ?").get(runId);
+  return row ? mapGitHubIssueRunRow(row) : null;
+}
+function assertGitHubIssueRunBelongsToProject(runId, projectId) {
+  const run = getGitHubIssueRunById(runId);
+  if (!run) throw new Error("GitHub issue workflow run not found.");
+  if (run.projectId !== projectId) {
+    throw new Error("Workspace isolation violation: GitHub issue workflow belongs to another project.");
+  }
+  return run;
+}
+function updateGitHubIssueRun(runId, patch) {
+  const existing = getGitHubIssueRunById(runId);
+  if (!existing) throw new Error("GitHub issue workflow run not found.");
+  const ts = nowIso();
+  const next = {
+    ...existing,
+    ...patch,
+    updatedAt: ts
+  };
+  getDb().prepare(
+    `UPDATE github_issue_runs
+       SET task_id = ?, status = ?, analysis = ?, plan_json = ?, affected_files_json = ?,
+           staged_change_ids_json = ?, verification_command = ?, verification_passed = ?,
+           verification_output = ?, pr_number = ?, pr_url = ?, memory_entry_id = ?, updated_at = ?
+       WHERE id = ?`
+  ).run(
+    next.taskId,
+    next.status,
+    next.analysis,
+    JSON.stringify(next.plan),
+    JSON.stringify(next.affectedFiles),
+    JSON.stringify(next.stagedChangeIds),
+    next.verificationCommand,
+    next.verificationPassed ? 1 : 0,
+    next.verificationOutput,
+    next.prNumber,
+    next.prUrl,
+    next.memoryEntryId,
+    ts,
+    runId
+  );
+  return next;
+}
+function listGitHubIssueRuns(projectId, limit = 30) {
+  const safeLimit = Math.max(1, Math.min(100, limit));
+  const rows = getDb().prepare("SELECT * FROM github_issue_runs WHERE project_id = ? ORDER BY updated_at DESC LIMIT ?").all(projectId, safeLimit);
+  return rows.map(mapGitHubIssueRunRow);
+}
+function mapGitHubPrDraftRow(row) {
+  return {
+    id: String(row["id"]),
+    projectId: String(row["project_id"]),
+    ownerRepo: String(row["owner_repo"]),
+    headBranch: String(row["head_branch"]),
+    baseBranch: String(row["base_branch"]),
+    title: String(row["title"]),
+    description: String(row["description"] ?? ""),
+    changedFiles: safeJsonParse(row["changed_files_json"], []),
+    verificationSummary: String(row["verification_summary"] ?? ""),
+    risks: safeJsonParse(row["risks_json"], []),
+    linkedIssues: safeJsonParse(row["linked_issues_json"], []),
+    status: String(row["status"]),
+    prNumber: row["pr_number"] !== null && row["pr_number"] !== void 0 ? Number(row["pr_number"]) : null,
+    prUrl: row["pr_url"] ? String(row["pr_url"]) : null,
+    createdAt: String(row["created_at"]),
+    updatedAt: String(row["updated_at"])
+  };
+}
+function createGitHubPrDraft(input) {
+  const id = newId("ghprd");
+  const ts = nowIso();
+  getDb().prepare(
+    `INSERT INTO github_pr_drafts
+        (id, project_id, owner_repo, head_branch, base_branch, title, description, changed_files_json, verification_summary, risks_json, linked_issues_json, status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?)`
+  ).run(
+    id,
+    input.projectId,
+    input.ownerRepo,
+    input.headBranch,
+    input.baseBranch,
+    input.title,
+    input.description,
+    JSON.stringify(input.changedFiles || []),
+    input.verificationSummary || "",
+    JSON.stringify(input.risks || []),
+    JSON.stringify(input.linkedIssues || []),
+    ts,
+    ts
+  );
+  return getGitHubPrDraftById(id);
+}
+function getGitHubPrDraftById(draftId) {
+  const row = getDb().prepare("SELECT * FROM github_pr_drafts WHERE id = ?").get(draftId);
+  return row ? mapGitHubPrDraftRow(row) : null;
+}
+function assertGitHubPrDraftBelongsToProject(draftId, projectId) {
+  const draft = getGitHubPrDraftById(draftId);
+  if (!draft) throw new Error("PR draft not found.");
+  if (draft.projectId !== projectId) {
+    throw new Error("Workspace isolation violation: PR draft belongs to another project.");
+  }
+  return draft;
+}
+function updateGitHubPrDraft(draftId, patch) {
+  const existing = getGitHubPrDraftById(draftId);
+  if (!existing) throw new Error("PR draft not found.");
+  const ts = nowIso();
+  const next = {
+    ...existing,
+    ...patch,
+    updatedAt: ts
+  };
+  getDb().prepare(
+    `UPDATE github_pr_drafts
+       SET title = ?, description = ?, base_branch = ?, status = ?, pr_number = ?, pr_url = ?, updated_at = ?
+       WHERE id = ?`
+  ).run(
+    next.title,
+    next.description,
+    next.baseBranch,
+    next.status,
+    next.prNumber,
+    next.prUrl,
+    ts,
+    draftId
+  );
+  return next;
+}
+function listGitHubPrDrafts(projectId, limit = 25) {
+  const safeLimit = Math.max(1, Math.min(100, limit));
+  const rows = getDb().prepare("SELECT * FROM github_pr_drafts WHERE project_id = ? ORDER BY updated_at DESC LIMIT ?").all(projectId, safeLimit);
+  return rows.map(mapGitHubPrDraftRow);
+}
+function recordGitHubWebhookEvent(input) {
+  const db = getDb();
+  const existing = db.prepare("SELECT * FROM github_webhook_events WHERE delivery_id = ?").get(input.deliveryId);
+  if (existing) {
+    return {
+      duplicate: true,
+      event: {
+        id: String(existing["id"]),
+        deliveryId: String(existing["delivery_id"]),
+        projectId: existing["project_id"] ? String(existing["project_id"]) : null,
+        eventType: String(existing["event_type"]),
+        repoFullName: String(existing["repo_full_name"]),
+        action: existing["action"] ? String(existing["action"]) : null,
+        summary: String(existing["summary"]),
+        verifiedSignature: Number(existing["verified_signature"]) === 1,
+        receivedAt: String(existing["received_at"])
+      }
+    };
+  }
+  const id = newId("ghwh");
+  const receivedAt = nowIso();
+  db.prepare(
+    `INSERT INTO github_webhook_events
+      (id, delivery_id, project_id, event_type, repo_full_name, action, summary, payload_summary_json, verified_signature, received_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    id,
+    input.deliveryId,
+    input.projectId,
+    input.eventType,
+    input.repoFullName,
+    input.action,
+    input.summary,
+    JSON.stringify(input.payloadSummary),
+    input.verifiedSignature ? 1 : 0,
+    receivedAt
+  );
+  return {
+    duplicate: false,
+    event: {
+      id,
+      deliveryId: input.deliveryId,
+      projectId: input.projectId,
+      eventType: input.eventType,
+      repoFullName: input.repoFullName,
+      action: input.action,
+      summary: input.summary,
+      verifiedSignature: input.verifiedSignature,
+      receivedAt
+    }
+  };
+}
+function listGitHubWebhookEvents(projectId, limit = 30) {
+  const db = getDb();
+  const safeLimit = Math.max(1, Math.min(100, limit));
+  const rows = projectId ? db.prepare(
+    "SELECT * FROM github_webhook_events WHERE project_id = ? ORDER BY received_at DESC LIMIT ?"
+  ).all(projectId, safeLimit) : db.prepare("SELECT * FROM github_webhook_events ORDER BY received_at DESC LIMIT ?").all(safeLimit);
+  return rows.map((row) => ({
+    id: String(row["id"]),
+    deliveryId: String(row["delivery_id"]),
+    projectId: row["project_id"] ? String(row["project_id"]) : null,
+    eventType: String(row["event_type"]),
+    repoFullName: String(row["repo_full_name"]),
+    action: row["action"] ? String(row["action"]) : null,
+    summary: String(row["summary"]),
+    verifiedSignature: Number(row["verified_signature"]) === 1,
+    receivedAt: String(row["received_at"])
+  }));
+}
 function getUserCount() {
   const db = getDb();
   const row = db.prepare("SELECT COUNT(*) AS cnt FROM users").get();
@@ -49976,13 +50343,13 @@ function computeLineDiff(beforeText, afterText) {
 }
 
 // server/contextEngine.ts
-var import_node_fs8 = __toESM(require("node:fs"), 1);
-var import_node_path9 = __toESM(require("node:path"), 1);
+var import_node_fs10 = __toESM(require("node:fs"), 1);
+var import_node_path11 = __toESM(require("node:path"), 1);
 
 // server/git.ts
-var import_node_child_process3 = require("node:child_process");
-var import_node_fs7 = __toESM(require("node:fs"), 1);
-var import_node_path8 = __toESM(require("node:path"), 1);
+var import_node_child_process6 = require("node:child_process");
+var import_node_fs9 = __toESM(require("node:fs"), 1);
+var import_node_path10 = __toESM(require("node:path"), 1);
 
 // server/backups.ts
 var import_node_crypto4 = __toESM(require("node:crypto"), 1);
@@ -50179,9 +50546,1096 @@ function restoreFullProjectBackup(backupId, opts = {}) {
   return { restoredCount: files.length, conflictsOverwritten: conflicts.length };
 }
 
-// server/memory.ts
+// server/github.ts
+var import_node_crypto6 = __toESM(require("node:crypto"), 1);
+var import_node_child_process3 = require("node:child_process");
+
+// server/oauthHelpers.ts
+var import_node_crypto5 = __toESM(require("node:crypto"), 1);
 var import_node_fs6 = __toESM(require("node:fs"), 1);
 var import_node_path7 = __toESM(require("node:path"), 1);
+var STATE_TTL_MS = 10 * 60 * 1e3;
+var MAX_PENDING_STATES = 1e3;
+var SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
+var MAX_SESSIONS = 5e3;
+var REQUIRED_GITHUB_SCOPES = ["repo", "read:user"];
+var globalStore = globalThis;
+var pendingStates = globalStore.__smartcodeOAuthPendingStates ??= /* @__PURE__ */ new Map();
+var sessions = globalStore.__smartcodeGitHubSessions ??= /* @__PURE__ */ new Map();
+var STATE_COOKIE_NAME = "oauth_state_nonce";
+var SESSION_COOKIE_NAME = "oauth_session";
+function getAppUrl() {
+  const raw = process.env["APP_URL"] || "http://localhost:3000";
+  return raw.replace(/\/+$/, "");
+}
+function getExpectedOrigin() {
+  return new URL(getAppUrl()).origin;
+}
+function getHeaderString(headers, key) {
+  const val = headers?.[key];
+  if (typeof val === "string") return val.split(",")[0]?.trim();
+  if (Array.isArray(val) && val[0]) return String(val[0]).split(",")[0]?.trim();
+  return void 0;
+}
+function isAllowedRequestOrigin(originHeader, req) {
+  if (!originHeader) return false;
+  let parsedOrigin;
+  try {
+    parsedOrigin = new URL(originHeader);
+  } catch {
+    return false;
+  }
+  const expected = getExpectedOrigin();
+  if (originHeader === expected) return true;
+  if (expected === "http://localhost:3000" && (originHeader === "http://127.0.0.1:3000" || originHeader === "http://localhost:3000")) {
+    return true;
+  }
+  if (req && !process.env["APP_URL"]?.trim()) {
+    const reqHost = getHeaderString(req.headers, "x-forwarded-host") || getHeaderString(req.headers, "host");
+    if (reqHost && parsedOrigin.host === reqHost) {
+      const reqProto = getHeaderString(req.headers, "x-forwarded-proto") || req.protocol || "http";
+      if (parsedOrigin.protocol === `${reqProto}:` || parsedOrigin.protocol === "https:") {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+function getRedirectUri(callbackPath = "/auth/callback") {
+  return `${getAppUrl()}${callbackPath}`;
+}
+function getRequestRedirectUri(req, callbackPath = "/auth/callback") {
+  if (process.env["APP_URL"]?.trim() || !req) {
+    return getRedirectUri(callbackPath);
+  }
+  const reqHost = getHeaderString(req.headers, "x-forwarded-host") || getHeaderString(req.headers, "host");
+  if (reqHost && /^[A-Za-z0-9.:-]+$/.test(reqHost)) {
+    const reqProto = getHeaderString(req.headers, "x-forwarded-proto") || req.protocol || "http";
+    const safeProto = reqProto === "https" ? "https" : "http";
+    return `${safeProto}://${reqHost}${callbackPath}`;
+  }
+  return getRedirectUri(callbackPath);
+}
+function sha256Hex2(value) {
+  return import_node_crypto5.default.createHash("sha256").update(value, "utf8").digest("hex");
+}
+function toBase64Url(buf) {
+  return buf.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function createOAuthState() {
+  const now = Date.now();
+  for (const [key, entry] of pendingStates.entries()) {
+    if (entry.expiresAt <= now) pendingStates.delete(key);
+  }
+  while (pendingStates.size >= MAX_PENDING_STATES) {
+    const oldestKey = pendingStates.keys().next().value;
+    if (!oldestKey) break;
+    pendingStates.delete(oldestKey);
+  }
+  const state = import_node_crypto5.default.randomBytes(32).toString("hex");
+  const nonce = import_node_crypto5.default.randomBytes(32).toString("hex");
+  const codeVerifier = toBase64Url(import_node_crypto5.default.randomBytes(32));
+  const codeChallenge = toBase64Url(import_node_crypto5.default.createHash("sha256").update(codeVerifier, "utf8").digest());
+  pendingStates.set(state, {
+    nonceHash: sha256Hex2(nonce),
+    codeVerifier,
+    expiresAt: now + STATE_TTL_MS
+  });
+  return { state, nonce, codeChallenge };
+}
+function consumeOAuthStateWithPkce(incomingState, cookieNonce) {
+  if (!incomingState || !cookieNonce) return { valid: false };
+  const entry = pendingStates.get(incomingState);
+  if (!entry) return { valid: false };
+  pendingStates.delete(incomingState);
+  if (entry.expiresAt <= Date.now()) return { valid: false };
+  const expectedBuf = Buffer.from(entry.nonceHash, "utf8");
+  const actualBuf = Buffer.from(sha256Hex2(cookieNonce), "utf8");
+  const valid = expectedBuf.length === actualBuf.length && import_node_crypto5.default.timingSafeEqual(expectedBuf, actualBuf);
+  if (!valid) return { valid: false };
+  return { valid: true, codeVerifier: entry.codeVerifier };
+}
+function getTokenVaultKey() {
+  const envSecret = process.env["SMARTCODE_SESSION_SECRET"]?.trim();
+  if (envSecret) {
+    return import_node_crypto5.default.createHash("sha256").update(envSecret, "utf8").digest();
+  }
+  const keyFile = import_node_path7.default.join(getDataDir(), ".oauth-vault.key");
+  if (import_node_fs6.default.existsSync(keyFile)) {
+    const raw = import_node_fs6.default.readFileSync(keyFile, "utf8").trim();
+    if (/^[a-fA-F0-9]{64}$/.test(raw)) {
+      return Buffer.from(raw, "hex");
+    }
+  }
+  const key = import_node_crypto5.default.randomBytes(32);
+  import_node_fs6.default.writeFileSync(keyFile, key.toString("hex"), { encoding: "utf8", mode: 384 });
+  return key;
+}
+function encryptToken(plainToken) {
+  const key = getTokenVaultKey();
+  const iv = import_node_crypto5.default.randomBytes(12);
+  const cipher = import_node_crypto5.default.createCipheriv("aes-256-gcm", key, iv);
+  const encrypted = Buffer.concat([cipher.update(plainToken, "utf8"), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `${iv.toString("hex")}:${tag.toString("hex")}:${encrypted.toString("hex")}`;
+}
+function decryptToken(cipherPayload) {
+  const parts = cipherPayload.split(":");
+  if (parts.length !== 3) return null;
+  try {
+    const key = getTokenVaultKey();
+    const iv = Buffer.from(parts[0], "hex");
+    const tag = Buffer.from(parts[1], "hex");
+    const encrypted = Buffer.from(parts[2], "hex");
+    const decipher = import_node_crypto5.default.createDecipheriv("aes-256-gcm", key, iv);
+    decipher.setAuthTag(tag);
+    const plain = Buffer.concat([decipher.update(encrypted), decipher.final()]).toString("utf8");
+    return plain || null;
+  } catch {
+    return null;
+  }
+}
+function saveGitHubSession(sessionId, accessToken, accountLogin, opts) {
+  const now = Date.now();
+  const expiresAt = now + SESSION_TTL_MS;
+  const grantedScopes = Array.isArray(opts?.grantedScopes) ? opts.grantedScopes : [];
+  for (const [key, entry] of sessions.entries()) {
+    if (entry.expiresAt <= now) sessions.delete(key);
+  }
+  while (sessions.size >= MAX_SESSIONS) {
+    const oldestKey = sessions.keys().next().value;
+    if (!oldestKey) break;
+    sessions.delete(oldestKey);
+  }
+  sessions.set(sessionId, {
+    accessToken,
+    accountLogin,
+    accountName: opts?.accountName ?? null,
+    grantedScopes,
+    expiresAt
+  });
+  try {
+    const db = getDb();
+    const ts = nowIso();
+    const enc = encryptToken(accessToken);
+    db.prepare(
+      `INSERT INTO oauth_github_sessions
+        (session_id, encrypted_token, account_login, account_name, granted_scopes_json, expires_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(session_id) DO UPDATE SET
+        encrypted_token = excluded.encrypted_token,
+        account_login = excluded.account_login,
+        account_name = excluded.account_name,
+        granted_scopes_json = excluded.granted_scopes_json,
+        expires_at = excluded.expires_at,
+        updated_at = excluded.updated_at`
+    ).run(
+      sessionId,
+      enc,
+      accountLogin ?? null,
+      opts?.accountName ?? null,
+      JSON.stringify(grantedScopes),
+      expiresAt,
+      ts,
+      ts
+    );
+  } catch {
+  }
+}
+function getGitHubSession(sessionId) {
+  if (!sessionId) return null;
+  const now = Date.now();
+  const cached = sessions.get(sessionId);
+  if (cached) {
+    if (cached.expiresAt <= now) {
+      deleteGitHubSession(sessionId);
+      return null;
+    }
+    return cached;
+  }
+  try {
+    const db = getDb();
+    const row = db.prepare("SELECT * FROM oauth_github_sessions WHERE session_id = ?").get(sessionId);
+    if (!row) return null;
+    const expiresAt = Number(row["expires_at"] ?? 0);
+    if (expiresAt <= now) {
+      deleteGitHubSession(sessionId);
+      return null;
+    }
+    const decrypted = decryptToken(String(row["encrypted_token"] || ""));
+    if (!decrypted) {
+      deleteGitHubSession(sessionId);
+      return null;
+    }
+    let scopes = [];
+    try {
+      const parsed = JSON.parse(String(row["granted_scopes_json"] || "[]"));
+      if (Array.isArray(parsed)) scopes = parsed.map((s2) => String(s2));
+    } catch {
+      scopes = [];
+    }
+    const entry = {
+      accessToken: decrypted,
+      accountLogin: row["account_login"] ? String(row["account_login"]) : void 0,
+      accountName: row["account_name"] ? String(row["account_name"]) : null,
+      grantedScopes: scopes,
+      expiresAt
+    };
+    sessions.set(sessionId, entry);
+    return entry;
+  } catch {
+    return null;
+  }
+}
+function updateGitHubSessionMetadata(sessionId, patch) {
+  const existing = getGitHubSession(sessionId);
+  if (!existing) return;
+  saveGitHubSession(sessionId, existing.accessToken, patch.accountLogin ?? existing.accountLogin, {
+    accountName: patch.accountName !== void 0 ? patch.accountName : existing.accountName,
+    grantedScopes: patch.grantedScopes ?? existing.grantedScopes
+  });
+}
+function deleteGitHubSession(sessionId) {
+  if (!sessionId) return;
+  sessions.delete(sessionId);
+  try {
+    getDb().prepare("DELETE FROM oauth_github_sessions WHERE session_id = ?").run(sessionId);
+  } catch {
+  }
+}
+function renderOAuthCallbackHtml(success, errorMessage) {
+  const payload = success ? { type: "OAUTH_AUTH_SUCCESS" } : { type: "OAUTH_AUTH_ERROR", error: errorMessage || "Authentication failed" };
+  const safeJson = JSON.stringify(payload).replace(/</g, "\\u003c");
+  const statusText = success ? "GitHub authentication successful. This window will close automatically." : "GitHub authentication failed. You can close this window and try again.";
+  return `<!doctype html>
+<html>
+  <head><meta charset="utf-8" /><title>SmartCode OAuth Callback</title></head>
+  <body style="font-family:sans-serif;background:#0b0f17;color:#e6edf7;padding:24px;">
+    <script>
+      (function () {
+        var msg = ${safeJson};
+        if (window.opener) {
+          window.opener.postMessage(msg, window.location.origin);
+          window.close();
+        } else {
+          window.location.href = '/';
+        }
+      })();
+    </script>
+    <p>${statusText}</p>
+  </body>
+</html>`;
+}
+
+// server/github.ts
+var GitHubApiError = class extends Error {
+  constructor(opts) {
+    super(redactSecrets(opts.message));
+    this.name = "GitHubApiError";
+    this.status = opts.status;
+    this.code = opts.code;
+    this.rateLimitRemaining = opts.rateLimitRemaining ?? null;
+    this.rateLimitReset = opts.rateLimitReset ?? null;
+    this.requiredScopes = opts.requiredScopes ?? [];
+    this.grantedScopes = opts.grantedScopes ?? [];
+    this.documentationUrl = opts.documentationUrl ?? null;
+  }
+};
+function getGitHubApiBaseUrl() {
+  const raw = process.env["SMARTCODE_GITHUB_API_URL"]?.trim() || "https://api.github.com";
+  return raw.replace(/\/+$/, "");
+}
+function parseScopeHeader(raw) {
+  if (!raw) return [];
+  return raw.split(",").map((s2) => s2.trim()).filter(Boolean);
+}
+function parseRateLimitReset(raw) {
+  if (!raw) return null;
+  const epochSec = Number(raw);
+  if (!Number.isFinite(epochSec) || epochSec <= 0) return null;
+  return new Date(epochSec * 1e3).toISOString();
+}
+async function githubFetchWithMeta(accessToken, endpoint, init) {
+  if (!accessToken || !accessToken.trim()) {
+    throw new GitHubApiError({
+      message: "GitHub OAuth access token is missing. Connect your GitHub account first.",
+      status: 401,
+      code: "unauthenticated",
+      requiredScopes: REQUIRED_GITHUB_SCOPES
+    });
+  }
+  let resp;
+  try {
+    resp = await fetch(`${getGitHubApiBaseUrl()}${endpoint}`, {
+      ...init,
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${accessToken}`,
+        "User-Agent": "SmartCode-Desktop-Platform",
+        "X-GitHub-Api-Version": "2022-11-28",
+        ...init?.headers || {}
+      }
+    });
+  } catch (err) {
+    throw new GitHubApiError({
+      message: `Unable to reach GitHub API: ${err instanceof Error ? err.message : "Network failure"}`,
+      status: 503,
+      code: "network_error"
+    });
+  }
+  const grantedScopes = parseScopeHeader(resp.headers.get("x-oauth-scopes"));
+  const acceptedScopes = parseScopeHeader(resp.headers.get("x-accepted-oauth-scopes"));
+  const remRaw = resp.headers.get("x-ratelimit-remaining");
+  const rateLimitRemaining = remRaw !== null && remRaw !== "" ? Number(remRaw) : null;
+  const rateLimitReset = parseRateLimitReset(resp.headers.get("x-ratelimit-reset"));
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    const apiMsg = String(data["message"] || `GitHub API error (${resp.status})`);
+    const documentationUrl = data["documentation_url"] ? String(data["documentation_url"]) : null;
+    if (resp.status === 401) {
+      throw new GitHubApiError({
+        message: "GitHub OAuth token is expired or revoked. Please reconnect your GitHub account.",
+        status: 401,
+        code: "expired_or_revoked",
+        rateLimitRemaining,
+        rateLimitReset,
+        grantedScopes,
+        documentationUrl
+      });
+    }
+    if (resp.status === 403 && (rateLimitRemaining === 0 || /rate limit|secondary rate limit|abuse/i.test(apiMsg))) {
+      throw new GitHubApiError({
+        message: `GitHub API rate limit exceeded${rateLimitReset ? ` (resets at ${rateLimitReset})` : ""}. Wait and retry shortly.`,
+        status: 429,
+        code: "rate_limited",
+        rateLimitRemaining: 0,
+        rateLimitReset,
+        grantedScopes,
+        documentationUrl
+      });
+    }
+    if (resp.status === 403) {
+      throw new GitHubApiError({
+        message: `Insufficient GitHub permissions: ${apiMsg}`,
+        status: 403,
+        code: "insufficient_permissions",
+        rateLimitRemaining,
+        rateLimitReset,
+        requiredScopes: acceptedScopes.length ? acceptedScopes : REQUIRED_GITHUB_SCOPES,
+        grantedScopes,
+        documentationUrl
+      });
+    }
+    if (resp.status === 404) {
+      throw new GitHubApiError({
+        message: `GitHub resource not found or inaccessible (${apiMsg}).`,
+        status: 404,
+        code: "not_found",
+        rateLimitRemaining,
+        rateLimitReset,
+        grantedScopes,
+        documentationUrl
+      });
+    }
+    if (resp.status === 409 || resp.status === 405) {
+      throw new GitHubApiError({
+        message: `GitHub operation conflict: ${apiMsg}`,
+        status: resp.status,
+        code: "conflict",
+        rateLimitRemaining,
+        rateLimitReset,
+        grantedScopes,
+        documentationUrl
+      });
+    }
+    if (resp.status === 422) {
+      throw new GitHubApiError({
+        message: `GitHub validation error: ${apiMsg}`,
+        status: 422,
+        code: "validation_error",
+        rateLimitRemaining,
+        rateLimitReset,
+        grantedScopes,
+        documentationUrl
+      });
+    }
+    throw new GitHubApiError({
+      message: apiMsg,
+      status: resp.status,
+      code: "api_error",
+      rateLimitRemaining,
+      rateLimitReset,
+      grantedScopes,
+      documentationUrl
+    });
+  }
+  return {
+    data,
+    grantedScopes,
+    rateLimitRemaining,
+    rateLimitReset
+  };
+}
+async function fetchGitHubProfile(accessToken) {
+  const { data, grantedScopes } = await githubFetchWithMeta(
+    accessToken,
+    "/user"
+  );
+  return {
+    login: data.login,
+    name: data.name ?? null,
+    grantedScopes
+  };
+}
+async function verifyGitHubToken(accessToken) {
+  try {
+    const profile = await fetchGitHubProfile(accessToken);
+    const missingScopes = REQUIRED_GITHUB_SCOPES.filter(
+      (req) => profile.grantedScopes.length > 0 && !profile.grantedScopes.includes(req)
+    );
+    return {
+      valid: true,
+      expiredOrRevoked: false,
+      accountLogin: profile.login,
+      accountName: profile.name,
+      grantedScopes: profile.grantedScopes,
+      warning: missingScopes.length > 0 ? `Connected token is missing recommended GitHub scopes: ${missingScopes.join(", ")}` : null
+    };
+  } catch (err) {
+    if (err instanceof GitHubApiError && err.code === "expired_or_revoked") {
+      return {
+        valid: false,
+        expiredOrRevoked: true,
+        accountLogin: null,
+        accountName: null,
+        grantedScopes: [],
+        warning: err.message
+      };
+    }
+    return {
+      valid: false,
+      expiredOrRevoked: false,
+      accountLogin: null,
+      accountName: null,
+      grantedScopes: [],
+      warning: err instanceof Error ? err.message : "Unable to verify GitHub OAuth session."
+    };
+  }
+}
+async function revokeGitHubOAuthToken(accessToken) {
+  const clientId = process.env["GITHUB_CLIENT_ID"]?.trim();
+  const clientSecret = process.env["GITHUB_CLIENT_SECRET"]?.trim();
+  if (!clientId || !clientSecret || !accessToken) return false;
+  try {
+    const basic = Buffer.from(`${clientId}:${clientSecret}`, "utf8").toString("base64");
+    const resp = await fetch(`${getGitHubApiBaseUrl()}/applications/${clientId}/token`, {
+      method: "DELETE",
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Basic ${basic}`,
+        "Content-Type": "application/json",
+        "User-Agent": "SmartCode-Desktop-Platform",
+        "X-GitHub-Api-Version": "2022-11-28"
+      },
+      body: JSON.stringify({ access_token: accessToken })
+    });
+    return resp.ok || resp.status === 204 || resp.status === 404;
+  } catch {
+    return false;
+  }
+}
+function mapRepo(r2) {
+  const ownerObj = r2["owner"] && typeof r2["owner"] === "object" ? r2["owner"] : {};
+  return {
+    id: Number(r2["id"]),
+    fullName: String(r2["full_name"]),
+    name: String(r2["name"]),
+    owner: ownerObj["login"] ? String(ownerObj["login"]) : void 0,
+    description: r2["description"] ? String(r2["description"]) : null,
+    private: Boolean(r2["private"]),
+    defaultBranch: String(r2["default_branch"] || "main"),
+    htmlUrl: String(r2["html_url"]),
+    cloneUrl: String(r2["clone_url"]),
+    openIssuesCount: Number(r2["open_issues_count"] ?? 0),
+    stargazersCount: Number(r2["stargazers_count"] ?? 0),
+    updatedAt: String(r2["updated_at"] || "")
+  };
+}
+async function listGitHubRepos(accessToken, opts) {
+  const sort = opts?.sort || "updated";
+  const visibility = opts?.visibility || "all";
+  const page = Math.max(1, opts?.page ?? 1);
+  const perPage = Math.max(1, Math.min(100, opts?.perPage ?? 40));
+  const params = new URLSearchParams({
+    sort,
+    visibility,
+    page: String(page),
+    per_page: String(perPage)
+  });
+  const { data } = await githubFetchWithMeta(
+    accessToken,
+    `/user/repos?${params.toString()}`
+  );
+  let mapped = data.map(mapRepo);
+  if (opts?.query?.trim()) {
+    const q = opts.query.trim().toLowerCase();
+    mapped = mapped.filter(
+      (r2) => r2.fullName.toLowerCase().includes(q) || (r2.description || "").toLowerCase().includes(q)
+    );
+  }
+  return mapped;
+}
+async function getGitHubRepo(accessToken, ownerRepoInput) {
+  const ownerRepo = validateGitOwnerRepo(ownerRepoInput);
+  const { data } = await githubFetchWithMeta(
+    accessToken,
+    `/repos/${ownerRepo}`
+  );
+  const base = mapRepo(data);
+  const perms = data["permissions"] && typeof data["permissions"] === "object" ? data["permissions"] : null;
+  return {
+    ...base,
+    permissions: perms ? {
+      admin: Boolean(perms["admin"]),
+      push: Boolean(perms["push"]),
+      pull: Boolean(perms["pull"])
+    } : void 0,
+    language: data["language"] ? String(data["language"]) : null,
+    archived: Boolean(data["archived"]),
+    fork: Boolean(data["fork"])
+  };
+}
+async function listGitHubRepoBranches(accessToken, ownerRepoInput) {
+  const ownerRepo = validateGitOwnerRepo(ownerRepoInput);
+  const { data } = await githubFetchWithMeta(
+    accessToken,
+    `/repos/${ownerRepo}/branches?per_page=100`
+  );
+  return data.map((b) => {
+    const commit = b["commit"] && typeof b["commit"] === "object" ? b["commit"] : {};
+    return {
+      name: String(b["name"]),
+      protected: Boolean(b["protected"]),
+      commitSha: String(commit["sha"] || "")
+    };
+  });
+}
+async function compareGitHubBranches(accessToken, ownerRepoInput, baseInput, headInput) {
+  const ownerRepo = validateGitOwnerRepo(ownerRepoInput);
+  const base = validateGitRefName(baseInput, "base branch");
+  const head = validateGitRefName(headInput, "head branch");
+  const { data } = await githubFetchWithMeta(
+    accessToken,
+    `/repos/${ownerRepo}/compare/${encodeURIComponent(base)}...${encodeURIComponent(head)}`
+  );
+  const filesRaw = Array.isArray(data["files"]) ? data["files"] : [];
+  return {
+    status: String(data["status"] || "identical"),
+    aheadBy: Number(data["ahead_by"] ?? 0),
+    behindBy: Number(data["behind_by"] ?? 0),
+    totalCommits: Number(data["total_commits"] ?? 0),
+    files: filesRaw.map((f3) => ({
+      filename: String(f3["filename"]),
+      status: String(f3["status"] || "modified"),
+      additions: Number(f3["additions"] ?? 0),
+      deletions: Number(f3["deletions"] ?? 0)
+    }))
+  };
+}
+async function createGitHubRepo(accessToken, input) {
+  const name = input.name.trim();
+  if (!name || !/^[A-Za-z0-9_.-]+$/.test(name)) {
+    throw new Error("Invalid GitHub repository name.");
+  }
+  const { data } = await githubFetchWithMeta(accessToken, "/user/repos", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name,
+      description: input.description || "",
+      private: Boolean(input.isPrivate)
+    })
+  });
+  return mapRepo(data);
+}
+function mapIssue(item) {
+  const user = item["user"] && typeof item["user"] === "object" ? item["user"] : {};
+  const assignees = Array.isArray(item["assignees"]) ? item["assignees"].map((a) => String(a["login"] || "")) : [];
+  return {
+    number: Number(item["number"]),
+    title: String(item["title"]),
+    state: String(item["state"]),
+    body: String(item["body"] || ""),
+    labels: Array.isArray(item["labels"]) ? item["labels"].map((l) => String(l["name"] || "")) : [],
+    assignees: assignees.filter(Boolean),
+    author: user["login"] ? String(user["login"]) : void 0,
+    commentsCount: Number(item["comments"] ?? 0),
+    htmlUrl: String(item["html_url"]),
+    createdAt: String(item["created_at"]),
+    updatedAt: item["updated_at"] ? String(item["updated_at"]) : void 0
+  };
+}
+function mapComment(c) {
+  const user = c["user"] && typeof c["user"] === "object" ? c["user"] : {};
+  return {
+    id: Number(c["id"]),
+    author: String(user["login"] || "unknown"),
+    body: String(c["body"] || ""),
+    createdAt: String(c["created_at"] || ""),
+    updatedAt: String(c["updated_at"] || c["created_at"] || ""),
+    htmlUrl: String(c["html_url"] || "")
+  };
+}
+async function listGitHubIssues(accessToken, ownerRepoInput, opts) {
+  const ownerRepo = validateGitOwnerRepo(ownerRepoInput);
+  const state = opts?.state || "open";
+  const perPage = Math.max(1, Math.min(100, opts?.perPage ?? 40));
+  const params = new URLSearchParams({
+    state,
+    per_page: String(perPage)
+  });
+  if (opts?.labels?.trim()) {
+    params.set("labels", opts.labels.trim());
+  }
+  if (opts?.assignee?.trim()) {
+    params.set("assignee", opts.assignee.trim());
+  }
+  const { data } = await githubFetchWithMeta(
+    accessToken,
+    `/repos/${ownerRepo}/issues?${params.toString()}`
+  );
+  let issues = data.filter((item) => !item["pull_request"]).map(mapIssue);
+  if (opts?.assignee?.trim()) {
+    const targetAssignee = opts.assignee.trim().toLowerCase();
+    issues = issues.filter(
+      (i2) => targetAssignee === "*" ? (i2.assignees?.length ?? 0) > 0 : targetAssignee === "none" ? (i2.assignees?.length ?? 0) === 0 : (i2.assignees || []).some((a) => a.toLowerCase() === targetAssignee)
+    );
+  }
+  if (opts?.query?.trim()) {
+    const q = opts.query.trim().toLowerCase();
+    issues = issues.filter(
+      (i2) => i2.title.toLowerCase().includes(q) || i2.body.toLowerCase().includes(q) || String(i2.number) === q.replace(/^#/, "") || i2.labels.some((l) => l.toLowerCase().includes(q))
+    );
+  }
+  return issues;
+}
+async function getGitHubIssue(accessToken, ownerRepoInput, issueNumber) {
+  const ownerRepo = validateGitOwnerRepo(ownerRepoInput);
+  if (!Number.isInteger(issueNumber) || issueNumber <= 0) {
+    throw new Error("Valid positive issue number is required.");
+  }
+  const { data: item } = await githubFetchWithMeta(
+    accessToken,
+    `/repos/${ownerRepo}/issues/${issueNumber}`
+  );
+  let comments = [];
+  try {
+    const commentsRes = await githubFetchWithMeta(
+      accessToken,
+      `/repos/${ownerRepo}/issues/${issueNumber}/comments?per_page=50`
+    );
+    comments = commentsRes.data.map(mapComment);
+  } catch {
+    comments = [];
+  }
+  return {
+    ...mapIssue(item),
+    comments
+  };
+}
+async function createGitHubIssue(accessToken, ownerRepoInput, input) {
+  const ownerRepo = validateGitOwnerRepo(ownerRepoInput);
+  const title = input.title.trim();
+  if (!title) throw new Error("Issue title is required.");
+  const { data } = await githubFetchWithMeta(
+    accessToken,
+    `/repos/${ownerRepo}/issues`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title,
+        body: input.body || "",
+        ...input.labels?.length ? { labels: input.labels } : {},
+        ...input.assignees?.length ? { assignees: input.assignees } : {}
+      })
+    }
+  );
+  return mapIssue(data);
+}
+async function updateGitHubIssue(accessToken, ownerRepoInput, issueNumber, patch) {
+  const ownerRepo = validateGitOwnerRepo(ownerRepoInput);
+  if (!Number.isInteger(issueNumber) || issueNumber <= 0) {
+    throw new Error("Valid positive issue number is required.");
+  }
+  const payload = {};
+  if (patch.title !== void 0) payload["title"] = patch.title.trim();
+  if (patch.body !== void 0) payload["body"] = patch.body;
+  if (patch.state === "open" || patch.state === "closed") payload["state"] = patch.state;
+  if (patch.labels !== void 0) payload["labels"] = patch.labels;
+  if (patch.assignees !== void 0) payload["assignees"] = patch.assignees;
+  const { data } = await githubFetchWithMeta(
+    accessToken,
+    `/repos/${ownerRepo}/issues/${issueNumber}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }
+  );
+  return mapIssue(data);
+}
+async function addGitHubIssueComment(accessToken, ownerRepoInput, issueNumber, bodyText) {
+  const ownerRepo = validateGitOwnerRepo(ownerRepoInput);
+  if (!Number.isInteger(issueNumber) || issueNumber <= 0) {
+    throw new Error("Valid positive issue number is required.");
+  }
+  const body = bodyText.trim();
+  if (!body) throw new Error("Comment body cannot be empty.");
+  const { data } = await githubFetchWithMeta(
+    accessToken,
+    `/repos/${ownerRepo}/issues/${issueNumber}/comments`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ body })
+    }
+  );
+  return mapComment(data);
+}
+function mapPullRequest(pr) {
+  const head = pr["head"] && typeof pr["head"] === "object" ? pr["head"] : {};
+  const base = pr["base"] && typeof pr["base"] === "object" ? pr["base"] : {};
+  const user = pr["user"] && typeof pr["user"] === "object" ? pr["user"] : {};
+  return {
+    number: Number(pr["number"]),
+    title: String(pr["title"]),
+    state: String(pr["state"] || "open"),
+    draft: Boolean(pr["draft"]),
+    body: String(pr["body"] || ""),
+    headRef: String(head["ref"] || ""),
+    baseRef: String(base["ref"] || "main"),
+    author: String(user["login"] || "unknown"),
+    merged: Boolean(pr["merged"]),
+    mergeable: typeof pr["mergeable"] === "boolean" ? pr["mergeable"] : null,
+    mergeableState: pr["mergeable_state"] ? String(pr["mergeable_state"]) : null,
+    reviewState: null,
+    ciState: null,
+    changedFilesCount: Number(pr["changed_files"] ?? 0),
+    commitsCount: Number(pr["commits"] ?? 0),
+    additions: Number(pr["additions"] ?? 0),
+    deletions: Number(pr["deletions"] ?? 0),
+    htmlUrl: String(pr["html_url"] || ""),
+    createdAt: String(pr["created_at"] || ""),
+    updatedAt: String(pr["updated_at"] || "")
+  };
+}
+async function listGitHubPullRequests(accessToken, ownerRepoInput, opts) {
+  const ownerRepo = validateGitOwnerRepo(ownerRepoInput);
+  const state = opts?.state || "open";
+  const perPage = Math.max(1, Math.min(100, opts?.perPage ?? 30));
+  const params = new URLSearchParams({
+    state,
+    per_page: String(perPage),
+    sort: "updated",
+    direction: "desc"
+  });
+  const { data } = await githubFetchWithMeta(
+    accessToken,
+    `/repos/${ownerRepo}/pulls?${params.toString()}`
+  );
+  let prs = data.map(mapPullRequest);
+  if (opts?.query?.trim()) {
+    const q = opts.query.trim().toLowerCase();
+    prs = prs.filter(
+      (p) => p.title.toLowerCase().includes(q) || p.headRef.toLowerCase().includes(q) || String(p.number) === q.replace(/^#/, "")
+    );
+  }
+  return prs;
+}
+async function getGitHubPullRequestDetail(accessToken, ownerRepoInput, prNumber) {
+  const ownerRepo = validateGitOwnerRepo(ownerRepoInput);
+  if (!Number.isInteger(prNumber) || prNumber <= 0) {
+    throw new Error("Valid positive pull request number is required.");
+  }
+  const { data: prRaw } = await githubFetchWithMeta(
+    accessToken,
+    `/repos/${ownerRepo}/pulls/${prNumber}`
+  );
+  const summary = mapPullRequest(prRaw);
+  const headObj = prRaw["head"] && typeof prRaw["head"] === "object" ? prRaw["head"] : {};
+  const headSha = headObj["sha"] ? String(headObj["sha"]) : null;
+  const [filesRes, commitsRes, commentsRes, reviewsRes] = await Promise.all([
+    githubFetchWithMeta(
+      accessToken,
+      `/repos/${ownerRepo}/pulls/${prNumber}/files?per_page=100`
+    ).catch(() => ({ data: [] })),
+    githubFetchWithMeta(
+      accessToken,
+      `/repos/${ownerRepo}/pulls/${prNumber}/commits?per_page=50`
+    ).catch(() => ({ data: [] })),
+    githubFetchWithMeta(
+      accessToken,
+      `/repos/${ownerRepo}/issues/${prNumber}/comments?per_page=50`
+    ).catch(() => ({ data: [] })),
+    githubFetchWithMeta(
+      accessToken,
+      `/repos/${ownerRepo}/pulls/${prNumber}/reviews?per_page=30`
+    ).catch(() => ({ data: [] }))
+  ]);
+  let checks = [];
+  if (headSha) {
+    try {
+      const checkRes = await githubFetchWithMeta(
+        accessToken,
+        `/repos/${ownerRepo}/commits/${headSha}/check-runs?per_page=30`
+      );
+      const runs = Array.isArray(checkRes.data["check_runs"]) ? checkRes.data["check_runs"] : [];
+      checks = runs.map((cr) => ({
+        name: String(cr["name"] || "check"),
+        status: String(cr["status"] || "completed"),
+        conclusion: cr["conclusion"] ? String(cr["conclusion"]) : null,
+        detailsUrl: cr["html_url"] ? String(cr["html_url"]) : null
+      }));
+    } catch {
+      checks = [];
+    }
+  }
+  const latestReview = reviewsRes.data.length > 0 ? reviewsRes.data[reviewsRes.data.length - 1] : null;
+  const reviewState = latestReview?.["state"] ? String(latestReview["state"]) : null;
+  let ciState = null;
+  if (checks.length > 0) {
+    if (checks.some((c) => c.conclusion === "failure" || c.conclusion === "timed_out")) {
+      ciState = "failure";
+    } else if (checks.some((c) => c.status !== "completed")) {
+      ciState = "pending";
+    } else if (checks.every((c) => c.conclusion === "success" || c.conclusion === "neutral" || c.conclusion === "skipped")) {
+      ciState = "success";
+    }
+  }
+  return {
+    ...summary,
+    reviewState,
+    ciState,
+    files: filesRes.data.map((f3) => ({
+      filename: String(f3["filename"]),
+      status: String(f3["status"] || "modified"),
+      additions: Number(f3["additions"] ?? 0),
+      deletions: Number(f3["deletions"] ?? 0),
+      patch: f3["patch"] ? String(f3["patch"]).slice(0, 6e3) : void 0
+    })),
+    commits: commitsRes.data.map((c) => {
+      const commitObj = c["commit"] && typeof c["commit"] === "object" ? c["commit"] : {};
+      const authorObj = commitObj["author"] && typeof commitObj["author"] === "object" ? commitObj["author"] : {};
+      return {
+        sha: String(c["sha"] || "").slice(0, 7),
+        message: String(commitObj["message"] || "").split("\n")[0] || "",
+        author: String(authorObj["name"] || "unknown"),
+        date: String(authorObj["date"] || "")
+      };
+    }),
+    comments: commentsRes.data.map(mapComment),
+    checks
+  };
+}
+async function createGitHubPullRequest(accessToken, ownerRepoInput, input) {
+  const ownerRepo = validateGitOwnerRepo(ownerRepoInput);
+  const head = validateGitRefName(input.head, "head branch");
+  const base = validateGitRefName(input.base, "base branch");
+  const title = input.title.trim();
+  if (!title) throw new Error("Pull Request title is required.");
+  const { data: pr } = await githubFetchWithMeta(
+    accessToken,
+    `/repos/${ownerRepo}/pulls`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title,
+        body: input.body || "",
+        head,
+        base,
+        ...input.draft !== void 0 ? { draft: Boolean(input.draft) } : {}
+      })
+    }
+  );
+  return {
+    number: Number(pr["number"]),
+    htmlUrl: String(pr["html_url"]),
+    title: String(pr["title"]),
+    state: String(pr["state"] || "open"),
+    draft: Boolean(pr["draft"])
+  };
+}
+async function updateGitHubPullRequest(accessToken, ownerRepoInput, prNumber, patch) {
+  const ownerRepo = validateGitOwnerRepo(ownerRepoInput);
+  if (!Number.isInteger(prNumber) || prNumber <= 0) {
+    throw new Error("Valid positive pull request number is required.");
+  }
+  const payload = {};
+  if (patch.title !== void 0) payload["title"] = patch.title.trim();
+  if (patch.body !== void 0) payload["body"] = patch.body;
+  if (patch.state === "open" || patch.state === "closed") payload["state"] = patch.state;
+  if (patch.base !== void 0) payload["base"] = validateGitRefName(patch.base, "base branch");
+  const { data } = await githubFetchWithMeta(
+    accessToken,
+    `/repos/${ownerRepo}/pulls/${prNumber}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }
+  );
+  return mapPullRequest(data);
+}
+async function requestGitHubPullRequestReviewers(accessToken, ownerRepoInput, prNumber, reviewers) {
+  const ownerRepo = validateGitOwnerRepo(ownerRepoInput);
+  const cleanReviewers = reviewers.map((r2) => r2.trim()).filter(Boolean).slice(0, 15);
+  if (cleanReviewers.length === 0) {
+    throw new Error("At least one reviewer login is required.");
+  }
+  await githubFetchWithMeta(
+    accessToken,
+    `/repos/${ownerRepo}/pulls/${prNumber}/requested_reviewers`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reviewers: cleanReviewers })
+    }
+  );
+  return { requested: cleanReviewers };
+}
+async function mergeGitHubPullRequest(accessToken, ownerRepoInput, prNumber, opts) {
+  const ownerRepo = validateGitOwnerRepo(ownerRepoInput);
+  if (!Number.isInteger(prNumber) || prNumber <= 0) {
+    throw new Error("Valid positive pull request number is required.");
+  }
+  const mergeMethod = opts?.mergeMethod === "squash" || opts?.mergeMethod === "rebase" ? opts.mergeMethod : "merge";
+  const { data } = await githubFetchWithMeta(
+    accessToken,
+    `/repos/${ownerRepo}/pulls/${prNumber}/merge`,
+    {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        merge_method: mergeMethod,
+        ...opts?.commitTitle?.trim() ? { commit_title: opts.commitTitle.trim() } : {},
+        ...opts?.commitMessage?.trim() ? { commit_message: opts.commitMessage.trim() } : {}
+      })
+    }
+  );
+  return {
+    merged: Boolean(data["merged"]),
+    sha: data["sha"] ? String(data["sha"]) : null,
+    message: String(data["message"] || "Pull Request merged")
+  };
+}
+function verifyGitHubWebhookSignature(rawBody, signatureHeader, secret) {
+  if (!secret || !signatureHeader || !signatureHeader.startsWith("sha256=")) {
+    return false;
+  }
+  const digest = `sha256=${import_node_crypto6.default.createHmac("sha256", secret).update(rawBody).digest("hex")}`;
+  const expectedBuf = Buffer.from(digest, "utf8");
+  const actualBuf = Buffer.from(signatureHeader.trim(), "utf8");
+  return expectedBuf.length === actualBuf.length && import_node_crypto6.default.timingSafeEqual(expectedBuf, actualBuf);
+}
+function findMatchingProjectIdForRepo(repoFullName) {
+  if (!repoFullName) return null;
+  const targetLower = repoFullName.toLowerCase();
+  const projects = listProjects();
+  for (const project of projects) {
+    try {
+      const originUrl = (0, import_node_child_process3.execFileSync)(
+        resolvePlatformBinary("git"),
+        ["remote", "get-url", "origin"],
+        {
+          cwd: project.rootPath,
+          encoding: "utf8",
+          timeout: 4e3,
+          windowsHide: true,
+          stdio: ["ignore", "pipe", "pipe"]
+        }
+      ).trim();
+      const lowerUrl = originUrl.toLowerCase();
+      if (lowerUrl.includes(`/${targetLower}.git`) || lowerUrl.endsWith(`/${targetLower}`) || lowerUrl.includes(`:${targetLower}.git`) || lowerUrl.endsWith(`:${targetLower}`)) {
+        return project.id;
+      }
+    } catch {
+    }
+  }
+  return null;
+}
+function processGitHubWebhookDelivery(input) {
+  const secret = (input.webhookSecret ?? process.env["GITHUB_WEBHOOK_SECRET"] ?? "").trim();
+  if (!secret) {
+    return {
+      statusCode: 503,
+      accepted: false,
+      duplicate: false,
+      error: "GitHub webhook verification is disabled: GITHUB_WEBHOOK_SECRET is not configured on this server. Use manual refresh instead."
+    };
+  }
+  if (!verifyGitHubWebhookSignature(input.rawBody, input.signatureHeader, secret)) {
+    return {
+      statusCode: 401,
+      accepted: false,
+      duplicate: false,
+      error: "Invalid or missing X-Hub-Signature-256 webhook signature."
+    };
+  }
+  const eventType = String(input.eventType || "ping").trim().slice(0, 64);
+  const deliveryId = String(
+    input.deliveryId || `gh_${import_node_crypto6.default.createHash("sha256").update(input.rawBody).digest("hex").slice(0, 24)}`
+  ).slice(0, 120);
+  const repoObj = input.payload["repository"] && typeof input.payload["repository"] === "object" ? input.payload["repository"] : {};
+  const repoFullName = String(repoObj["full_name"] || "");
+  const action = input.payload["action"] ? String(input.payload["action"]) : null;
+  const projectId = findMatchingProjectIdForRepo(repoFullName);
+  let summary = `${eventType}${action ? ` (${action})` : ""} on ${repoFullName || "repository"}`;
+  if (eventType === "push") {
+    const ref = String(input.payload["ref"] || "").replace("refs/heads/", "");
+    const commits = Array.isArray(input.payload["commits"]) ? input.payload["commits"].length : 0;
+    summary = `Push to ${repoFullName || "repo"} (${ref || "branch"}, ${commits} commit${commits === 1 ? "" : "s"})`;
+  } else if (eventType === "pull_request") {
+    const pr = input.payload["pull_request"] || {};
+    summary = `PR #${String(pr["number"] || "?")} ${action || "updated"}: ${String(pr["title"] || "")}`;
+  } else if (eventType === "issues") {
+    const issue = input.payload["issue"] || {};
+    summary = `Issue #${String(issue["number"] || "?")} ${action || "updated"}: ${String(issue["title"] || "")}`;
+  } else if (eventType === "issue_comment") {
+    const issue = input.payload["issue"] || {};
+    summary = `Comment ${action || "created"} on #${String(issue["number"] || "?")}`;
+  } else if (eventType === "check_run" || eventType === "workflow_run") {
+    const cr = input.payload[eventType] || {};
+    summary = `${eventType} "${String(cr["name"] || "CI")}": ${String(cr["conclusion"] || cr["status"] || action || "updated")}`;
+  }
+  const recorded = recordGitHubWebhookEvent({
+    deliveryId,
+    projectId,
+    eventType,
+    repoFullName,
+    action,
+    summary: redactSecrets(summary).slice(0, 400),
+    payloadSummary: {
+      eventType,
+      action,
+      repoFullName
+    },
+    verifiedSignature: true
+  });
+  if (!recorded.duplicate && projectId) {
+    logActivity(projectId, "github", `Webhook: ${recorded.event.summary}`, "info");
+  }
+  return {
+    statusCode: 200,
+    accepted: true,
+    duplicate: recorded.duplicate,
+    event: recorded.event
+  };
+}
+
+// server/knowledgeGraph.ts
+var import_node_child_process4 = require("node:child_process");
 
 // server/memoryEngine.ts
 var ALL_MEMORY_CATEGORIES = [
@@ -51277,16 +52731,646 @@ function handleAcceptedCodeChangesForMemory(input) {
   };
 }
 
+// server/knowledgeGraph.ts
+function safeJsonParse3(raw, fallback) {
+  if (typeof raw !== "string") return fallback;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+function mapNodeRow(row) {
+  return {
+    id: String(row["id"]),
+    projectId: String(row["project_id"]),
+    nodeType: String(row["node_type"]),
+    label: String(row["label"]),
+    externalRef: String(row["external_ref"]),
+    summary: String(row["summary"] ?? ""),
+    metadata: safeJsonParse3(row["metadata_json"], {}),
+    createdAt: String(row["created_at"]),
+    updatedAt: String(row["updated_at"])
+  };
+}
+function mapEdgeRow(row) {
+  return {
+    id: String(row["id"]),
+    projectId: String(row["project_id"]),
+    fromNodeId: String(row["from_node_id"]),
+    toNodeId: String(row["to_node_id"]),
+    relation: String(row["relation"]),
+    weight: Number(row["weight"] ?? 1),
+    metadata: safeJsonParse3(row["metadata_json"], {}),
+    createdAt: String(row["created_at"])
+  };
+}
+function upsertKnowledgeNode(input) {
+  const db = getDb();
+  const cleanLabel = sanitizeMemoryText(input.label, 200) || input.externalRef;
+  const cleanRef = String(input.externalRef || "").trim().slice(0, 300);
+  const cleanSummary = sanitizeMemoryText(input.summary || "", 800);
+  const ts = nowIso();
+  const existing = db.prepare(
+    `SELECT * FROM knowledge_nodes
+       WHERE project_id = ? AND node_type = ? AND external_ref = ?`
+  ).get(input.projectId, input.nodeType, cleanRef);
+  if (existing) {
+    const id2 = String(existing["id"]);
+    db.prepare(
+      `UPDATE knowledge_nodes
+       SET label = ?, summary = ?, metadata_json = ?, updated_at = ?
+       WHERE id = ?`
+    ).run(cleanLabel, cleanSummary, JSON.stringify(input.metadata || {}), ts, id2);
+    const updated = db.prepare("SELECT * FROM knowledge_nodes WHERE id = ?").get(id2);
+    return mapNodeRow(updated);
+  }
+  const id = newId("knode");
+  db.prepare(
+    `INSERT INTO knowledge_nodes
+      (id, project_id, node_type, label, external_ref, summary, metadata_json, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    id,
+    input.projectId,
+    input.nodeType,
+    cleanLabel,
+    cleanRef,
+    cleanSummary,
+    JSON.stringify(input.metadata || {}),
+    ts,
+    ts
+  );
+  const inserted = db.prepare("SELECT * FROM knowledge_nodes WHERE id = ?").get(id);
+  return mapNodeRow(inserted);
+}
+function upsertKnowledgeEdge(input) {
+  if (input.fromNodeId === input.toNodeId) {
+    throw new Error("Self-referential knowledge edge is not permitted.");
+  }
+  const db = getDb();
+  const cleanRel = String(input.relation || "related_to").trim().slice(0, 80);
+  const weight = Number.isFinite(input.weight) ? Number(input.weight) : 1;
+  const ts = nowIso();
+  const existing = db.prepare(
+    `SELECT * FROM knowledge_edges
+       WHERE project_id = ? AND from_node_id = ? AND to_node_id = ? AND relation = ?`
+  ).get(input.projectId, input.fromNodeId, input.toNodeId, cleanRel);
+  if (existing) {
+    const id2 = String(existing["id"]);
+    db.prepare("UPDATE knowledge_edges SET weight = ?, metadata_json = ? WHERE id = ?").run(
+      weight,
+      JSON.stringify(input.metadata || {}),
+      id2
+    );
+    const updated = db.prepare("SELECT * FROM knowledge_edges WHERE id = ?").get(id2);
+    return mapEdgeRow(updated);
+  }
+  const id = newId("kedge");
+  db.prepare(
+    `INSERT INTO knowledge_edges
+      (id, project_id, from_node_id, to_node_id, relation, weight, metadata_json, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    id,
+    input.projectId,
+    input.fromNodeId,
+    input.toNodeId,
+    cleanRel,
+    weight,
+    JSON.stringify(input.metadata || {}),
+    ts
+  );
+  const inserted = db.prepare("SELECT * FROM knowledge_edges WHERE id = ?").get(id);
+  return mapEdgeRow(inserted);
+}
+function getModuleForFile(relPath) {
+  const clean = relPath.replace(/\\/g, "/").replace(/^\/+/, "");
+  const parts = clean.split("/");
+  return parts.length > 1 ? parts.slice(0, -1).join("/") : "(root)";
+}
+function isTestFilePath(relPath) {
+  const lower2 = relPath.toLowerCase();
+  return lower2.includes(".test.") || lower2.includes(".spec.") || lower2.startsWith("tests/") || lower2.startsWith("test/") || lower2.includes("/__tests__/");
+}
+function syncProjectKnowledgeGraph(projectId) {
+  const project = getProjectById(projectId);
+  if (!project) throw new Error("Project not found");
+  const projectNode = upsertKnowledgeNode({
+    projectId,
+    nodeType: "project",
+    label: project.name,
+    externalRef: project.id,
+    summary: project.description,
+    metadata: { techStack: project.techStack }
+  });
+  const fileNodeMap = /* @__PURE__ */ new Map();
+  const moduleNodeMap = /* @__PURE__ */ new Map();
+  const ensureFileAndModule = (relPath, reason = "") => {
+    const clean = relPath.replace(/\\/g, "/").replace(/^\/+/, "");
+    if (!clean || isSensitiveSecretFile(clean)) return null;
+    const existing = fileNodeMap.get(clean);
+    if (existing) return existing;
+    const isTest = isTestFilePath(clean);
+    const fileNode = upsertKnowledgeNode({
+      projectId,
+      nodeType: isTest ? "test" : "file",
+      label: clean,
+      externalRef: clean,
+      summary: reason || (isTest ? "Workspace verification test file" : "Workspace source file")
+    });
+    fileNodeMap.set(clean, fileNode);
+    const modName = getModuleForFile(clean);
+    let modNode = moduleNodeMap.get(modName);
+    if (!modNode) {
+      modNode = upsertKnowledgeNode({
+        projectId,
+        nodeType: "module",
+        label: modName,
+        externalRef: `module:${modName}`,
+        summary: `Code module directory "${modName}"`
+      });
+      moduleNodeMap.set(modName, modNode);
+      upsertKnowledgeEdge({
+        projectId,
+        fromNodeId: projectNode.id,
+        toNodeId: modNode.id,
+        relation: "contains_module"
+      });
+    }
+    upsertKnowledgeEdge({
+      projectId,
+      fromNodeId: modNode.id,
+      toNodeId: fileNode.id,
+      relation: isTest ? "verified_by_test" : "contains_file"
+    });
+    return fileNode;
+  };
+  try {
+    const overview = analyzeProjectContext(projectId);
+    for (const f3 of overview.importantFiles.slice(0, 60)) {
+      ensureFileAndModule(f3.path, f3.reason);
+    }
+    for (const f3 of overview.entryPoints.slice(0, 20)) {
+      ensureFileAndModule(f3, "Entry point");
+    }
+    for (const t2 of overview.testFiles.slice(0, 40)) {
+      ensureFileAndModule(t2, "Test suite");
+    }
+    for (const dep of overview.dependencies.slice(0, 40)) {
+      const depNode = upsertKnowledgeNode({
+        projectId,
+        nodeType: "dependency",
+        label: dep,
+        externalRef: `dep:${dep}`,
+        summary: "Runtime project dependency"
+      });
+      upsertKnowledgeEdge({
+        projectId,
+        fromNodeId: projectNode.id,
+        toNodeId: depNode.id,
+        relation: "depends_on"
+      });
+    }
+  } catch {
+  }
+  const sessions2 = listAiSessions(projectId, { includeArchived: true, limit: 80 });
+  const sessionNodeMap = /* @__PURE__ */ new Map();
+  for (const s2 of sessions2) {
+    const convNode = upsertKnowledgeNode({
+      projectId,
+      nodeType: "conversation",
+      label: s2.title,
+      externalRef: s2.id,
+      summary: s2.summary || `AI session (${s2.provider})`,
+      metadata: {
+        provider: s2.provider,
+        model: s2.model,
+        archived: s2.archived,
+        parentSessionId: s2.parentSessionId
+      }
+    });
+    sessionNodeMap.set(s2.id, convNode);
+    upsertKnowledgeEdge({
+      projectId,
+      fromNodeId: projectNode.id,
+      toNodeId: convNode.id,
+      relation: "has_conversation"
+    });
+    for (const f3 of (s2.relatedFiles || []).slice(0, 15)) {
+      const fn = ensureFileAndModule(f3);
+      if (fn) {
+        upsertKnowledgeEdge({
+          projectId,
+          fromNodeId: convNode.id,
+          toNodeId: fn.id,
+          relation: "discusses_file"
+        });
+      }
+    }
+  }
+  for (const s2 of sessions2) {
+    if (s2.parentSessionId && sessionNodeMap.has(s2.parentSessionId) && sessionNodeMap.has(s2.id)) {
+      upsertKnowledgeEdge({
+        projectId,
+        fromNodeId: sessionNodeMap.get(s2.id).id,
+        toNodeId: sessionNodeMap.get(s2.parentSessionId).id,
+        relation: "continued_from"
+      });
+    }
+  }
+  const tasks = listTasks(projectId).slice(0, 100);
+  const taskNodeMap = /* @__PURE__ */ new Map();
+  for (const t2 of tasks) {
+    const tNode = upsertKnowledgeNode({
+      projectId,
+      nodeType: "task",
+      label: t2.title,
+      externalRef: t2.id,
+      summary: `[${t2.status}] ${t2.description || t2.title}`,
+      metadata: { status: t2.status, priority: t2.priority }
+    });
+    taskNodeMap.set(t2.id, tNode);
+    upsertKnowledgeEdge({
+      projectId,
+      fromNodeId: projectNode.id,
+      toNodeId: tNode.id,
+      relation: "tracks_task"
+    });
+    if (t2.sessionId && sessionNodeMap.has(t2.sessionId)) {
+      upsertKnowledgeEdge({
+        projectId,
+        fromNodeId: tNode.id,
+        toNodeId: sessionNodeMap.get(t2.sessionId).id,
+        relation: "planned_in_conversation"
+      });
+    }
+    for (const f3 of t2.filesTouched.slice(0, 15)) {
+      const fn = ensureFileAndModule(f3);
+      if (fn) {
+        upsertKnowledgeEdge({
+          projectId,
+          fromNodeId: tNode.id,
+          toNodeId: fn.id,
+          relation: isTestFilePath(f3) ? "verified_by_test" : "touches_file"
+        });
+      }
+    }
+  }
+  const memResult = listMemoryEntries(projectId, { limit: 150 });
+  for (const m2 of memResult.entries) {
+    if (m2.verificationStatus === "superseded") continue;
+    let nodeType = null;
+    let relFromProject = "documents";
+    if (m2.category === "architecture_decisions" || m2.category === "implementation_decisions") {
+      nodeType = "decision";
+      relFromProject = "guided_by_decision";
+    } else if (m2.category === "known_bugs" || m2.category === "resolved_bugs") {
+      nodeType = "bug";
+      relFromProject = "tracks_bug";
+    } else if (m2.category === "completed_features" || m2.category === "pending_features" || m2.category === "user_requirements") {
+      nodeType = "feature";
+      relFromProject = "includes_feature";
+    } else if (m2.category === "dependencies") {
+      nodeType = "dependency";
+      relFromProject = "depends_on";
+    } else if (m2.category === "testing_verification") {
+      nodeType = "test";
+      relFromProject = "verified_by_test";
+    }
+    if (!nodeType) continue;
+    const mNode = upsertKnowledgeNode({
+      projectId,
+      nodeType,
+      label: m2.title,
+      externalRef: `memory:${m2.id}`,
+      summary: m2.content.slice(0, 400),
+      metadata: {
+        memoryId: m2.id,
+        category: m2.category,
+        verificationStatus: m2.verificationStatus,
+        importanceScore: m2.importanceScore
+      }
+    });
+    upsertKnowledgeEdge({
+      projectId,
+      fromNodeId: projectNode.id,
+      toNodeId: mNode.id,
+      relation: relFromProject
+    });
+    for (const f3 of m2.relatedFiles) {
+      const fn = ensureFileAndModule(f3);
+      if (fn) {
+        upsertKnowledgeEdge({
+          projectId,
+          fromNodeId: mNode.id,
+          toNodeId: fn.id,
+          relation: isTestFilePath(f3) ? "verified_by_test" : "relates_to_file"
+        });
+      }
+    }
+    for (const tid of m2.relatedTaskIds) {
+      if (taskNodeMap.has(tid)) {
+        upsertKnowledgeEdge({
+          projectId,
+          fromNodeId: mNode.id,
+          toNodeId: taskNodeMap.get(tid).id,
+          relation: "linked_task"
+        });
+      }
+    }
+    for (const sid of m2.relatedSessionIds) {
+      if (sessionNodeMap.has(sid)) {
+        upsertKnowledgeEdge({
+          projectId,
+          fromNodeId: mNode.id,
+          toNodeId: sessionNodeMap.get(sid).id,
+          relation: "discussed_in"
+        });
+      }
+    }
+  }
+  try {
+    const db2 = getDb();
+    const gitBranchesRaw = (0, import_node_child_process4.execFileSync)(
+      resolvePlatformBinary("git"),
+      ["branch", "--format=%(refname:short)"],
+      { cwd: project.rootPath, encoding: "utf8", timeout: 4e3, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }
+    ).trim();
+    const branchNodeMap = /* @__PURE__ */ new Map();
+    for (const b of gitBranchesRaw.split(/\r?\n/).filter(Boolean).slice(0, 20)) {
+      const bNode = upsertKnowledgeNode({
+        projectId,
+        nodeType: "branch",
+        label: b,
+        externalRef: `branch:${b}`,
+        summary: `Git branch ${b}`
+      });
+      branchNodeMap.set(b, bNode);
+      upsertKnowledgeEdge({
+        projectId,
+        fromNodeId: projectNode.id,
+        toNodeId: bNode.id,
+        relation: "has_branch"
+      });
+    }
+    const logRaw = (0, import_node_child_process4.execFileSync)(
+      resolvePlatformBinary("git"),
+      ["log", "-n", "10", "--pretty=format:%h%x1f%s%x1f%aI"],
+      { cwd: project.rootPath, encoding: "utf8", timeout: 4e3, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }
+    ).trim();
+    for (const line of logRaw.split(/\r?\n/).filter(Boolean)) {
+      const [hash, msg, dt] = line.split("");
+      if (!hash) continue;
+      const cNode = upsertKnowledgeNode({
+        projectId,
+        nodeType: "commit",
+        label: `${hash}: ${(msg || "").slice(0, 70)}`,
+        externalRef: `commit:${hash}`,
+        summary: msg || hash,
+        metadata: { hash, date: dt || "" }
+      });
+      upsertKnowledgeEdge({
+        projectId,
+        fromNodeId: projectNode.id,
+        toNodeId: cNode.id,
+        relation: "has_commit"
+      });
+    }
+    void db2;
+  } catch {
+  }
+  const issueNodeMap = /* @__PURE__ */ new Map();
+  for (const ir of listGitHubIssueRuns(projectId, 20)) {
+    const issueNode = upsertKnowledgeNode({
+      projectId,
+      nodeType: "issue",
+      label: `Issue #${ir.issueNumber}: ${ir.issueTitle.slice(0, 80)}`,
+      externalRef: `issue:${ir.ownerRepo}#${ir.issueNumber}`,
+      summary: `[${ir.status}] ${ir.analysis.slice(0, 250) || ir.issueTitle}`,
+      metadata: {
+        ownerRepo: ir.ownerRepo,
+        issueNumber: ir.issueNumber,
+        status: ir.status,
+        verificationPassed: ir.verificationPassed
+      }
+    });
+    issueNodeMap.set(`${ir.ownerRepo}#${ir.issueNumber}`, issueNode);
+    upsertKnowledgeEdge({
+      projectId,
+      fromNodeId: projectNode.id,
+      toNodeId: issueNode.id,
+      relation: "tracks_issue"
+    });
+    if (ir.taskId && taskNodeMap.has(ir.taskId)) {
+      upsertKnowledgeEdge({
+        projectId,
+        fromNodeId: issueNode.id,
+        toNodeId: taskNodeMap.get(ir.taskId).id,
+        relation: "tracked_by_task"
+      });
+    }
+    for (const f3 of ir.affectedFiles.slice(0, 10)) {
+      const fn = ensureFileAndModule(f3);
+      if (fn) {
+        upsertKnowledgeEdge({
+          projectId,
+          fromNodeId: issueNode.id,
+          toNodeId: fn.id,
+          relation: "touches_file"
+        });
+      }
+    }
+  }
+  for (const prd of listGitHubPrDrafts(projectId, 20)) {
+    const prNode = upsertKnowledgeNode({
+      projectId,
+      nodeType: "pull_request",
+      label: prd.prNumber ? `PR #${prd.prNumber}: ${prd.title.slice(0, 70)}` : `PR Draft: ${prd.title.slice(0, 70)}`,
+      externalRef: prd.prNumber ? `pr:${prd.ownerRepo}#${prd.prNumber}` : `prdraft:${prd.id}`,
+      summary: `[${prd.status}] ${prd.headBranch} -> ${prd.baseBranch}`,
+      metadata: {
+        ownerRepo: prd.ownerRepo,
+        headBranch: prd.headBranch,
+        baseBranch: prd.baseBranch,
+        status: prd.status,
+        prNumber: prd.prNumber
+      }
+    });
+    upsertKnowledgeEdge({
+      projectId,
+      fromNodeId: projectNode.id,
+      toNodeId: prNode.id,
+      relation: "tracks_pr"
+    });
+    for (const issueNum of prd.linkedIssues || []) {
+      const linkedIssueNode = issueNodeMap.get(`${prd.ownerRepo}#${issueNum}`);
+      if (linkedIssueNode) {
+        upsertKnowledgeEdge({
+          projectId,
+          fromNodeId: prNode.id,
+          toNodeId: linkedIssueNode.id,
+          relation: "addresses_issue"
+        });
+      }
+    }
+    for (const f3 of prd.changedFiles.slice(0, 10)) {
+      const fn = ensureFileAndModule(f3);
+      if (fn) {
+        upsertKnowledgeEdge({
+          projectId,
+          fromNodeId: prNode.id,
+          toNodeId: fn.id,
+          relation: "changes_file"
+        });
+      }
+    }
+  }
+  const db = getDb();
+  const nc = db.prepare("SELECT COUNT(*) AS cnt FROM knowledge_nodes WHERE project_id = ?").get(projectId);
+  const ec = db.prepare("SELECT COUNT(*) AS cnt FROM knowledge_edges WHERE project_id = ?").get(projectId);
+  return {
+    nodeCount: Number(nc?.["cnt"] ?? 0),
+    edgeCount: Number(ec?.["cnt"] ?? 0)
+  };
+}
+function queryRelatedKnowledge(projectId, opts) {
+  const db = getDb();
+  const limit = Math.max(5, Math.min(120, opts?.limit ?? 50));
+  const existingCount = db.prepare("SELECT COUNT(*) AS cnt FROM knowledge_nodes WHERE project_id = ?").get(projectId);
+  if (Number(existingCount?.["cnt"] ?? 0) === 0) {
+    try {
+      syncProjectKnowledgeGraph(projectId);
+    } catch {
+    }
+  }
+  let focusNode = null;
+  let seedIds = [];
+  if (opts?.nodeId) {
+    const row = db.prepare("SELECT * FROM knowledge_nodes WHERE id = ? AND project_id = ?").get(opts.nodeId, projectId);
+    if (!row) {
+      throw new Error("Workspace isolation violation: knowledge node does not belong to the requested project.");
+    }
+    focusNode = mapNodeRow(row);
+    seedIds = [focusNode.id];
+  } else if (opts?.query?.trim()) {
+    const like = `%${opts.query.trim().toLowerCase()}%`;
+    const matchedRows = db.prepare(
+      `SELECT * FROM knowledge_nodes
+         WHERE project_id = ? AND (LOWER(label) LIKE ? OR LOWER(summary) LIKE ? OR LOWER(external_ref) LIKE ?)
+         ORDER BY updated_at DESC
+         LIMIT 15`
+    ).all(projectId, like, like, like);
+    const matched = matchedRows.map(mapNodeRow);
+    focusNode = matched[0] || null;
+    seedIds = matched.map((n) => n.id);
+  } else {
+    const projRow = db.prepare(`SELECT * FROM knowledge_nodes WHERE project_id = ? AND node_type = 'project' LIMIT 1`).get(projectId);
+    if (projRow) {
+      focusNode = mapNodeRow(projRow);
+      seedIds = [focusNode.id];
+    }
+  }
+  const nodeMap = /* @__PURE__ */ new Map();
+  const edgeMap = /* @__PURE__ */ new Map();
+  if (seedIds.length > 0) {
+    const placeholders = seedIds.map(() => "?").join(",");
+    const seedNodes = db.prepare(`SELECT * FROM knowledge_nodes WHERE project_id = ? AND id IN (${placeholders})`).all(projectId, ...seedIds);
+    for (const r2 of seedNodes) {
+      const n = mapNodeRow(r2);
+      nodeMap.set(n.id, n);
+    }
+    const hop1Edges = db.prepare(
+      `SELECT * FROM knowledge_edges
+         WHERE project_id = ? AND (from_node_id IN (${placeholders}) OR to_node_id IN (${placeholders}))
+         LIMIT ?`
+    ).all(projectId, ...seedIds, ...seedIds, limit * 2);
+    const hop1NeighborIds = /* @__PURE__ */ new Set();
+    for (const er of hop1Edges) {
+      const edge = mapEdgeRow(er);
+      edgeMap.set(edge.id, edge);
+      if (!nodeMap.has(edge.fromNodeId)) hop1NeighborIds.add(edge.fromNodeId);
+      if (!nodeMap.has(edge.toNodeId)) hop1NeighborIds.add(edge.toNodeId);
+    }
+    const neighborIdList = Array.from(hop1NeighborIds).slice(0, limit);
+    if (neighborIdList.length > 0) {
+      const nPlace = neighborIdList.map(() => "?").join(",");
+      const neighborRows = db.prepare(`SELECT * FROM knowledge_nodes WHERE project_id = ? AND id IN (${nPlace})`).all(projectId, ...neighborIdList);
+      for (const nr of neighborRows) {
+        const n = mapNodeRow(nr);
+        nodeMap.set(n.id, n);
+      }
+      if (focusNode && focusNode.nodeType !== "project") {
+        const hop2Edges = db.prepare(
+          `SELECT * FROM knowledge_edges
+             WHERE project_id = ? AND (from_node_id IN (${nPlace}) OR to_node_id IN (${nPlace}))
+             LIMIT ?`
+        ).all(projectId, ...neighborIdList, ...neighborIdList, limit);
+        const hop2Ids = /* @__PURE__ */ new Set();
+        for (const er of hop2Edges) {
+          const edge = mapEdgeRow(er);
+          edgeMap.set(edge.id, edge);
+          if (!nodeMap.has(edge.fromNodeId)) hop2Ids.add(edge.fromNodeId);
+          if (!nodeMap.has(edge.toNodeId)) hop2Ids.add(edge.toNodeId);
+        }
+        const hop2List = Array.from(hop2Ids).slice(0, Math.max(10, limit - nodeMap.size));
+        if (hop2List.length > 0) {
+          const h2Place = hop2List.map(() => "?").join(",");
+          const h2Rows = db.prepare(`SELECT * FROM knowledge_nodes WHERE project_id = ? AND id IN (${h2Place})`).all(projectId, ...hop2List);
+          for (const hr of h2Rows) {
+            const n = mapNodeRow(hr);
+            nodeMap.set(n.id, n);
+          }
+        }
+      }
+    }
+  } else {
+    const rows = db.prepare("SELECT * FROM knowledge_nodes WHERE project_id = ? ORDER BY updated_at DESC LIMIT ?").all(projectId, limit);
+    for (const r2 of rows) {
+      const n = mapNodeRow(r2);
+      nodeMap.set(n.id, n);
+    }
+  }
+  let nodes = Array.from(nodeMap.values());
+  if (opts?.nodeTypes && opts.nodeTypes.length > 0) {
+    const allowed = new Set(opts.nodeTypes);
+    nodes = nodes.filter((n) => allowed.has(n.nodeType) || n.id === focusNode?.id);
+  }
+  const finalNodeIds = new Set(nodes.map((n) => n.id));
+  const edges = Array.from(edgeMap.values()).filter(
+    (e2) => finalNodeIds.has(e2.fromNodeId) && finalNodeIds.has(e2.toNodeId)
+  );
+  return {
+    projectId,
+    focusNode,
+    nodes,
+    edges,
+    grouped: {
+      files: nodes.filter((n) => n.nodeType === "file"),
+      modules: nodes.filter((n) => n.nodeType === "module"),
+      dependencies: nodes.filter((n) => n.nodeType === "dependency"),
+      features: nodes.filter((n) => n.nodeType === "feature"),
+      tasks: nodes.filter((n) => n.nodeType === "task"),
+      conversations: nodes.filter((n) => n.nodeType === "conversation"),
+      decisions: nodes.filter((n) => n.nodeType === "decision"),
+      bugs: nodes.filter((n) => n.nodeType === "bug"),
+      tests: nodes.filter((n) => n.nodeType === "test")
+    }
+  };
+}
+
 // server/memory.ts
+var import_node_fs7 = __toESM(require("node:fs"), 1);
+var import_node_path8 = __toESM(require("node:path"), 1);
 function scanFolderStructure(workspaceRoot, maxFiles = 120, extraPatterns = []) {
   const results = [];
-  if (!import_node_fs6.default.existsSync(workspaceRoot)) return results;
+  if (!import_node_fs7.default.existsSync(workspaceRoot)) return results;
   const rules = loadWorkspaceIgnoreRules(workspaceRoot, extraPatterns);
   function walk(dir, relBase) {
     if (results.length >= maxFiles) return;
     let entries;
     try {
-      entries = import_node_fs6.default.readdirSync(dir, { withFileTypes: true });
+      entries = import_node_fs7.default.readdirSync(dir, { withFileTypes: true });
     } catch {
       return;
     }
@@ -51297,7 +53381,7 @@ function scanFolderStructure(workspaceRoot, maxFiles = 120, extraPatterns = []) 
       const rel = relBase ? `${relBase}/${entry.name}` : entry.name;
       const isDir = entry.isDirectory();
       if (isPathIgnored(rel, isDir, rules)) continue;
-      const full = import_node_path7.default.join(dir, entry.name);
+      const full = import_node_path8.default.join(dir, entry.name);
       if (isDir) {
         walk(full, rel);
       } else if (!isSensitiveSecretFile(rel)) {
@@ -51405,580 +53489,11 @@ ${structured.formattedBlock}` : "",
   };
 }
 
-// server/git.ts
-function runGit(cwd, args) {
-  return (0, import_node_child_process3.execFileSync)(resolvePlatformBinary("git"), args, {
-    cwd,
-    encoding: "utf8",
-    timeout: 15e3,
-    windowsHide: true,
-    stdio: ["ignore", "pipe", "pipe"]
-  }).trim();
-}
-function cloneGitHubRepoToWorkspace(input) {
-  const validated = validateGitHubCloneUrl(input.repoInput);
-  const baseSlug = sanitizeProjectSlug(input.projectName?.trim() || validated.repoName);
-  const workspacesRoot = getWorkspacesDir();
-  let folderName = baseSlug;
-  let counter = 1;
-  while (import_node_fs7.default.existsSync(import_node_path8.default.join(workspacesRoot, folderName))) {
-    folderName = `${baseSlug}-${counter++}`;
-  }
-  const targetDir = import_node_path8.default.join(workspacesRoot, folderName);
-  assertNotInsideWorkspace(getDataDir(), targetDir);
-  const gitArgs = [];
-  if (input.accessToken) {
-    const basic = Buffer.from(`x-access-token:${input.accessToken}`, "utf8").toString("base64");
-    gitArgs.push("-c", `http.extraheader=AUTHORIZATION: basic ${basic}`);
-  }
-  gitArgs.push("clone", "--depth", "50", "--", validated.cloneUrl, targetDir);
-  try {
-    (0, import_node_child_process3.execFileSync)(resolvePlatformBinary("git"), gitArgs, {
-      cwd: workspacesRoot,
-      encoding: "utf8",
-      timeout: 6e4,
-      windowsHide: true,
-      stdio: ["ignore", "pipe", "pipe"],
-      env: {
-        ...process.env,
-        GIT_TERMINAL_PROMPT: "0"
-      }
-    });
-  } catch (err) {
-    if (import_node_fs7.default.existsSync(targetDir)) {
-      import_node_fs7.default.rmSync(targetDir, { recursive: true, force: true });
-    }
-    const msg = err instanceof Error ? err.message : "Git clone failed";
-    throw new Error(`Failed to clone ${validated.ownerRepo}: ${redactSecrets(msg)}`);
-  }
-  const project = createProjectRecord({
-    name: input.projectName?.trim() || validated.repoName,
-    description: `Cloned locally from GitHub repository ${validated.ownerRepo}.`,
-    techStack: ["Git", "GitHub"],
-    customPath: targetDir,
-    overview: `Local workspace cloned from https://github.com/${validated.ownerRepo}.`
-  });
-  refreshProjectFolderMemory(project.id);
-  createBackupSnapshot(
-    project.id,
-    `Initial clone snapshot (${validated.ownerRepo})`,
-    "auto_checkpoint",
-    `Baseline snapshot captured right after cloning ${validated.ownerRepo}.`
-  );
-  logActivity(project.id, "github", `Cloned GitHub repository ${validated.ownerRepo} locally`, "success");
-  return project;
-}
-function getLocalGitStatus(workspaceRoot) {
-  if (!import_node_fs7.default.existsSync(import_node_path8.default.join(workspaceRoot, ".git"))) {
-    return {
-      isGitRepo: false,
-      branch: null,
-      branches: [],
-      changedFiles: [],
-      commits: [],
-      remoteUrl: null
-    };
-  }
-  try {
-    let branch;
-    try {
-      branch = runGit(workspaceRoot, ["symbolic-ref", "--short", "HEAD"]);
-    } catch {
-      branch = runGit(workspaceRoot, ["rev-parse", "--abbrev-ref", "HEAD"]);
-    }
-    const branchesRaw = runGit(workspaceRoot, ["branch", "--format=%(refname:short)"]);
-    const branches = branchesRaw ? branchesRaw.split(/\r?\n/).filter(Boolean) : [branch];
-    const statusRaw = runGit(workspaceRoot, ["status", "--porcelain"]);
-    const changedFiles = statusRaw ? statusRaw.split(/\r?\n/).filter(Boolean).map((line) => ({
-      status: line.slice(0, 2).trim() || "M",
-      path: line.slice(3).trim()
-    })) : [];
-    let commits = [];
-    try {
-      const logRaw = runGit(workspaceRoot, [
-        "log",
-        "-n",
-        "15",
-        "--pretty=format:%h|%s|%an|%aI"
-      ]);
-      commits = logRaw ? logRaw.split(/\r?\n/).filter(Boolean).map((line) => {
-        const [hash, message, author, date] = line.split("|");
-        return { hash: hash || "", message: message || "", author: author || "", date: date || "" };
-      }) : [];
-    } catch {
-      commits = [];
-    }
-    let remoteUrl = null;
-    try {
-      remoteUrl = redactSecrets(runGit(workspaceRoot, ["remote", "get-url", "origin"]));
-    } catch {
-      remoteUrl = null;
-    }
-    return {
-      isGitRepo: true,
-      branch,
-      branches,
-      changedFiles,
-      commits,
-      remoteUrl
-    };
-  } catch {
-    return {
-      isGitRepo: false,
-      branch: null,
-      branches: [],
-      changedFiles: [],
-      commits: [],
-      remoteUrl: null
-    };
-  }
-}
-function initLocalGitRepo(projectId) {
-  const project = getProjectById(projectId);
-  if (!project) throw new Error("Project not found");
-  runGit(project.rootPath, ["init", "-b", "main"]);
-  runGit(project.rootPath, ["config", "user.name", "SmartCode Local"]);
-  runGit(project.rootPath, ["config", "user.email", "local@smartcode.dev"]);
-  logActivity(projectId, "git", "Initialized local Git repository", "success");
-  return getLocalGitStatus(project.rootPath);
-}
-function createGitBranch(projectId, branchName) {
-  const project = getProjectById(projectId);
-  if (!project) throw new Error("Project not found");
-  const clean = branchName.trim();
-  if (!/^[a-zA-Z0-9._/-]+$/.test(clean) || clean.startsWith("-")) {
-    throw new Error("Invalid Git branch name.");
-  }
-  runGit(project.rootPath, ["checkout", "-b", clean]);
-  logActivity(projectId, "git", `Created and checked out branch "${clean}"`, "success");
-  return getLocalGitStatus(project.rootPath);
-}
-function checkoutGitBranch(projectId, branchName) {
-  const project = getProjectById(projectId);
-  if (!project) throw new Error("Project not found");
-  const clean = branchName.trim();
-  if (!/^[a-zA-Z0-9._/-]+$/.test(clean) || clean.startsWith("-")) {
-    throw new Error("Invalid Git branch name.");
-  }
-  runGit(project.rootPath, ["checkout", clean]);
-  logActivity(projectId, "git", `Switched to branch "${clean}"`, "info");
-  return getLocalGitStatus(project.rootPath);
-}
-function commitGitChanges(projectId, message) {
-  const project = getProjectById(projectId);
-  if (!project) throw new Error("Project not found");
-  const cleanMsg = message.trim();
-  if (cleanMsg.length < 3) {
-    throw new Error("Commit message must be at least 3 characters.");
-  }
-  runGit(project.rootPath, ["add", "-A"]);
-  runGit(project.rootPath, ["commit", "-m", cleanMsg]);
-  logActivity(projectId, "git", `Committed changes: "${cleanMsg}"`, "success");
-  return getLocalGitStatus(project.rootPath);
-}
-function executeApprovedGitPush(projectId, remote = "origin", branch) {
-  const project = getProjectById(projectId);
-  if (!project) throw new Error("Project not found");
-  const status = getLocalGitStatus(project.rootPath);
-  const targetBranch = branch || status.branch || "main";
-  if (!/^[a-zA-Z0-9._/-]+$/.test(remote) || !/^[a-zA-Z0-9._/-]+$/.test(targetBranch)) {
-    throw new Error("Invalid Git remote or branch name.");
-  }
-  const output = runGit(project.rootPath, ["push", "-u", remote, targetBranch]);
-  logActivity(projectId, "git", `Pushed branch "${targetBranch}" to ${remote}`, "success");
-  return redactSecrets(output || `Pushed ${targetBranch} to ${remote}`);
-}
-function pullGitChanges(projectId) {
-  const project = getProjectById(projectId);
-  if (!project) throw new Error("Project not found");
-  const output = runGit(project.rootPath, ["pull"]);
-  logActivity(projectId, "git", "Pulled latest changes from remote", "success");
-  return redactSecrets(output || "Already up to date.");
-}
-async function githubFetch(accessToken, endpoint, init) {
-  const resp = await fetch(`https://api.github.com${endpoint}`, {
-    ...init,
-    headers: {
-      Accept: "application/vnd.github+json",
-      Authorization: `Bearer ${accessToken}`,
-      "User-Agent": "SmartCode-Desktop-Platform",
-      "X-GitHub-Api-Version": "2022-11-28",
-      ...init?.headers || {}
-    }
-  });
-  const data = await resp.json().catch(() => ({}));
-  if (!resp.ok) {
-    throw new Error(String(data["message"] || `GitHub API error (${resp.status})`));
-  }
-  return data;
-}
-async function fetchGitHubProfile(accessToken) {
-  const data = await githubFetch(accessToken, "/user");
-  return { login: data.login, name: data.name };
-}
-async function listGitHubRepos(accessToken) {
-  const repos = await githubFetch(
-    accessToken,
-    "/user/repos?sort=updated&per_page=30"
-  );
-  return repos.map((r2) => ({
-    id: Number(r2["id"]),
-    fullName: String(r2["full_name"]),
-    name: String(r2["name"]),
-    private: Boolean(r2["private"]),
-    defaultBranch: String(r2["default_branch"] || "main"),
-    htmlUrl: String(r2["html_url"]),
-    cloneUrl: String(r2["clone_url"]),
-    openIssuesCount: Number(r2["open_issues_count"] ?? 0),
-    updatedAt: String(r2["updated_at"])
-  }));
-}
-async function createGitHubRepo(accessToken, input) {
-  const r2 = await githubFetch(accessToken, "/user/repos", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      name: input.name,
-      description: input.description || "",
-      private: Boolean(input.isPrivate)
-    })
-  });
-  return {
-    id: Number(r2["id"]),
-    fullName: String(r2["full_name"]),
-    name: String(r2["name"]),
-    private: Boolean(r2["private"]),
-    defaultBranch: String(r2["default_branch"] || "main"),
-    htmlUrl: String(r2["html_url"]),
-    cloneUrl: String(r2["clone_url"]),
-    openIssuesCount: Number(r2["open_issues_count"] ?? 0),
-    updatedAt: String(r2["updated_at"])
-  };
-}
-async function listGitHubIssues(accessToken, ownerRepo) {
-  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(ownerRepo)) {
-    throw new Error("Repository must be formatted as owner/repo.");
-  }
-  const issues = await githubFetch(
-    accessToken,
-    `/repos/${ownerRepo}/issues?state=open&per_page=30`
-  );
-  return issues.filter((item) => !item["pull_request"]).map((item) => ({
-    number: Number(item["number"]),
-    title: String(item["title"]),
-    state: String(item["state"]),
-    body: String(item["body"] || ""),
-    labels: Array.isArray(item["labels"]) ? item["labels"].map((l) => String(l["name"] || "")) : [],
-    htmlUrl: String(item["html_url"]),
-    createdAt: String(item["created_at"])
-  }));
-}
-async function getGitHubIssue(accessToken, ownerRepo, issueNumber) {
-  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(ownerRepo)) {
-    throw new Error("Repository must be formatted as owner/repo.");
-  }
-  const item = await githubFetch(
-    accessToken,
-    `/repos/${ownerRepo}/issues/${issueNumber}`
-  );
-  return {
-    number: Number(item["number"]),
-    title: String(item["title"]),
-    state: String(item["state"]),
-    body: String(item["body"] || ""),
-    labels: Array.isArray(item["labels"]) ? item["labels"].map((l) => String(l["name"] || "")) : [],
-    htmlUrl: String(item["html_url"]),
-    createdAt: String(item["created_at"])
-  };
-}
-async function createGitHubPullRequest(accessToken, ownerRepo, input) {
-  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(ownerRepo)) {
-    throw new Error("Repository must be formatted as owner/repo.");
-  }
-  const pr = await githubFetch(accessToken, `/repos/${ownerRepo}/pulls`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input)
-  });
-  return {
-    number: Number(pr["number"]),
-    htmlUrl: String(pr["html_url"]),
-    title: String(pr["title"])
-  };
-}
-
-// server/contextEngine.ts
-var EXT_TO_LANGUAGE = {
-  ".ts": "TypeScript",
-  ".tsx": "TypeScript (React)",
-  ".mts": "TypeScript",
-  ".cts": "TypeScript",
-  ".js": "JavaScript",
-  ".jsx": "JavaScript (React)",
-  ".mjs": "JavaScript",
-  ".cjs": "JavaScript",
-  ".py": "Python",
-  ".rs": "Rust",
-  ".go": "Go",
-  ".cs": "C#",
-  ".java": "Java",
-  ".kt": "Kotlin",
-  ".cpp": "C++",
-  ".c": "C",
-  ".h": "C/C++ Header",
-  ".rb": "Ruby",
-  ".php": "PHP",
-  ".swift": "Swift",
-  ".sql": "SQL",
-  ".html": "HTML",
-  ".css": "CSS",
-  ".scss": "SCSS",
-  ".json": "JSON",
-  ".yaml": "YAML",
-  ".yml": "YAML",
-  ".toml": "TOML",
-  ".md": "Markdown",
-  ".sh": "Shell",
-  ".ps1": "PowerShell"
-};
-var FRAMEWORK_SIGNATURES = [
-  { dep: "react", label: "React" },
-  { dep: "next", label: "Next.js" },
-  { dep: "vue", label: "Vue" },
-  { dep: "svelte", label: "Svelte" },
-  { dep: "@angular/core", label: "Angular" },
-  { dep: "vite", label: "Vite" },
-  { dep: "express", label: "Express" },
-  { dep: "fastify", label: "Fastify" },
-  { dep: "@nestjs/core", label: "NestJS" },
-  { dep: "electron", label: "Electron" },
-  { dep: "tailwindcss", label: "Tailwind CSS" },
-  { dep: "typescript", label: "TypeScript" },
-  { dep: "prisma", label: "Prisma" },
-  { dep: "drizzle-orm", label: "Drizzle ORM" },
-  { dep: "vitest", label: "Vitest" },
-  { dep: "jest", label: "Jest" },
-  { dep: "playwright", label: "Playwright" },
-  { dep: "vscode", label: "VS Code Extension API" },
-  { dep: "@types/vscode", label: "VS Code Extension API" }
-];
-var ENTRY_POINT_PATTERNS = [
-  /^(?:src\/)?(?:index|main|app|server|cli|extension)\.(?:ts|tsx|js|jsx|mjs|cjs|py|go|rs|cs)$/i,
-  /^electron\/main\.(?:ts|js|cjs)$/i,
-  /^program\.cs$/i,
-  /^cmd\/[^/]+\/main\.go$/i
-];
-var CONFIG_FILE_NAMES = /* @__PURE__ */ new Set([
-  "package.json",
-  "tsconfig.json",
-  "vite.config.ts",
-  "vite.config.js",
-  "next.config.js",
-  "next.config.mjs",
-  "next.config.ts",
-  "tailwind.config.js",
-  "tailwind.config.ts",
-  "eslint.config.js",
-  "eslint.config.mjs",
-  ".eslintrc.json",
-  "electron-builder.yml",
-  "dockerfile",
-  "docker-compose.yml",
-  "pyproject.toml",
-  "cargo.toml",
-  "go.mod",
-  "pom.xml",
-  "makefile",
-  ".gitignore"
-]);
-function isTestFile(relPath) {
-  const lower2 = relPath.toLowerCase();
-  return lower2.includes(".test.") || lower2.includes(".spec.") || lower2.startsWith("tests/") || lower2.startsWith("test/") || lower2.includes("/__tests__/") || lower2.endsWith("_test.go") || lower2.endsWith("_test.py");
-}
-function scoreImportantFile(entry) {
-  if (entry.excludedFromAi || isSensitiveSecretFile(entry.path)) return null;
-  const lower2 = entry.path.toLowerCase();
-  const base = entry.name.toLowerCase();
-  if (base === "readme.md") return { score: 95, reason: "Project documentation" };
-  if (base === "package.json" || base === "pyproject.toml" || base === "cargo.toml" || base === "go.mod") {
-    return { score: 90, reason: "Package & dependency manifest" };
-  }
-  if (ENTRY_POINT_PATTERNS.some((rx) => rx.test(entry.path))) {
-    return { score: 85, reason: "Application entry point" };
-  }
-  if (CONFIG_FILE_NAMES.has(base)) {
-    return { score: 70, reason: "Project configuration" };
-  }
-  if (isTestFile(entry.path)) {
-    return { score: 65, reason: "Automated test suite" };
-  }
-  if ((lower2.startsWith("src/") || lower2.startsWith("server/") || lower2.startsWith("lib/")) && [".ts", ".tsx", ".js", ".jsx", ".mjs", ".py", ".go", ".rs", ".cs"].includes(entry.ext)) {
-    return { score: 60, reason: "Core source module" };
-  }
-  return null;
-}
-function analyzeProjectContext(projectId, opts) {
-  const project = getProjectById(projectId);
-  if (!project) {
-    throw new Error("Project not found");
-  }
-  const settings = getProjectSettings(projectId);
-  const index = buildOrGetWorkspaceIndex(project.rootPath, {
-    extraPatterns: settings.excludedPatterns,
-    maxFiles: settings.maxIndexFiles,
-    forceRefresh: opts?.forceRefresh ?? false
-  });
-  const langCounts = /* @__PURE__ */ new Map();
-  const manifests = [];
-  const dependenciesSet = /* @__PURE__ */ new Set();
-  const devDependenciesSet = /* @__PURE__ */ new Set();
-  const frameworksSet = /* @__PURE__ */ new Set();
-  const packageManagersSet = /* @__PURE__ */ new Set();
-  const entryPoints = [];
-  const configFiles = [];
-  const testFiles = [];
-  const importantCandidates = [];
-  for (const entry of index.files.values()) {
-    if (entry.excludedFromAi || isSensitiveSecretFile(entry.path)) {
-      continue;
-    }
-    const lang = EXT_TO_LANGUAGE[entry.ext];
-    if (lang) {
-      langCounts.set(lang, (langCounts.get(lang) ?? 0) + 1);
-    }
-    const base = entry.name.toLowerCase();
-    if (base === "package-lock.json") packageManagersSet.add("npm");
-    if (base === "pnpm-lock.yaml") packageManagersSet.add("pnpm");
-    if (base === "yarn.lock") packageManagersSet.add("yarn");
-    if (base === "bun.lockb" || base === "bun.lock") packageManagersSet.add("bun");
-    if (base === "cargo.toml") packageManagersSet.add("cargo");
-    if (base === "pyproject.toml" || base === "requirements.txt") packageManagersSet.add("pip/python");
-    if (base === "go.mod") packageManagersSet.add("go modules");
-    if (ENTRY_POINT_PATTERNS.some((rx) => rx.test(entry.path)) && entryPoints.length < 12) {
-      entryPoints.push(entry.path);
-    }
-    if (CONFIG_FILE_NAMES.has(base) && configFiles.length < 20) {
-      configFiles.push(entry.path);
-    }
-    if (isTestFile(entry.path) && testFiles.length < 25) {
-      testFiles.push(entry.path);
-    }
-    const depth = entry.path.split("/").length;
-    if (base === "package.json" && depth <= 2) {
-      packageManagersSet.add("npm");
-      try {
-        const raw = import_node_fs8.default.readFileSync(import_node_path9.default.join(index.workspaceRoot, entry.path), "utf8");
-        const pkg = JSON.parse(raw);
-        const scriptsObj = pkg["scripts"] || {};
-        manifests.push({
-          path: entry.path,
-          name: typeof pkg["name"] === "string" ? pkg["name"] : void 0,
-          version: typeof pkg["version"] === "string" ? pkg["version"] : void 0,
-          scripts: Object.keys(scriptsObj).slice(0, 15)
-        });
-        const deps = pkg["dependencies"] || {};
-        const devDeps = pkg["devDependencies"] || {};
-        for (const d of Object.keys(deps)) dependenciesSet.add(d);
-        for (const d of Object.keys(devDeps)) devDependenciesSet.add(d);
-        if (typeof pkg["main"] === "string" && !entryPoints.includes(pkg["main"])) {
-          entryPoints.push(pkg["main"]);
-        }
-      } catch {
-      }
-    } else if ((base === "pyproject.toml" || base === "cargo.toml" || base === "go.mod") && depth <= 2) {
-      manifests.push({
-        path: entry.path,
-        scripts: []
-      });
-    }
-    const importance = scoreImportantFile(entry);
-    if (importance) {
-      importantCandidates.push({
-        path: entry.path,
-        reason: importance.reason,
-        size: entry.size,
-        score: importance.score
-      });
-    }
-  }
-  const allDeps = /* @__PURE__ */ new Set([...dependenciesSet, ...devDependenciesSet]);
-  for (const sig of FRAMEWORK_SIGNATURES) {
-    if (allDeps.has(sig.dep)) {
-      frameworksSet.add(sig.label);
-    }
-  }
-  if (langCounts.has("TypeScript") || langCounts.has("TypeScript (React)")) {
-    frameworksSet.add("TypeScript");
-  }
-  if (manifests.some((m2) => m2.scripts.some((s2) => s2.includes("test")))) {
-  }
-  if (frameworksSet.size === 0 && manifests.some((m2) => m2.path.endsWith("package.json"))) {
-    frameworksSet.add("Node.js");
-  }
-  const totalLangFiles = Array.from(langCounts.values()).reduce((acc, n) => acc + n, 0) || 1;
-  const languages = Array.from(langCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([language, fileCount]) => ({
-    language,
-    fileCount,
-    percentage: Math.round(fileCount / totalLangFiles * 100)
-  }));
-  const importantFiles = importantCandidates.sort((a, b) => b.score - a.score || a.path.localeCompare(b.path)).slice(0, 18).map(({ path: p, reason, size }) => ({ path: p, reason, size }));
-  let gitSummary = {
-    isGitRepo: false,
-    branch: null,
-    changedFilesCount: 0,
-    latestCommit: null
-  };
-  try {
-    const git = getLocalGitStatus(project.rootPath);
-    gitSummary = {
-      isGitRepo: git.isGitRepo,
-      branch: git.branch,
-      changedFilesCount: git.changedFiles.length,
-      latestCommit: git.commits[0] ? `${git.commits[0].hash} ${git.commits[0].message}` : null
-    };
-  } catch {
-  }
-  const frameworks = Array.from(frameworksSet);
-  const dependencies = Array.from(dependenciesSet).sort().slice(0, 40);
-  const devDependencies = Array.from(devDependenciesSet).sort().slice(0, 40);
-  const packageManagers = Array.from(packageManagersSet);
-  const summaryLines = [
-    `Workspace: ${project.name} (${index.totalFiles} indexed files${index.truncated ? "+" : ""})`,
-    languages.length ? `Languages: ${languages.slice(0, 4).map((l) => `${l.language} (${l.percentage}%)`).join(", ")}` : "Languages: General files",
-    frameworks.length ? `Frameworks/Tooling: ${frameworks.join(", ")}` : "",
-    entryPoints.length ? `Entry Points: ${entryPoints.slice(0, 5).join(", ")}` : "",
-    testFiles.length ? `Test Files (${testFiles.length}): ${testFiles.slice(0, 5).join(", ")}` : "Test Files: none detected",
-    gitSummary.isGitRepo ? `Git: branch "${gitSummary.branch || "HEAD"}", ${gitSummary.changedFilesCount} pending change(s)` : "Git: not initialized",
-    index.excludedSecretFilesCount > 0 ? `Security: ${index.excludedSecretFilesCount} sensitive file(s) (.env / private keys) excluded from AI context.` : "Security: .env and private key files automatically excluded from AI context."
-  ].filter(Boolean);
-  return {
-    projectId: project.id,
-    projectName: project.name,
-    rootPath: project.rootPath,
-    generatedAt: (/* @__PURE__ */ new Date()).toISOString(),
-    totalIndexedFiles: index.totalFiles,
-    truncatedIndex: index.truncated,
-    languages,
-    frameworks,
-    packageManagers,
-    manifests,
-    dependencies,
-    devDependencies,
-    entryPoints,
-    configFiles,
-    testFiles,
-    importantFiles,
-    excludedSecretFilesCount: index.excludedSecretFilesCount,
-    gitSummary,
-    summaryText: summaryLines.join("\n")
-  };
-}
-
 // node_modules/@google/genai/dist/node/index.mjs
 var import_p_retry = __toESM(require_p_retry(), 1);
 var import_google_auth_library = __toESM(require_src6(), 1);
 var import_fs = require("fs");
-var fs10 = __toESM(require("fs/promises"), 1);
+var fs9 = __toESM(require("fs/promises"), 1);
 var import_promises = require("fs/promises");
 var import_node_stream3 = require("node:stream");
 var import_promises2 = require("node:stream/promises");
@@ -51994,7 +53509,7 @@ var import_websocket = __toESM(require_websocket(), 1);
 var import_websocket_server = __toESM(require_websocket_server(), 1);
 
 // node_modules/@google/genai/dist/node/index.mjs
-var path10 = __toESM(require("path"), 1);
+var path9 = __toESM(require("path"), 1);
 var _defaultBaseGeminiUrl = void 0;
 var _defaultBaseVertexUrl = void 0;
 function getDefaultBaseUrls() {
@@ -57279,7 +58794,7 @@ var Batches = class extends BaseModule {
       params
     );
     const urlParams = body["_url"];
-    const path19 = formatMap("{model}:batchGenerateContent", urlParams);
+    const path20 = formatMap("{model}:batchGenerateContent", urlParams);
     const batch = body["batch"];
     const inputConfig = batch["inputConfig"];
     const requestsWrapper = inputConfig["requests"];
@@ -57300,7 +58815,7 @@ var Batches = class extends BaseModule {
     delete body["config"];
     delete body["_url"];
     delete body["_query"];
-    return { path: path19, body };
+    return { path: path20, body };
   }
   // Helper function to get the first GCS URI
   getGcsUri(src) {
@@ -57356,16 +58871,16 @@ var Batches = class extends BaseModule {
   async createInternal(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = createBatchJobParametersToVertex(this.apiClient, params);
-      path19 = formatMap("batchPredictionJobs", body["_url"]);
+      path20 = formatMap("batchPredictionJobs", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -57380,12 +58895,12 @@ var Batches = class extends BaseModule {
       });
     } else {
       const body = createBatchJobParametersToMldev(this.apiClient, params);
-      path19 = formatMap("{model}:batchGenerateContent", body["_url"]);
+      path20 = formatMap("{model}:batchGenerateContent", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -57410,18 +58925,18 @@ var Batches = class extends BaseModule {
   async createEmbeddingsInternal(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = createEmbeddingsBatchJobParametersToMldev(this.apiClient, params);
-      path19 = formatMap("{model}:asyncBatchEmbedContent", body["_url"]);
+      path20 = formatMap("{model}:asyncBatchEmbedContent", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -57450,16 +58965,16 @@ var Batches = class extends BaseModule {
   async get(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = getBatchJobParametersToVertex(this.apiClient, params);
-      path19 = formatMap("batchPredictionJobs/{name}", body["_url"]);
+      path20 = formatMap("batchPredictionJobs/{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -57474,12 +58989,12 @@ var Batches = class extends BaseModule {
       });
     } else {
       const body = getBatchJobParametersToMldev(this.apiClient, params);
-      path19 = formatMap("batches/{name}", body["_url"]);
+      path20 = formatMap("batches/{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -57507,16 +59022,16 @@ var Batches = class extends BaseModule {
    */
   async cancel(params) {
     var _a2, _b, _c, _d;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = cancelBatchJobParametersToVertex(this.apiClient, params);
-      path19 = formatMap("batchPredictionJobs/{name}:cancel", body["_url"]);
+      path20 = formatMap("batchPredictionJobs/{name}:cancel", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       await this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -57525,12 +59040,12 @@ var Batches = class extends BaseModule {
       });
     } else {
       const body = cancelBatchJobParametersToMldev(this.apiClient, params);
-      path19 = formatMap("batches/{name}:cancel", body["_url"]);
+      path20 = formatMap("batches/{name}:cancel", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       await this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -57542,16 +59057,16 @@ var Batches = class extends BaseModule {
   async listInternal(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = listBatchJobsParametersToVertex(params);
-      path19 = formatMap("batchPredictionJobs", body["_url"]);
+      path20 = formatMap("batchPredictionJobs", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -57574,12 +59089,12 @@ var Batches = class extends BaseModule {
       });
     } else {
       const body = listBatchJobsParametersToMldev(params);
-      path19 = formatMap("batches", body["_url"]);
+      path20 = formatMap("batches", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -57616,16 +59131,16 @@ var Batches = class extends BaseModule {
   async delete(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = deleteBatchJobParametersToVertex(this.apiClient, params);
-      path19 = formatMap("batchPredictionJobs/{name}", body["_url"]);
+      path20 = formatMap("batchPredictionJobs/{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "DELETE",
@@ -57646,12 +59161,12 @@ var Batches = class extends BaseModule {
       });
     } else {
       const body = deleteBatchJobParametersToMldev(this.apiClient, params);
-      path19 = formatMap("batches/{name}", body["_url"]);
+      path20 = formatMap("batches/{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "DELETE",
@@ -58604,16 +60119,16 @@ var Caches = class extends BaseModule {
   async create(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = createCachedContentParametersToVertex(this.apiClient, params);
-      path19 = formatMap("cachedContents", body["_url"]);
+      path20 = formatMap("cachedContents", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -58627,12 +60142,12 @@ var Caches = class extends BaseModule {
       });
     } else {
       const body = createCachedContentParametersToMldev(this.apiClient, params);
-      path19 = formatMap("cachedContents", body["_url"]);
+      path20 = formatMap("cachedContents", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -58660,16 +60175,16 @@ var Caches = class extends BaseModule {
   async get(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = getCachedContentParametersToVertex(this.apiClient, params);
-      path19 = formatMap("{name}", body["_url"]);
+      path20 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -58683,12 +60198,12 @@ var Caches = class extends BaseModule {
       });
     } else {
       const body = getCachedContentParametersToMldev(this.apiClient, params);
-      path19 = formatMap("{name}", body["_url"]);
+      path20 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -58716,16 +60231,16 @@ var Caches = class extends BaseModule {
   async delete(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = deleteCachedContentParametersToVertex(this.apiClient, params);
-      path19 = formatMap("{name}", body["_url"]);
+      path20 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "DELETE",
@@ -58748,12 +60263,12 @@ var Caches = class extends BaseModule {
       });
     } else {
       const body = deleteCachedContentParametersToMldev(this.apiClient, params);
-      path19 = formatMap("{name}", body["_url"]);
+      path20 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "DELETE",
@@ -58793,16 +60308,16 @@ var Caches = class extends BaseModule {
   async update(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = updateCachedContentParametersToVertex(this.apiClient, params);
-      path19 = formatMap("{name}", body["_url"]);
+      path20 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "PATCH",
@@ -58816,12 +60331,12 @@ var Caches = class extends BaseModule {
       });
     } else {
       const body = updateCachedContentParametersToMldev(this.apiClient, params);
-      path19 = formatMap("{name}", body["_url"]);
+      path20 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "PATCH",
@@ -58838,16 +60353,16 @@ var Caches = class extends BaseModule {
   async listInternal(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = listCachedContentsParametersToVertex(params);
-      path19 = formatMap("cachedContents", body["_url"]);
+      path20 = formatMap("cachedContents", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -58870,12 +60385,12 @@ var Caches = class extends BaseModule {
       });
     } else {
       const body = listCachedContentsParametersToMldev(params);
-      path19 = formatMap("cachedContents", body["_url"]);
+      path20 = formatMap("cachedContents", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -59415,18 +60930,18 @@ var Files$1 = class Files extends BaseModule {
   async listInternal(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = listFilesParametersToMldev(params);
-      path19 = formatMap("files", body["_url"]);
+      path20 = formatMap("files", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -59452,18 +60967,18 @@ var Files$1 = class Files extends BaseModule {
   async createInternal(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = createFileParametersToMldev(params);
-      path19 = formatMap("upload/{api_version}/files", body["_url"]);
+      path20 = formatMap("upload/{api_version}/files", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -59498,18 +61013,18 @@ var Files$1 = class Files extends BaseModule {
   async get(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = getFileParametersToMldev(params);
-      path19 = formatMap("files/{file}", body["_url"]);
+      path20 = formatMap("files/{file}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -59539,18 +61054,18 @@ var Files$1 = class Files extends BaseModule {
   async delete(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = deleteFileParametersToMldev(params);
-      path19 = formatMap("files/{file}", body["_url"]);
+      path20 = formatMap("files/{file}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "DELETE",
@@ -59576,18 +61091,18 @@ var Files$1 = class Files extends BaseModule {
   async registerFilesInternal(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = internalRegisterFilesParametersToMldev(params);
-      path19 = formatMap("files:register", body["_url"]);
+      path20 = formatMap("files:register", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -60201,11 +61716,11 @@ var segmentSeparatorRE = /[/\\]/;
 var dotSegmentRE = /^(?:\.|%2e){1,2}$/i;
 var baseOverrideRE = /^(?:[a-zA-Z][a-zA-Z0-9+.-]*:|[/\\]{2})/;
 function hasDotSegment(value) {
-  const path19 = value.replace(ignoredURLCharsRE, "").split(pathEndRE, 1)[0];
-  return (path19 !== null && path19 !== void 0 ? path19 : "").split(segmentSeparatorRE).some((part) => dotSegmentRE.test(part.replace(trimmedURLCharsRE, "")));
+  const path20 = value.replace(ignoredURLCharsRE, "").split(pathEndRE, 1)[0];
+  return (path20 !== null && path20 !== void 0 ? path20 : "").split(segmentSeparatorRE).some((part) => dotSegmentRE.test(part.replace(trimmedURLCharsRE, "")));
 }
-function overridesBaseURL(path19) {
-  return baseOverrideRE.test(path19.replace(ignoredURLCharsRE, "").replace(trimmedURLCharsRE, ""));
+function overridesBaseURL(path20) {
+  return baseOverrideRE.test(path20.replace(ignoredURLCharsRE, "").replace(trimmedURLCharsRE, ""));
 }
 function isBlankSegment(value) {
   return value.replace(trimmedURLCharsRE, "") === "";
@@ -60219,7 +61734,7 @@ function pathToFunc(pathPattern, options) {
   return function buildURLPath(params = {}) {
     const leadingContributors = [];
     let leadingSegmentFound = false;
-    const path19 = pathPattern.split("/").map((segment) => {
+    const path20 = pathPattern.split("/").map((segment) => {
       const contributors = [];
       const rendered = segment.replace(paramRE, function(_, placeholder) {
         if (!hasOwn.call(params, placeholder)) {
@@ -60247,10 +61762,10 @@ function pathToFunc(pathPattern, options) {
       }
       return rendered;
     }).join("/").replace(/^\/+/, "");
-    if ((options === null || options === void 0 ? void 0 : options.rejectDotSegments) && leadingContributors.length > 0 && overridesBaseURL(path19)) {
+    if ((options === null || options === void 0 ? void 0 : options.rejectDotSegments) && leadingContributors.length > 0 && overridesBaseURL(path20)) {
       throw parameterError(leadingContributors, "must not start the path with a URL scheme or '//'");
     }
-    return path19;
+    return path20;
   };
 }
 var ServerList = [
@@ -61608,16 +63123,16 @@ var ClientSDK = class {
   }
   _createRequest(context, conf, options) {
     var _a2, _b, _c, _d, _e;
-    const { method, path: path19, query, headers: opHeaders, security } = conf;
+    const { method, path: path20, query, headers: opHeaders, security } = conf;
     const base = (_a2 = conf.baseURL) !== null && _a2 !== void 0 ? _a2 : this._baseURL;
     if (!base) {
       return ERR(new InvalidRequestError("No base URL provided for operation"));
     }
     const baseURL = new URL(base);
     let reqURL;
-    if (path19) {
+    if (path20) {
       baseURL.pathname = baseURL.pathname.replace(/\/+$/, "") + "/";
-      reqURL = new URL(path19, baseURL);
+      reqURL = new URL(path20, baseURL);
       if (!reqURL.search && baseURL.search) {
         reqURL.search = baseURL.search;
       }
@@ -62241,7 +63756,7 @@ async function $do$J(client, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -62272,7 +63787,7 @@ async function $do$J(client, body, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -62320,7 +63835,7 @@ async function $do$I(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -62350,7 +63865,7 @@ async function $do$I(client, id, api_version, options) {
     security: requestSecurity,
     method: "DELETE",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -62398,7 +63913,7 @@ async function $do$H(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -62428,7 +63943,7 @@ async function $do$H(client, id, api_version, options) {
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -62474,7 +63989,7 @@ async function $do$G(client, api_version, page_size, page_token, template, optio
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const query = encodeFormQuery({
     "page_size": payload === null || payload === void 0 ? void 0 : payload.page_size,
     "page_token": payload === null || payload === void 0 ? void 0 : payload.page_token,
@@ -62509,7 +64024,7 @@ async function $do$G(client, api_version, page_size, page_token, template, optio
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     query,
     body,
@@ -62560,7 +64075,7 @@ async function $do$F(client, id, body, api_version, update_mask, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const query = encodeFormQuery({
     "update_mask": payload.update_mask
   });
@@ -62594,7 +64109,7 @@ async function $do$F(client, id, body, api_version, update_mask, options) {
     security: requestSecurity,
     method: "PATCH",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     query,
     body: body$,
@@ -62639,7 +64154,7 @@ async function $do$E(client, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -62670,7 +64185,7 @@ async function $do$E(client, body, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -62718,7 +64233,7 @@ async function $do$D(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -62748,7 +64263,7 @@ async function $do$D(client, id, api_version, options) {
     security: requestSecurity,
     method: "DELETE",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -62796,7 +64311,7 @@ async function $do$C(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -62826,7 +64341,7 @@ async function $do$C(client, id, api_version, options) {
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -62871,7 +64386,7 @@ async function $do$B(client, api_version, page_size, page_token, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const query = encodeFormQuery({
     "page_size": payload === null || payload === void 0 ? void 0 : payload.page_size,
     "page_token": payload === null || payload === void 0 ? void 0 : payload.page_token
@@ -62905,7 +64420,7 @@ async function $do$B(client, api_version, page_size, page_token, options) {
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     query,
     body,
@@ -62956,7 +64471,7 @@ async function $do$A(client, id, body, api_version, update_mask, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const query = encodeFormQuery({
     "update_mask": payload.update_mask
   });
@@ -62990,7 +64505,7 @@ async function $do$A(client, id, body, api_version, update_mask, options) {
     security: requestSecurity,
     method: "PATCH",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     query,
     body: body$,
@@ -63107,7 +64622,7 @@ async function $do$z(client, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -63138,7 +64653,7 @@ async function $do$z(client, body, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -63186,7 +64701,7 @@ async function $do$y(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -63216,7 +64731,7 @@ async function $do$y(client, id, api_version, options) {
     security: requestSecurity,
     method: "DELETE",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -63264,7 +64779,7 @@ async function $do$x(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -63294,7 +64809,7 @@ async function $do$x(client, id, api_version, options) {
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -63339,7 +64854,7 @@ async function $do$w(client, api_version, page_size, page_token, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const query = encodeFormQuery({
     "page_size": payload === null || payload === void 0 ? void 0 : payload.page_size,
     "page_token": payload === null || payload === void 0 ? void 0 : payload.page_token
@@ -63373,7 +64888,7 @@ async function $do$w(client, api_version, page_size, page_token, options) {
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     query,
     body,
@@ -63424,7 +64939,7 @@ async function $do$v(client, id, body, api_version, update_mask, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const query = encodeFormQuery({
     "update_mask": payload.update_mask
   });
@@ -63458,7 +64973,7 @@ async function $do$v(client, id, body, api_version, update_mask, options) {
     security: requestSecurity,
     method: "PATCH",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     query,
     body: body$,
@@ -63537,7 +65052,7 @@ async function $do$u(client, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -63568,7 +65083,7 @@ async function $do$u(client, body, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -63621,7 +65136,7 @@ async function $do$t(client, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -63652,7 +65167,7 @@ async function $do$t(client, body, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -63700,7 +65215,7 @@ async function $do$s(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -63730,7 +65245,7 @@ async function $do$s(client, id, api_version, options) {
     security: requestSecurity,
     method: "DELETE",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -63778,7 +65293,7 @@ async function $do$r(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -63808,7 +65323,7 @@ async function $do$r(client, id, api_version, options) {
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -63854,7 +65369,7 @@ async function $do$q(client, api_version, mode, page_size, page_token, options) 
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const query = encodeFormQuery({
     "mode": payload === null || payload === void 0 ? void 0 : payload.mode,
     "page_size": payload === null || payload === void 0 ? void 0 : payload.page_size,
@@ -63889,7 +65404,7 @@ async function $do$q(client, api_version, mode, page_size, page_token, options) 
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     query,
     body,
@@ -63916,14 +65431,14 @@ async function $do$q(client, api_version, mode, page_size, page_token, options) 
   }
   return [result, { status: "complete", request: req, response }];
 }
-function environmentsFilesList(client, environment, path19, api_version, page_size, page_token, recursive, options) {
-  return new APIPromise($do$p(client, environment, path19, api_version, page_size, page_token, recursive, options));
+function environmentsFilesList(client, environment, path20, api_version, page_size, page_token, recursive, options) {
+  return new APIPromise($do$p(client, environment, path20, api_version, page_size, page_token, recursive, options));
 }
-async function $do$p(client, environment, path19, api_version, page_size, page_token, recursive, options) {
+async function $do$p(client, environment, path20, api_version, page_size, page_token, recursive, options) {
   var _a2, _b, _c;
   const input = {
     environment,
-    path: path19,
+    path: path20,
     api_version,
     page_size,
     page_token,
@@ -64012,18 +65527,18 @@ var Files2 = class extends ClientSDK {
   /**
    * Retrieves file metadata or directory contents from an environment's snapshot. To download file content, use the download URL returned in the response.
    */
-  list(environment, path19, params, options) {
-    return unwrapAsAPIPromise(environmentsFilesList(this, environment, path19, params === null || params === void 0 ? void 0 : params.api_version, params === null || params === void 0 ? void 0 : params.page_size, params === null || params === void 0 ? void 0 : params.page_token, params === null || params === void 0 ? void 0 : params.recursive, options));
+  list(environment, path20, params, options) {
+    return unwrapAsAPIPromise(environmentsFilesList(this, environment, path20, params === null || params === void 0 ? void 0 : params.api_version, params === null || params === void 0 ? void 0 : params.page_size, params === null || params === void 0 ? void 0 : params.page_token, params === null || params === void 0 ? void 0 : params.recursive, options));
   }
 };
-function environmentsInternalStartUpload(client, environment, path19, x_goog_upload_command, x_goog_upload_header_content_length, x_goog_upload_header_content_type, x_goog_upload_protocol, api_version, extract, overwrite, options) {
-  return new APIPromise($do$o(client, environment, path19, x_goog_upload_command, x_goog_upload_header_content_length, x_goog_upload_header_content_type, x_goog_upload_protocol, api_version, extract, overwrite, options));
+function environmentsInternalStartUpload(client, environment, path20, x_goog_upload_command, x_goog_upload_header_content_length, x_goog_upload_header_content_type, x_goog_upload_protocol, api_version, extract, overwrite, options) {
+  return new APIPromise($do$o(client, environment, path20, x_goog_upload_command, x_goog_upload_header_content_length, x_goog_upload_header_content_type, x_goog_upload_protocol, api_version, extract, overwrite, options));
 }
-async function $do$o(client, environment, path19, x_goog_upload_command, x_goog_upload_header_content_length, x_goog_upload_header_content_type, x_goog_upload_protocol, api_version, extract, overwrite, options) {
+async function $do$o(client, environment, path20, x_goog_upload_command, x_goog_upload_header_content_length, x_goog_upload_header_content_type, x_goog_upload_protocol, api_version, extract, overwrite, options) {
   var _a2, _b, _c;
   const input = {
     environment,
-    path: path19,
+    path: path20,
     "X-Goog-Upload-Command": x_goog_upload_command,
     "X-Goog-Upload-Header-Content-Length": x_goog_upload_header_content_length,
     "X-Goog-Upload-Header-Content-Type": x_goog_upload_header_content_type,
@@ -64128,8 +65643,8 @@ var Internal = class extends ClientSDK {
    * Upload the file bytes to the URL returned in the `X-Goog-Upload-URL`
    * response header, using the resumable upload protocol.
    */
-  startUpload(environment, path19, params, options) {
-    return unwrapAsAPIPromise(environmentsInternalStartUpload(this, environment, path19, params["X-Goog-Upload-Command"], params["X-Goog-Upload-Header-Content-Length"], params["X-Goog-Upload-Header-Content-Type"], params["X-Goog-Upload-Protocol"], params.api_version, params.extract, params.overwrite, options));
+  startUpload(environment, path20, params, options) {
+    return unwrapAsAPIPromise(environmentsInternalStartUpload(this, environment, path20, params["X-Goog-Upload-Command"], params["X-Goog-Upload-Header-Content-Length"], params["X-Goog-Upload-Header-Content-Type"], params["X-Goog-Upload-Protocol"], params.api_version, params.extract, params.overwrite, options));
   }
 };
 var Environments = class extends ClientSDK {
@@ -64268,7 +65783,7 @@ async function $do$n(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -64298,7 +65813,7 @@ async function $do$n(client, id, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -64345,7 +65860,7 @@ async function $do$m(client, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: ((_b = input === null || input === void 0 ? void 0 : input.body) === null || _b === void 0 ? void 0 : _b.stream) ? "text/event-stream" : "application/json"
@@ -64376,7 +65891,7 @@ async function $do$m(client, body, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -64430,7 +65945,7 @@ async function $do$l(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -64460,7 +65975,7 @@ async function $do$l(client, id, api_version, options) {
     security: requestSecurity,
     method: "DELETE",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -64514,7 +66029,7 @@ async function $do$k(client, id, api_version, include_input, last_event_id, stre
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const query = encodeFormQuery({
     "include_input": payload.include_input,
     "last_event_id": payload.last_event_id,
@@ -64549,7 +66064,7 @@ async function $do$k(client, id, api_version, include_input, last_event_id, stre
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     query,
     body,
@@ -64605,7 +66120,7 @@ async function $do$j(client, interaction_id, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -64636,7 +66151,7 @@ async function $do$j(client, interaction_id, body, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -64689,7 +66204,7 @@ async function $do$i(client, interaction_id, auth_token, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -64719,7 +66234,7 @@ async function $do$i(client, interaction_id, auth_token, api_version, options) {
     security: requestSecurity,
     method: "DELETE",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -64804,7 +66319,7 @@ async function $do$h(client, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -64835,7 +66350,7 @@ async function $do$h(client, body, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -64883,7 +66398,7 @@ async function $do$g(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -64913,7 +66428,7 @@ async function $do$g(client, id, api_version, options) {
     security: requestSecurity,
     method: "DELETE",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -64961,7 +66476,7 @@ async function $do$f(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -64991,7 +66506,7 @@ async function $do$f(client, id, api_version, options) {
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -65041,7 +66556,7 @@ async function $do$e(client, trigger_id, api_version, page_size, page_token, opt
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const query = encodeFormQuery({
     "page_size": payload.page_size,
     "page_token": payload.page_token
@@ -65075,7 +66590,7 @@ async function $do$e(client, trigger_id, api_version, page_size, page_token, opt
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     query,
     body,
@@ -65122,7 +66637,7 @@ async function $do$d(client, api_version, filter, page_size, page_token, options
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const query = encodeFormQuery({
     "filter": payload === null || payload === void 0 ? void 0 : payload.filter,
     "page_size": payload === null || payload === void 0 ? void 0 : payload.page_size,
@@ -65157,7 +66672,7 @@ async function $do$d(client, api_version, filter, page_size, page_token, options
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     query,
     body,
@@ -65206,7 +66721,7 @@ async function $do$c(client, trigger_id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -65236,7 +66751,7 @@ async function $do$c(client, trigger_id, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -65285,7 +66800,7 @@ async function $do$b(client, id, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -65316,7 +66831,7 @@ async function $do$b(client, id, body, api_version, options) {
     security: requestSecurity,
     method: "PATCH",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -65407,7 +66922,7 @@ async function $do$a(client, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -65438,7 +66953,7 @@ async function $do$a(client, body, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -65486,7 +67001,7 @@ async function $do$9(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -65516,7 +67031,7 @@ async function $do$9(client, id, api_version, options) {
     security: requestSecurity,
     method: "DELETE",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -65564,7 +67079,7 @@ async function $do$8(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -65594,7 +67109,7 @@ async function $do$8(client, id, api_version, options) {
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -65648,7 +67163,7 @@ async function $do$7(client, api_version, accent, contexts, gender, language_cod
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const query = encodeFormQuery({
     "accent": payload === null || payload === void 0 ? void 0 : payload.accent,
     "context": payload === null || payload === void 0 ? void 0 : payload.contexts,
@@ -65691,7 +67206,7 @@ async function $do$7(client, api_version, accent, contexts, gender, language_cod
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     query,
     body,
@@ -65768,7 +67283,7 @@ async function $do$6(client, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -65799,7 +67314,7 @@ async function $do$6(client, body, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -65847,7 +67362,7 @@ async function $do$5(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -65877,7 +67392,7 @@ async function $do$5(client, id, api_version, options) {
     security: requestSecurity,
     method: "DELETE",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -65925,7 +67440,7 @@ async function $do$4(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -65955,7 +67470,7 @@ async function $do$4(client, id, api_version, options) {
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -66000,7 +67515,7 @@ async function $do$3(client, api_version, page_size, page_token, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const query = encodeFormQuery({
     "page_size": payload === null || payload === void 0 ? void 0 : payload.page_size,
     "page_token": payload === null || payload === void 0 ? void 0 : payload.page_token
@@ -66034,7 +67549,7 @@ async function $do$3(client, api_version, page_size, page_token, options) {
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     query,
     body,
@@ -66084,7 +67599,7 @@ async function $do$2(client, id, api_version, body, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -66115,7 +67630,7 @@ async function $do$2(client, id, api_version, body, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -66164,7 +67679,7 @@ async function $do$1(client, id, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -66195,7 +67710,7 @@ async function $do$1(client, id, body, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -66245,7 +67760,7 @@ async function $do(client, id, body, api_version, update_mask, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path19 = pathResult.value;
+  const path20 = pathResult.value;
   const query = encodeFormQuery({
     "update_mask": payload.update_mask
   });
@@ -66279,7 +67794,7 @@ async function $do(client, id, body, api_version, update_mask, options) {
     security: requestSecurity,
     method: "PATCH",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path19,
+    path: path20,
     headers,
     query,
     body: body$,
@@ -67021,8 +68536,8 @@ var GeminiNextGenEnvironmentFiles = class {
       try {
         const req = globalThis.require;
         if (req) {
-          const fs15 = req("fs");
-          buffer = fs15.readFileSync(params.file);
+          const fs16 = req("fs");
+          buffer = fs16.readFileSync(params.file);
         }
       } catch (_j) {
       }
@@ -67030,8 +68545,8 @@ var GeminiNextGenEnvironmentFiles = class {
         try {
           const mod = (_b = (_a2 = globalThis.process.mainModule) === null || _a2 === void 0 ? void 0 : _a2.require) !== null && _b !== void 0 ? _b : globalThis.require;
           if (mod) {
-            const fs15 = mod("fs");
-            buffer = fs15.readFileSync(params.file);
+            const fs16 = mod("fs");
+            buffer = fs16.readFileSync(params.file);
           }
         } catch (_k) {
         }
@@ -72706,15 +74221,15 @@ var ApiClient = class {
       throw new Error("HTTP options are not correctly set.");
     }
   }
-  resolveApiVersionInPath(path19, apiVersion) {
+  resolveApiVersionInPath(path20, apiVersion) {
     const placeholder = "{api_version}";
     if (apiVersion !== "") {
-      return path19.replaceAll(placeholder, apiVersion);
+      return path20.replaceAll(placeholder, apiVersion);
     }
-    return path19.replaceAll(`${placeholder}/`, "").replaceAll(`/${placeholder}`, "").replaceAll(placeholder, "");
+    return path20.replaceAll(`${placeholder}/`, "").replaceAll(`/${placeholder}`, "").replaceAll(placeholder, "");
   }
-  constructUrl(path19, httpOptions, prependProjectLocation) {
-    if (path19.includes("{api_version}")) {
+  constructUrl(path20, httpOptions, prependProjectLocation) {
+    if (path20.includes("{api_version}")) {
       if (!httpOptions || httpOptions.baseUrl === void 0 || httpOptions.apiVersion === void 0) {
         throw new Error("HTTP options are not correctly set.");
       }
@@ -72723,7 +74238,7 @@ var ApiClient = class {
       if (prependProjectLocation) {
         urlElement2.push(this.getBaseResourcePath());
       }
-      const resolvedPath = this.resolveApiVersionInPath(path19, httpOptions.apiVersion);
+      const resolvedPath = this.resolveApiVersionInPath(path20, httpOptions.apiVersion);
       if (resolvedPath !== "") {
         urlElement2.push(resolvedPath);
       }
@@ -72733,8 +74248,8 @@ var ApiClient = class {
     if (prependProjectLocation) {
       urlElement.push(this.getBaseResourcePath());
     }
-    if (path19 !== "") {
-      urlElement.push(path19);
+    if (path20 !== "") {
+      urlElement.push(path20);
     }
     const url = new URL(`${urlElement.join("/")}`);
     return url;
@@ -73036,13 +74551,13 @@ var ApiClient = class {
     if (mimeType === void 0 || mimeType === "") {
       throw new Error("Can not determine mimeType. Please provide mimeType in the config.");
     }
-    const path19 = `upload/{api_version}/${fileSearchStoreName}:uploadToFileSearchStore`;
+    const path20 = `upload/{api_version}/${fileSearchStoreName}:uploadToFileSearchStore`;
     const fileName = this.getFileName(file);
     const body = {};
     if (config != null) {
       uploadToFileSearchStoreConfigToMldev(config, body);
     }
-    const uploadUrl = await this.fetchUploadUrl(path19, sizeBytes, mimeType, fileName, body, config === null || config === void 0 ? void 0 : config.httpOptions);
+    const uploadUrl = await this.fetchUploadUrl(path20, sizeBytes, mimeType, fileName, body, config === null || config === void 0 ? void 0 : config.httpOptions);
     return uploader.uploadToFileSearchStore(file, uploadUrl, this);
   }
   /**
@@ -73055,11 +74570,11 @@ var ApiClient = class {
     const downloader = this.clientOptions.downloader;
     await downloader.download(params, this);
   }
-  async fetchUploadUrl(path19, sizeBytes, mimeType, fileName, body, configHttpOptions) {
+  async fetchUploadUrl(path20, sizeBytes, mimeType, fileName, body, configHttpOptions) {
     var _a2;
     const httpOptions = Object.assign(Object.assign({}, configHttpOptions), { headers: Object.assign(Object.assign(Object.assign({}, configHttpOptions === null || configHttpOptions === void 0 ? void 0 : configHttpOptions.headers), { "Content-Type": "application/json", "X-Goog-Upload-Protocol": "resumable", "X-Goog-Upload-Command": "start", "X-Goog-Upload-Header-Content-Length": `${sizeBytes}`, "X-Goog-Upload-Header-Content-Type": `${mimeType}` }), fileName ? { "X-Goog-Upload-File-Name": fileName } : {}) });
     const httpResponse = await this.request({
-      path: path19,
+      path: path20,
       body: JSON.stringify(body),
       httpMethod: "POST",
       httpOptions
@@ -74852,16 +76367,16 @@ var Models = class _Models extends BaseModule {
   async generateContentInternal(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = generateContentParametersToVertex(this.apiClient, params);
-      path19 = formatMap("{model}:generateContent", body["_url"]);
+      path20 = formatMap("{model}:generateContent", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -74884,12 +76399,12 @@ var Models = class _Models extends BaseModule {
       });
     } else {
       const body = generateContentParametersToMldev(this.apiClient, params);
-      path19 = formatMap("{model}:generateContent", body["_url"]);
+      path20 = formatMap("{model}:generateContent", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -74915,17 +76430,17 @@ var Models = class _Models extends BaseModule {
   async generateContentStreamInternal(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = generateContentParametersToVertex(this.apiClient, params);
-      path19 = formatMap("{model}:streamGenerateContent?alt=sse", body["_url"]);
+      path20 = formatMap("{model}:streamGenerateContent?alt=sse", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       const apiClient = this.apiClient;
       response = apiClient.requestStream({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -74961,13 +76476,13 @@ var Models = class _Models extends BaseModule {
       });
     } else {
       const body = generateContentParametersToMldev(this.apiClient, params);
-      path19 = formatMap("{model}:streamGenerateContent?alt=sse", body["_url"]);
+      path20 = formatMap("{model}:streamGenerateContent?alt=sse", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       const apiClient = this.apiClient;
       response = apiClient.requestStream({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -75027,7 +76542,7 @@ var Models = class _Models extends BaseModule {
   async embedContentInternal(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = embedContentParametersPrivateToVertex(this.apiClient, params, params);
@@ -75037,12 +76552,12 @@ var Models = class _Models extends BaseModule {
       } else if (params.embeddingApiType === EmbeddingApiType.EMBED_CONTENT) {
         endpointUrl = "{model}:embedContent";
       }
-      path19 = formatMap(endpointUrl, body["_url"]);
+      path20 = formatMap(endpointUrl, body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -75065,12 +76580,12 @@ var Models = class _Models extends BaseModule {
       });
     } else {
       const body = embedContentParametersPrivateToMldev(this.apiClient, params);
-      path19 = formatMap("{model}:batchEmbedContents", body["_url"]);
+      path20 = formatMap("{model}:batchEmbedContents", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -75099,16 +76614,16 @@ var Models = class _Models extends BaseModule {
   async generateImagesInternal(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = generateImagesParametersToVertex(this.apiClient, params);
-      path19 = formatMap("{model}:predict", body["_url"]);
+      path20 = formatMap("{model}:predict", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -75139,16 +76654,16 @@ var Models = class _Models extends BaseModule {
   async editImageInternal(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = editImageParametersInternalToVertex(this.apiClient, params);
-      path19 = formatMap("{model}:predict", body["_url"]);
+      path20 = formatMap("{model}:predict", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -75179,16 +76694,16 @@ var Models = class _Models extends BaseModule {
   async upscaleImageInternal(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = upscaleImageAPIParametersInternalToVertex(this.apiClient, params);
-      path19 = formatMap("{model}:predict", body["_url"]);
+      path20 = formatMap("{model}:predict", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -75240,16 +76755,16 @@ var Models = class _Models extends BaseModule {
   async recontextImage(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = recontextImageParametersToVertex(this.apiClient, params);
-      path19 = formatMap("{model}:predict", body["_url"]);
+      path20 = formatMap("{model}:predict", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -75291,16 +76806,16 @@ var Models = class _Models extends BaseModule {
   async segmentImage(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = segmentImageParametersToVertex(this.apiClient, params);
-      path19 = formatMap("{model}:predict", body["_url"]);
+      path20 = formatMap("{model}:predict", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -75330,16 +76845,16 @@ var Models = class _Models extends BaseModule {
   async get(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = getModelParametersToVertex(this.apiClient, params);
-      path19 = formatMap("{name}", body["_url"]);
+      path20 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -75354,12 +76869,12 @@ var Models = class _Models extends BaseModule {
       });
     } else {
       const body = getModelParametersToMldev(this.apiClient, params);
-      path19 = formatMap("{name}", body["_url"]);
+      path20 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -75377,16 +76892,16 @@ var Models = class _Models extends BaseModule {
   async listInternal(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = listModelsParametersToVertex(this.apiClient, params);
-      path19 = formatMap("{models_url}", body["_url"]);
+      path20 = formatMap("{models_url}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -75409,12 +76924,12 @@ var Models = class _Models extends BaseModule {
       });
     } else {
       const body = listModelsParametersToMldev(this.apiClient, params);
-      path19 = formatMap("{models_url}", body["_url"]);
+      path20 = formatMap("{models_url}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -75457,16 +76972,16 @@ var Models = class _Models extends BaseModule {
   async update(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = updateModelParametersToVertex(this.apiClient, params);
-      path19 = formatMap("{model}", body["_url"]);
+      path20 = formatMap("{model}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "PATCH",
@@ -75481,12 +76996,12 @@ var Models = class _Models extends BaseModule {
       });
     } else {
       const body = updateModelParametersToMldev(this.apiClient, params);
-      path19 = formatMap("{name}", body["_url"]);
+      path20 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "PATCH",
@@ -75515,16 +77030,16 @@ var Models = class _Models extends BaseModule {
   async delete(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = deleteModelParametersToVertex(this.apiClient, params);
-      path19 = formatMap("{name}", body["_url"]);
+      path20 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "DELETE",
@@ -75547,12 +77062,12 @@ var Models = class _Models extends BaseModule {
       });
     } else {
       const body = deleteModelParametersToMldev(this.apiClient, params);
-      path19 = formatMap("{name}", body["_url"]);
+      path20 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "DELETE",
@@ -75594,16 +77109,16 @@ var Models = class _Models extends BaseModule {
   async countTokens(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = countTokensParametersToVertex(this.apiClient, params);
-      path19 = formatMap("{model}:countTokens", body["_url"]);
+      path20 = formatMap("{model}:countTokens", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -75626,12 +77141,12 @@ var Models = class _Models extends BaseModule {
       });
     } else {
       const body = countTokensParametersToMldev(this.apiClient, params);
-      path19 = formatMap("{model}:countTokens", body["_url"]);
+      path20 = formatMap("{model}:countTokens", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -75675,16 +77190,16 @@ var Models = class _Models extends BaseModule {
   async computeTokens(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = computeTokensParametersToVertex(this.apiClient, params);
-      path19 = formatMap("{model}:computeTokens", body["_url"]);
+      path20 = formatMap("{model}:computeTokens", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -75715,16 +77230,16 @@ var Models = class _Models extends BaseModule {
   async generateVideosInternal(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = generateVideosParametersToVertex(this.apiClient, params);
-      path19 = formatMap("{model}:predictLongRunning", body["_url"]);
+      path20 = formatMap("{model}:predictLongRunning", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -75831,16 +77346,16 @@ var Operations = class extends BaseModule {
   async getVideosOperationInternal(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = getOperationParametersToVertex(params);
-      path19 = formatMap("{operationName}", body["_url"]);
+      path20 = formatMap("{operationName}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -75852,12 +77367,12 @@ var Operations = class extends BaseModule {
       return response;
     } else {
       const body = getOperationParametersToMldev(params);
-      path19 = formatMap("{operationName}", body["_url"]);
+      path20 = formatMap("{operationName}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -75872,16 +77387,16 @@ var Operations = class extends BaseModule {
   async fetchPredictVideosOperationInternal(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = fetchPredictOperationParametersToVertex(params);
-      path19 = formatMap("{resourceName}:fetchPredictOperation", body["_url"]);
+      path20 = formatMap("{resourceName}:fetchPredictOperation", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -76574,20 +78089,20 @@ var Tokens = class extends BaseModule {
   async create(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("The client.tokens.create method is only supported by the Gemini Developer API.");
     } else {
       const body = createAuthTokenParametersToMldev(this.apiClient, params);
-      path19 = formatMap("auth_tokens", body["_url"]);
+      path20 = formatMap("auth_tokens", body["_url"]);
       queryParams = body["_query"];
       delete body["config"];
       delete body["_url"];
       delete body["_query"];
       const transformedBody = convertBidiSetupToTokenSetup(body, params.config);
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(transformedBody),
         httpMethod: "POST",
@@ -76697,18 +78212,18 @@ var Documents = class extends BaseModule {
   async get(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = getDocumentParametersToMldev(params);
-      path19 = formatMap("{name}", body["_url"]);
+      path20 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -76729,18 +78244,18 @@ var Documents = class extends BaseModule {
    */
   async delete(params) {
     var _a2, _b;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = deleteDocumentParametersToMldev(params);
-      path19 = formatMap("{name}", body["_url"]);
+      path20 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       await this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "DELETE",
@@ -76752,18 +78267,18 @@ var Documents = class extends BaseModule {
   async listInternal(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = listDocumentsParametersToMldev(params);
-      path19 = formatMap("{parent}/documents", body["_url"]);
+      path20 = formatMap("{parent}/documents", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -76880,18 +78395,18 @@ var FileSearchStores = class extends BaseModule {
   async create(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = createFileSearchStoreParametersToMldev(this.apiClient, params);
-      path19 = formatMap("fileSearchStores", body["_url"]);
+      path20 = formatMap("fileSearchStores", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -76914,18 +78429,18 @@ var FileSearchStores = class extends BaseModule {
   async get(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = getFileSearchStoreParametersToMldev(params);
-      path19 = formatMap("{name}", body["_url"]);
+      path20 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -76946,18 +78461,18 @@ var FileSearchStores = class extends BaseModule {
    */
   async delete(params) {
     var _a2, _b;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = deleteFileSearchStoreParametersToMldev(params);
-      path19 = formatMap("{name}", body["_url"]);
+      path20 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       await this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "DELETE",
@@ -76969,18 +78484,18 @@ var FileSearchStores = class extends BaseModule {
   async listInternal(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = listFileSearchStoresParametersToMldev(params);
-      path19 = formatMap("fileSearchStores", body["_url"]);
+      path20 = formatMap("fileSearchStores", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -77000,18 +78515,18 @@ var FileSearchStores = class extends BaseModule {
   async uploadToFileSearchStoreInternal(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = uploadToFileSearchStoreParametersToMldev(params);
-      path19 = formatMap("upload/{api_version}/{file_search_store_name}:uploadToFileSearchStore", body["_url"]);
+      path20 = formatMap("upload/{api_version}/{file_search_store_name}:uploadToFileSearchStore", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -77039,18 +78554,18 @@ var FileSearchStores = class extends BaseModule {
   async importFile(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = importFileParametersToMldev(params);
-      path19 = formatMap("{file_search_store_name}:importFile", body["_url"]);
+      path20 = formatMap("{file_search_store_name}:importFile", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -78828,16 +80343,16 @@ var Tunings = class extends BaseModule {
   async getInternal(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = getTuningJobParametersToVertex(params);
-      path19 = formatMap("{name}", body["_url"]);
+      path20 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -78858,12 +80373,12 @@ var Tunings = class extends BaseModule {
       });
     } else {
       const body = getTuningJobParametersToMldev(params);
-      path19 = formatMap("{name}", body["_url"]);
+      path20 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -78887,16 +80402,16 @@ var Tunings = class extends BaseModule {
   async listInternal(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = listTuningJobsParametersToVertex(params);
-      path19 = formatMap("tuningJobs", body["_url"]);
+      path20 = formatMap("tuningJobs", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -78935,16 +80450,16 @@ var Tunings = class extends BaseModule {
   async cancel(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = cancelTuningJobParametersToVertex(params);
-      path19 = formatMap("{name}:cancel", body["_url"]);
+      path20 = formatMap("{name}:cancel", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -78967,12 +80482,12 @@ var Tunings = class extends BaseModule {
       });
     } else {
       const body = cancelTuningJobParametersToMldev(params);
-      path19 = formatMap("{name}:cancel", body["_url"]);
+      path20 = formatMap("{name}:cancel", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -78998,16 +80513,16 @@ var Tunings = class extends BaseModule {
   async tuneInternal(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = createTuningJobParametersPrivateToVertex(params, params);
-      path19 = formatMap("tuningJobs", body["_url"]);
+      path20 = formatMap("tuningJobs", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -79033,18 +80548,18 @@ var Tunings = class extends BaseModule {
   async tuneMldevInternal(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = createTuningJobParametersPrivateToMldev(params);
-      path19 = formatMap("tunedModels", body["_url"]);
+      path20 = formatMap("tunedModels", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -79068,16 +80583,16 @@ var Tunings = class extends BaseModule {
   async validateReward(params) {
     var _a2, _b;
     let response;
-    let path19 = "";
+    let path20 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = validateRewardParametersToVertex(params);
-      path19 = formatMap("{parent}/tuningJobs:validateReinforcementTuningReward", body["_url"]);
+      path20 = formatMap("{parent}/tuningJobs:validateReinforcementTuningReward", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path19,
+        path: path20,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -79190,7 +80705,7 @@ var NodeUploader = class {
   async stat(file) {
     const fileStat = { size: 0, type: void 0 };
     if (typeof file === "string") {
-      const originalStat = await fs10.stat(file);
+      const originalStat = await fs9.stat(file);
       fileStat.size = originalStat.size;
       fileStat.type = this.inferMimeType(file);
       return fileStat;
@@ -79336,9 +80851,9 @@ var NodeUploader = class {
     let response = new HttpResponse(new Response());
     let uploadCommand = "upload";
     let fileHandle;
-    const fileName = path10.basename(file);
+    const fileName = path9.basename(file);
     try {
-      fileHandle = await fs10.open(file, "r");
+      fileHandle = await fs9.open(file, "r");
       if (!fileHandle) {
         throw new Error(`Failed to open file`);
       }
@@ -79610,7 +81125,7 @@ function getApiKeyFromEnv() {
 }
 
 // server/codex.ts
-var import_node_child_process4 = require("node:child_process");
+var import_node_child_process5 = require("node:child_process");
 var import_node_module = require("node:module");
 
 // server/providerErrors.ts
@@ -79940,7 +81455,7 @@ var import_meta = {};
 var defaultRunner = {
   execSync(command, args, opts) {
     try {
-      const stdout = (0, import_node_child_process4.execFileSync)(command, args, {
+      const stdout = (0, import_node_child_process5.execFileSync)(command, args, {
         cwd: opts.cwd,
         encoding: "utf8",
         timeout: opts.timeoutMs,
@@ -79957,7 +81472,7 @@ var defaultRunner = {
     }
   },
   spawn(command, args, opts) {
-    return (0, import_node_child_process4.spawn)(command, args, {
+    return (0, import_node_child_process5.spawn)(command, args, {
       cwd: opts.cwd,
       shell: false,
       windowsHide: true,
@@ -81220,9 +82735,1600 @@ async function verifyProviderConnection(id) {
   return adapters[id].verifyConnection();
 }
 
+// server/git.ts
+function runGit(cwd, args, opts) {
+  const fullArgs = [];
+  if (opts?.accessToken) {
+    const basic = Buffer.from(`x-access-token:${opts.accessToken}`, "utf8").toString("base64");
+    fullArgs.push("-c", `http.extraheader=AUTHORIZATION: basic ${basic}`);
+  }
+  fullArgs.push(...args);
+  try {
+    const stdout = (0, import_node_child_process6.execFileSync)(resolvePlatformBinary("git"), fullArgs, {
+      cwd,
+      encoding: "utf8",
+      timeout: opts?.timeoutMs ?? 2e4,
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "pipe"],
+      env: {
+        ...process.env,
+        GIT_TERMINAL_PROMPT: "0"
+      }
+    });
+    return { stdout: stdout.replace(/\s+$/, ""), stderr: "", exitCode: 0 };
+  } catch (err) {
+    const e2 = err;
+    const exitCode = typeof e2.status === "number" ? e2.status : 1;
+    const stdout = typeof e2.stdout === "string" ? e2.stdout : "";
+    const stderr = typeof e2.stderr === "string" ? e2.stderr : e2.message || "Git command failed";
+    if (opts?.allowNonZero) {
+      return { stdout, stderr: redactSecrets(stderr), exitCode };
+    }
+    throw new Error(redactSecrets(stderr.trim() || e2.message || "Git command failed"));
+  }
+}
+function runGitOut(cwd, args) {
+  return runGit(cwd, args).stdout.trim();
+}
+function detectGitInstallation() {
+  try {
+    const out = (0, import_node_child_process6.execFileSync)(resolvePlatformBinary("git"), ["--version"], {
+      encoding: "utf8",
+      timeout: 5e3,
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "pipe"]
+    }).trim();
+    const match2 = out.match(/(\d+\.\d+(?:\.\d+)?)/);
+    return {
+      installed: true,
+      version: match2 ? match2[1] : out
+    };
+  } catch {
+    return {
+      installed: false,
+      version: null
+    };
+  }
+}
+function parseOwnerRepoFromRemoteUrl(remoteUrl) {
+  if (!remoteUrl) return null;
+  const cleaned = remoteUrl.trim();
+  const httpsMatch = cleaned.match(/^https?:\/\/(?:[^@]+@)?github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+?)(?:\.git)?\/?$/i);
+  if (httpsMatch?.[1]) return httpsMatch[1];
+  const sshMatch = cleaned.match(/^git@github\.com:([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+?)(?:\.git)?$/i);
+  if (sshMatch?.[1]) return sshMatch[1];
+  return null;
+}
+function isSmartCodeInternalOrSecretPath(relPath) {
+  const norm = relPath.replace(/\\/g, "/").replace(/^\/+/, "");
+  if (!norm) return true;
+  if (norm === ".git" || norm.startsWith(".git/")) return true;
+  if (norm.startsWith(".smartcode") || norm.includes("/.smartcode-appdata")) return true;
+  return isSensitiveSecretFile(norm);
+}
+function detectGitRepositoryRoot(workspaceRoot, expectedProjectId) {
+  if (!workspaceRoot || !import_node_fs9.default.existsSync(workspaceRoot)) {
+    return { isGitRepo: false, gitRoot: null, isSubdirectoryOfRepo: false };
+  }
+  let topLevelRaw = "";
+  try {
+    topLevelRaw = runGitOut(workspaceRoot, ["rev-parse", "--show-toplevel"]);
+  } catch {
+    return { isGitRepo: false, gitRoot: null, isSubdirectoryOfRepo: false };
+  }
+  if (!topLevelRaw) {
+    return { isGitRepo: false, gitRoot: null, isSubdirectoryOfRepo: false };
+  }
+  const resolvedGitRoot = import_node_fs9.default.existsSync(topLevelRaw) ? import_node_fs9.default.realpathSync(topLevelRaw) : import_node_path10.default.resolve(topLevelRaw);
+  const resolvedWorkspace = import_node_fs9.default.existsSync(workspaceRoot) ? import_node_fs9.default.realpathSync(workspaceRoot) : import_node_path10.default.resolve(workspaceRoot);
+  if (resolvedGitRoot === import_node_path10.default.parse(resolvedGitRoot).root) {
+    return { isGitRepo: false, gitRoot: null, isSubdirectoryOfRepo: false };
+  }
+  const dataDir = import_node_path10.default.resolve(getDataDir());
+  if (isPathInsideBoundary(dataDir, resolvedGitRoot) || isPathInsideBoundary(resolvedGitRoot, dataDir)) {
+    return { isGitRepo: false, gitRoot: null, isSubdirectoryOfRepo: false };
+  }
+  if (expectedProjectId) {
+    const others = listProjects().filter((p) => p.id !== expectedProjectId);
+    for (const other of others) {
+      const otherRoot = import_node_fs9.default.existsSync(other.rootPath) ? import_node_fs9.default.realpathSync(other.rootPath) : import_node_path10.default.resolve(other.rootPath);
+      if (resolvedGitRoot === otherRoot || isPathInsideBoundary(otherRoot, resolvedGitRoot)) {
+        if (!isPathInsideBoundary(resolvedWorkspace, resolvedGitRoot)) {
+          return { isGitRepo: false, gitRoot: null, isSubdirectoryOfRepo: false };
+        }
+      }
+    }
+  }
+  return {
+    isGitRepo: true,
+    gitRoot: resolvedGitRoot,
+    isSubdirectoryOfRepo: resolvedGitRoot !== resolvedWorkspace
+  };
+}
+function getRepoRootForProject(projectId) {
+  const project = getProjectById(projectId);
+  if (!project) throw new Error("Project not found");
+  const detected = detectGitRepositoryRoot(project.rootPath, project.id);
+  if (!detected.isGitRepo || !detected.gitRoot) {
+    throw new Error("This workspace is not inside an authorized Git repository.");
+  }
+  return { project, gitRoot: detected.gitRoot };
+}
+function parsePorcelainLine(line) {
+  if (line.length < 4) return null;
+  const x2 = line[0] || " ";
+  const y = line[1] || " ";
+  let rawPath = line.slice(3).trim();
+  let previousPath = null;
+  if (rawPath.includes(" -> ")) {
+    const parts = rawPath.split(" -> ");
+    previousPath = parts[0]?.replace(/^"|"$/g, "") || null;
+    rawPath = parts[1]?.replace(/^"|"$/g, "") || rawPath;
+  } else {
+    rawPath = rawPath.replace(/^"|"$/g, "");
+  }
+  const untracked = x2 === "?" && y === "?";
+  const conflicted = x2 === "U" || y === "U" || x2 === "A" && y === "A" || x2 === "D" && y === "D";
+  const staged = !untracked && !conflicted && x2 !== " " && x2 !== "?";
+  const unstaged = !untracked && !conflicted && y !== " " && y !== "?";
+  const statusCode = `${x2}${y}`.trim() || "M";
+  return {
+    status: statusCode,
+    indexStatus: x2,
+    workTreeStatus: y,
+    path: rawPath.replace(/\\/g, "/"),
+    previousPath,
+    staged,
+    unstaged,
+    untracked,
+    conflicted
+  };
+}
+function parseShortStat(statOutput) {
+  let additions = 0;
+  let deletions = 0;
+  let filesChanged = 0;
+  const fMatch = statOutput.match(/(\d+)\s+files?\s+changed/);
+  const aMatch = statOutput.match(/(\d+)\s+insertions?\(\+\)/);
+  const dMatch = statOutput.match(/(\d+)\s+deletions?\(-\)/);
+  if (fMatch) filesChanged = Number(fMatch[1]);
+  if (aMatch) additions = Number(aMatch[1]);
+  if (dMatch) deletions = Number(dMatch[1]);
+  return { additions, deletions, filesChanged };
+}
+function previewCloneDestination(repoInput, opts) {
+  const validated = validateGitHubCloneUrl(repoInput);
+  const workspacesRoot = getWorkspacesDir();
+  const baseSlug = sanitizeProjectSlug(opts?.customDirName?.trim() || validated.repoName);
+  let targetDir = import_node_path10.default.join(workspacesRoot, baseSlug);
+  if (!opts?.customDirName?.trim()) {
+    let folderName = baseSlug;
+    let counter = 1;
+    while (import_node_fs9.default.existsSync(import_node_path10.default.join(workspacesRoot, folderName))) {
+      folderName = `${baseSlug}-${counter++}`;
+    }
+    targetDir = import_node_path10.default.join(workspacesRoot, folderName);
+  } else {
+    targetDir = resolveSafeWorkspacePath(workspacesRoot, baseSlug);
+  }
+  assertNotInsideWorkspace(getDataDir(), targetDir);
+  const exists = import_node_fs9.default.existsSync(targetDir);
+  const nonEmpty = exists && import_node_fs9.default.readdirSync(targetDir).length > 0;
+  return {
+    ownerRepo: validated.ownerRepo,
+    cloneUrl: validated.cloneUrl,
+    targetPath: targetDir,
+    exists,
+    nonEmpty
+  };
+}
+function cloneGitHubRepoToWorkspace(input) {
+  const preview = previewCloneDestination(input.repoInput, {
+    customDirName: input.targetDirName
+  });
+  if (preview.nonEmpty) {
+    throw new Error(`Destination directory "${preview.targetPath}" already exists and is not empty.`);
+  }
+  const workspacesRoot = getWorkspacesDir();
+  const targetDir = preview.targetPath;
+  const validated = validateGitHubCloneUrl(input.repoInput);
+  const gitArgs = [];
+  if (input.accessToken) {
+    const basic = Buffer.from(`x-access-token:${input.accessToken}`, "utf8").toString("base64");
+    gitArgs.push("-c", `http.extraheader=AUTHORIZATION: basic ${basic}`);
+  }
+  gitArgs.push("clone", "--depth", "50", "--", validated.cloneUrl, targetDir);
+  try {
+    (0, import_node_child_process6.execFileSync)(resolvePlatformBinary("git"), gitArgs, {
+      cwd: workspacesRoot,
+      encoding: "utf8",
+      timeout: 6e4,
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "pipe"],
+      env: {
+        ...process.env,
+        GIT_TERMINAL_PROMPT: "0"
+      }
+    });
+  } catch (err) {
+    if (import_node_fs9.default.existsSync(targetDir)) {
+      import_node_fs9.default.rmSync(targetDir, { recursive: true, force: true });
+    }
+    const msg = err instanceof Error ? err.message : "Git clone failed";
+    throw new Error(`Failed to clone ${validated.ownerRepo}: ${redactSecrets(msg)}`);
+  }
+  const project = createProjectRecord({
+    name: input.projectName?.trim() || validated.repoName,
+    description: `Cloned locally from GitHub repository ${validated.ownerRepo}.`,
+    techStack: ["Git", "GitHub"],
+    customPath: targetDir,
+    overview: `Local workspace cloned from https://github.com/${validated.ownerRepo}.`
+  });
+  refreshProjectFolderMemory(project.id);
+  createBackupSnapshot(
+    project.id,
+    `Initial clone snapshot (${validated.ownerRepo})`,
+    "auto_checkpoint",
+    `Baseline snapshot captured right after cloning ${validated.ownerRepo}.`
+  );
+  logActivity(project.id, "github", `Cloned GitHub repository ${validated.ownerRepo} locally`, "success");
+  return project;
+}
+function getLocalGitStatus(workspaceRoot, projectId) {
+  const install = detectGitInstallation();
+  const detected = install.installed ? detectGitRepositoryRoot(workspaceRoot, projectId) : { isGitRepo: false, gitRoot: null, isSubdirectoryOfRepo: false };
+  if (!detected.isGitRepo || !detected.gitRoot) {
+    return {
+      gitInstalled: install.installed,
+      gitVersion: install.version,
+      isGitRepo: false,
+      gitRoot: null,
+      isSubdirectoryOfRepo: false,
+      branch: null,
+      upstream: null,
+      ahead: 0,
+      behind: 0,
+      branches: [],
+      branchDetails: [],
+      remotes: [],
+      changedFiles: [],
+      stagedFiles: [],
+      unstagedFiles: [],
+      untrackedFiles: [],
+      conflictedFiles: [],
+      inMergeConflict: false,
+      diffStats: { additions: 0, deletions: 0, filesChanged: 0 },
+      commits: [],
+      remoteUrl: null,
+      ownerRepo: null
+    };
+  }
+  const gitRoot = detected.gitRoot;
+  try {
+    let branch;
+    try {
+      branch = runGitOut(gitRoot, ["symbolic-ref", "--short", "HEAD"]);
+    } catch {
+      try {
+        branch = runGitOut(gitRoot, ["rev-parse", "--abbrev-ref", "HEAD"]);
+      } catch {
+        branch = "main";
+      }
+    }
+    const branchDetails = [];
+    const branches = [];
+    let currentUpstream = null;
+    let currentAhead = 0;
+    let currentBehind = 0;
+    try {
+      const refRaw = runGitOut(gitRoot, [
+        "for-each-ref",
+        "--format=%(HEAD)|%(refname:short)|%(upstream:short)|%(upstream:track,nobracket)",
+        "refs/heads"
+      ]);
+      for (const row of refRaw.split(/\r?\n/).filter(Boolean)) {
+        const [headFlag, refName, upstream, track] = row.split("|");
+        const name = (refName || "").trim();
+        if (!name) continue;
+        const isCurr = headFlag?.trim() === "*" || name === branch;
+        let ahead = 0;
+        let behind = 0;
+        if (track) {
+          const aMatch = track.match(/ahead\s+(\d+)/);
+          const bMatch = track.match(/behind\s+(\d+)/);
+          if (aMatch) ahead = Number(aMatch[1]);
+          if (bMatch) behind = Number(bMatch[1]);
+        }
+        branches.push(name);
+        branchDetails.push({
+          name,
+          current: isCurr,
+          remote: false,
+          upstream: upstream?.trim() || null,
+          ahead,
+          behind
+        });
+        if (isCurr) {
+          currentUpstream = upstream?.trim() || null;
+          currentAhead = ahead;
+          currentBehind = behind;
+        }
+      }
+    } catch {
+      const branchesRaw = runGitOut(gitRoot, ["branch", "--format=%(refname:short)"]);
+      for (const b of branchesRaw ? branchesRaw.split(/\r?\n/).filter(Boolean) : [branch]) {
+        branches.push(b);
+        branchDetails.push({
+          name: b,
+          current: b === branch,
+          remote: false,
+          upstream: null,
+          ahead: 0,
+          behind: 0
+        });
+      }
+    }
+    try {
+      const remoteRefsRaw = runGitOut(gitRoot, [
+        "for-each-ref",
+        "--format=%(refname:short)",
+        "refs/remotes"
+      ]);
+      for (const rName of remoteRefsRaw.split(/\r?\n/).filter(Boolean)) {
+        const trimmed = rName.trim();
+        if (!trimmed || trimmed.endsWith("/HEAD")) continue;
+        branchDetails.push({
+          name: trimmed,
+          current: false,
+          remote: true,
+          upstream: null,
+          ahead: 0,
+          behind: 0
+        });
+      }
+    } catch {
+    }
+    if (branches.length === 0) {
+      branches.push(branch);
+    }
+    const statusRaw = runGit(gitRoot, ["status", "--porcelain=v1", "-uall"]).stdout;
+    const entries = statusRaw ? statusRaw.split(/\r?\n/).filter(Boolean).map(parsePorcelainLine).filter((e2) => Boolean(e2)) : [];
+    const changedFiles = entries.map((e2) => ({ status: e2.status, path: e2.path }));
+    const stagedFiles = entries.filter((e2) => e2.staged);
+    const unstagedFiles = entries.filter((e2) => e2.unstaged);
+    const untrackedFiles = entries.filter((e2) => e2.untracked);
+    const conflictedFiles = entries.filter((e2) => e2.conflicted);
+    const gitDirPath = runGit(gitRoot, ["rev-parse", "--git-dir"]).stdout.trim();
+    const absGitDir = import_node_path10.default.isAbsolute(gitDirPath) ? gitDirPath : import_node_path10.default.resolve(gitRoot, gitDirPath);
+    const inMergeConflict = conflictedFiles.length > 0 || import_node_fs9.default.existsSync(import_node_path10.default.join(absGitDir, "MERGE_HEAD")) || import_node_fs9.default.existsSync(import_node_path10.default.join(absGitDir, "REBASE_HEAD")) || import_node_fs9.default.existsSync(import_node_path10.default.join(absGitDir, "CHERRY_PICK_HEAD"));
+    const unstagedStat = parseShortStat(
+      runGit(gitRoot, ["diff", "--shortstat"], { allowNonZero: true }).stdout
+    );
+    const stagedStat = parseShortStat(
+      runGit(gitRoot, ["diff", "--cached", "--shortstat"], { allowNonZero: true }).stdout
+    );
+    const diffStats = {
+      additions: unstagedStat.additions + stagedStat.additions,
+      deletions: unstagedStat.deletions + stagedStat.deletions,
+      filesChanged: Math.max(
+        unstagedStat.filesChanged + stagedStat.filesChanged,
+        entries.filter((e2) => !e2.untracked).length
+      )
+    };
+    let commits = [];
+    try {
+      const logRaw = runGitOut(gitRoot, [
+        "log",
+        "-n",
+        "25",
+        "--pretty=format:%h%x1f%H%x1f%s%x1f%an%x1f%ae%x1f%aI"
+      ]);
+      commits = logRaw ? logRaw.split(/\r?\n/).filter(Boolean).map((line) => {
+        const [hash, fullHash, message, author, authorEmail, date] = line.split("");
+        return {
+          hash: hash || "",
+          fullHash: fullHash || hash || "",
+          message: message || "",
+          author: author || "",
+          authorEmail: authorEmail || "",
+          date: date || ""
+        };
+      }) : [];
+    } catch {
+      commits = [];
+    }
+    const remoteMap = /* @__PURE__ */ new Map();
+    try {
+      const remoteRaw = runGitOut(gitRoot, ["remote", "-v"]);
+      for (const line of remoteRaw.split(/\r?\n/).filter(Boolean)) {
+        const m2 = line.match(/^(\S+)\s+(\S+)\s+\((fetch|push)\)$/);
+        if (!m2) continue;
+        const name = m2[1];
+        const url = redactSecrets(m2[2]);
+        const kind = m2[3];
+        const existing = remoteMap.get(name) || { name, fetchUrl: url, pushUrl: url };
+        if (kind === "fetch") existing.fetchUrl = url;
+        else existing.pushUrl = url;
+        remoteMap.set(name, existing);
+      }
+    } catch {
+    }
+    const remotes = Array.from(remoteMap.values());
+    const origin = remotes.find((r2) => r2.name === "origin") || remotes[0] || null;
+    const remoteUrl = origin ? origin.fetchUrl : null;
+    const ownerRepo = parseOwnerRepoFromRemoteUrl(remoteUrl);
+    return {
+      gitInstalled: install.installed,
+      gitVersion: install.version,
+      isGitRepo: true,
+      gitRoot,
+      isSubdirectoryOfRepo: detected.isSubdirectoryOfRepo,
+      branch,
+      upstream: currentUpstream,
+      ahead: currentAhead,
+      behind: currentBehind,
+      branches,
+      branchDetails,
+      remotes,
+      changedFiles,
+      stagedFiles,
+      unstagedFiles,
+      untrackedFiles,
+      conflictedFiles,
+      inMergeConflict,
+      diffStats,
+      commits,
+      remoteUrl,
+      ownerRepo
+    };
+  } catch {
+    return {
+      gitInstalled: install.installed,
+      gitVersion: install.version,
+      isGitRepo: false,
+      gitRoot: null,
+      isSubdirectoryOfRepo: false,
+      branch: null,
+      branches: [],
+      changedFiles: [],
+      commits: [],
+      remoteUrl: null
+    };
+  }
+}
+function parsePatchDiffLines(diffText) {
+  const rawLines = diffText.split(/\r?\n/);
+  const maxLines = 2500;
+  const truncated = rawLines.length > maxLines;
+  const slice = truncated ? rawLines.slice(0, maxLines) : rawLines;
+  const lines = [];
+  let additions = 0;
+  let deletions = 0;
+  let oldLine = 0;
+  let newLine = 0;
+  for (const line of slice) {
+    const hunkMatch = line.match(/^@@\s+-(\d+)(?:,\d+)?\s+\+(\d+)(?:,\d+)?\s+@@/);
+    if (hunkMatch) {
+      oldLine = Number(hunkMatch[1]);
+      newLine = Number(hunkMatch[2]);
+      lines.push({ type: "context", content: line });
+      continue;
+    }
+    if (line.startsWith("diff --git") || line.startsWith("index ") || line.startsWith("--- ") || line.startsWith("+++ ") || line.startsWith("new file mode") || line.startsWith("deleted file mode")) {
+      lines.push({ type: "context", content: line });
+      continue;
+    }
+    if (line.startsWith("+")) {
+      additions += 1;
+      lines.push({ type: "added", content: line.slice(1), newLine: newLine++ });
+    } else if (line.startsWith("-")) {
+      deletions += 1;
+      lines.push({ type: "removed", content: line.slice(1), oldLine: oldLine++ });
+    } else if (line.startsWith(" ")) {
+      lines.push({ type: "context", content: line.slice(1), oldLine: oldLine++, newLine: newLine++ });
+    } else if (line.length > 0) {
+      lines.push({ type: "context", content: line });
+    }
+  }
+  return { lines, additions, deletions, truncated };
+}
+function getGitFileDiff(projectId, opts) {
+  const { gitRoot } = getRepoRootForProject(projectId);
+  const cleanFile = opts.filePath?.trim() ? import_node_path10.default.relative(gitRoot, resolveSafeWorkspacePath(gitRoot, opts.filePath.trim())).replace(/\\/g, "/") : void 0;
+  if (cleanFile && isSmartCodeInternalOrSecretPath(cleanFile)) {
+    throw new Error("Secret or internal SmartCode files are excluded from Git diff preview for security.");
+  }
+  let diffText = "";
+  if (opts.baseRef && opts.targetRef) {
+    const base = validateGitRevisionSpec(opts.baseRef, "base reference");
+    const target = validateGitRevisionSpec(opts.targetRef, "target reference");
+    const args = ["diff", `${base}..${target}`];
+    if (cleanFile) args.push("--", cleanFile);
+    diffText = runGit(gitRoot, args, { allowNonZero: true }).stdout;
+  } else if (opts.staged) {
+    const args = ["diff", "--cached"];
+    if (cleanFile) args.push("--", cleanFile);
+    diffText = runGit(gitRoot, args, { allowNonZero: true }).stdout;
+    if (!diffText && cleanFile) {
+      try {
+        const content = runGitOut(gitRoot, ["show", `:${cleanFile}`]);
+        diffText = content.split(/\r?\n/).map((l) => `+${l}`).join("\n");
+      } catch {
+      }
+    }
+  } else {
+    const args = ["diff"];
+    if (cleanFile) args.push("--", cleanFile);
+    diffText = runGit(gitRoot, args, { allowNonZero: true }).stdout;
+    if (!diffText && cleanFile) {
+      const absFile = resolveSafeWorkspacePath(gitRoot, cleanFile);
+      if (import_node_fs9.default.existsSync(absFile) && import_node_fs9.default.statSync(absFile).isFile()) {
+        const statusOut = runGitOut(gitRoot, ["status", "--porcelain=v1", "--", cleanFile]);
+        if (statusOut.startsWith("??")) {
+          const content = import_node_fs9.default.readFileSync(absFile, "utf8").slice(0, 64e3);
+          diffText = content.split(/\r?\n/).map((l) => `+${l}`).join("\n");
+        }
+      }
+    }
+  }
+  const parsed = parsePatchDiffLines(diffText);
+  return {
+    filePath: cleanFile || "(all changed files)",
+    staged: Boolean(opts.staged),
+    baseRef: opts.baseRef ?? null,
+    targetRef: opts.targetRef ?? null,
+    additions: parsed.additions,
+    deletions: parsed.deletions,
+    diffText: redactSecrets(diffText),
+    lines: parsed.lines,
+    truncated: parsed.truncated
+  };
+}
+function getGitFileAtRef(projectId, filePath, ref = "HEAD") {
+  const { gitRoot } = getRepoRootForProject(projectId);
+  const absTarget = resolveSafeWorkspacePath(gitRoot, filePath.trim());
+  const rel = import_node_path10.default.relative(gitRoot, absTarget).replace(/\\/g, "/");
+  if (!rel || isSensitiveSecretFile(rel)) {
+    throw new Error("Cannot inspect historical version of sensitive or invalid path.");
+  }
+  const cleanRef = ref.trim() === "HEAD" ? "HEAD" : validateGitRevisionSpec(ref, "Git reference");
+  const content = runGit(gitRoot, ["show", `${cleanRef}:${rel}`]).stdout;
+  return { filePath: rel, ref: cleanRef, content: redactSecrets(content) };
+}
+function stageGitFiles(projectId, paths) {
+  const { project, gitRoot } = getRepoRootForProject(projectId);
+  if (paths && paths.length > 0) {
+    const safeRelPaths = [];
+    for (const raw of paths) {
+      const abs = resolveSafeWorkspacePath(gitRoot, raw.trim());
+      const rel = import_node_path10.default.relative(gitRoot, abs).replace(/\\/g, "/");
+      if (isSmartCodeInternalOrSecretPath(rel)) {
+        throw new Error(`Blocked staging secret or internal SmartCode file: "${rel}".`);
+      }
+      safeRelPaths.push(rel);
+    }
+    if (safeRelPaths.length > 0) {
+      runGit(gitRoot, ["add", "--", ...safeRelPaths]);
+      logActivity(projectId, "git", `Staged ${safeRelPaths.length} file(s)`, "info");
+    }
+    return getLocalGitStatus(project.rootPath, projectId);
+  }
+  const statusRaw = runGit(gitRoot, ["status", "--porcelain=v1", "-uall"]).stdout;
+  const entries = statusRaw ? statusRaw.split(/\r?\n/).filter(Boolean).map(parsePorcelainLine).filter((e2) => Boolean(e2)) : [];
+  const safeToStage = [];
+  const skippedSecrets = [];
+  for (const e2 of entries) {
+    if (isSmartCodeInternalOrSecretPath(e2.path)) {
+      skippedSecrets.push(e2.path);
+    } else {
+      safeToStage.push(e2.path);
+      if (e2.previousPath && !isSmartCodeInternalOrSecretPath(e2.previousPath)) {
+        safeToStage.push(e2.previousPath);
+      }
+    }
+  }
+  if (safeToStage.length > 0) {
+    runGit(gitRoot, ["add", "-A", "--", ...Array.from(new Set(safeToStage))]);
+  }
+  if (skippedSecrets.length > 0) {
+    logActivity(
+      projectId,
+      "security",
+      `Skipped sensitive/internal files during git stage: ${skippedSecrets.join(", ")}`,
+      "warning"
+    );
+  }
+  return getLocalGitStatus(project.rootPath, projectId);
+}
+function stageGitPatch(projectId, filePath, patchText) {
+  const { project, gitRoot } = getRepoRootForProject(projectId);
+  const abs = resolveSafeWorkspacePath(gitRoot, filePath.trim());
+  const rel = import_node_path10.default.relative(gitRoot, abs).replace(/\\/g, "/");
+  if (isSmartCodeInternalOrSecretPath(rel)) {
+    throw new Error(`Blocked staging patch for secret or internal file: "${rel}".`);
+  }
+  const cleanPatch = patchText.replace(/\r\n/g, "\n");
+  if (!cleanPatch.trim() || !cleanPatch.includes("@@")) {
+    throw new Error("Valid unified diff patch with hunk header (@@) is required.");
+  }
+  const finalPatch = cleanPatch.endsWith("\n") ? cleanPatch : `${cleanPatch}
+`;
+  try {
+    (0, import_node_child_process6.execFileSync)(resolvePlatformBinary("git"), ["apply", "--cached", "--unidiff-zero", "-"], {
+      cwd: gitRoot,
+      input: finalPatch,
+      encoding: "utf8",
+      timeout: 15e3,
+      windowsHide: true,
+      stdio: ["pipe", "pipe", "pipe"],
+      env: { ...process.env, GIT_TERMINAL_PROMPT: "0" }
+    });
+  } catch (err) {
+    const e2 = err;
+    throw new Error(redactSecrets((e2.stderr || e2.message || "Failed to stage diff patch").trim()));
+  }
+  logActivity(projectId, "git", `Staged selected diff hunk in ${rel}`, "info");
+  return getLocalGitStatus(project.rootPath, projectId);
+}
+function unstageGitFiles(projectId, paths) {
+  const { project, gitRoot } = getRepoRootForProject(projectId);
+  const hasHead = runGit(gitRoot, ["rev-parse", "--verify", "HEAD"], { allowNonZero: true }).exitCode === 0;
+  if (paths && paths.length > 0) {
+    const safeRelPaths = paths.map(
+      (p) => import_node_path10.default.relative(gitRoot, resolveSafeWorkspacePath(gitRoot, p.trim())).replace(/\\/g, "/")
+    );
+    if (hasHead) {
+      runGit(gitRoot, ["reset", "-q", "HEAD", "--", ...safeRelPaths]);
+    } else {
+      runGit(gitRoot, ["rm", "--cached", "-r", "-f", "--", ...safeRelPaths], { allowNonZero: true });
+    }
+    logActivity(projectId, "git", `Unstaged ${safeRelPaths.length} file(s)`, "info");
+  } else {
+    if (hasHead) {
+      runGit(gitRoot, ["reset", "-q", "HEAD"]);
+    } else {
+      runGit(gitRoot, ["rm", "--cached", "-r", "-f", "."], { allowNonZero: true });
+    }
+    logActivity(projectId, "git", "Unstaged all files", "info");
+  }
+  return getLocalGitStatus(project.rootPath, projectId);
+}
+function discardGitChanges(projectId, input) {
+  if (input.confirmDiscard !== true) {
+    throw new Error("Discarding working tree changes requires explicit confirmation (confirmDiscard: true).");
+  }
+  if (!Array.isArray(input.paths) || input.paths.length === 0) {
+    throw new Error("Select at least one file to discard.");
+  }
+  const { project, gitRoot } = getRepoRootForProject(projectId);
+  const status = getLocalGitStatus(project.rootPath, projectId);
+  const untrackedSet = new Set((status.untrackedFiles || []).map((u) => u.path));
+  createBackupSnapshot(
+    project.id,
+    `Before discarding ${input.paths.length} file(s)`,
+    "before_change",
+    `Automatic safety snapshot prior to discarding local Git edits: ${input.paths.slice(0, 5).join(", ")}`
+  );
+  const trackedPaths = [];
+  for (const raw of input.paths) {
+    const abs = resolveSafeWorkspacePath(gitRoot, raw.trim());
+    const rel = import_node_path10.default.relative(gitRoot, abs).replace(/\\/g, "/");
+    if (isSmartCodeInternalOrSecretPath(rel)) continue;
+    if (untrackedSet.has(rel)) {
+      if (import_node_fs9.default.existsSync(abs)) {
+        import_node_fs9.default.rmSync(abs, { recursive: false, force: false });
+      }
+    } else {
+      trackedPaths.push(rel);
+    }
+  }
+  if (trackedPaths.length > 0) {
+    runGit(gitRoot, ["checkout", "--", ...trackedPaths]);
+  }
+  logActivity(projectId, "git", `Discarded working tree changes in ${input.paths.length} file(s) after backup`, "warning");
+  return getLocalGitStatus(project.rootPath, projectId);
+}
+function suggestCommitMessage(projectId) {
+  const { project, gitRoot } = getRepoRootForProject(projectId);
+  const status = getLocalGitStatus(project.rootPath, projectId);
+  const targetEntries = (status.stagedFiles?.length ?? 0) > 0 ? status.stagedFiles : [...status.unstagedFiles || [], ...status.untrackedFiles || []];
+  const filesAnalyzed = targetEntries.map((e2) => e2.path).filter((p) => !isSensitiveSecretFile(p));
+  if (filesAnalyzed.length === 0) {
+    return {
+      suggestedMessage: "chore: update workspace state",
+      usedCloudAi: false,
+      filesAnalyzed: []
+    };
+  }
+  const onlyTests = filesAnalyzed.every(
+    (p) => p.includes(".test.") || p.includes(".spec.") || p.startsWith("tests/")
+  );
+  const onlyDocs = filesAnalyzed.every(
+    (p) => p.toLowerCase().endsWith(".md") || p.startsWith("docs/")
+  );
+  const hasNew = targetEntries.some((e2) => e2.untracked || e2.indexStatus === "A");
+  const hasFixHint = filesAnalyzed.some((p) => /fix|error|bug|conflict|patch/i.test(p));
+  const prefix = onlyTests ? "test" : onlyDocs ? "docs" : hasFixHint ? "fix" : hasNew ? "feat" : "chore";
+  const topNames = filesAnalyzed.slice(0, 3).map((f3) => import_node_path10.default.basename(f3)).join(", ");
+  const extra = filesAnalyzed.length > 3 ? ` (+${filesAnalyzed.length - 3} more)` : "";
+  const statOut = runGit(
+    gitRoot,
+    status.stagedFiles?.length ? ["diff", "--cached", "--shortstat"] : ["diff", "--shortstat"],
+    { allowNonZero: true }
+  ).stdout;
+  const stats = parseShortStat(statOut);
+  const statSuffix = stats.additions + stats.deletions > 0 ? ` [+${stats.additions}/-${stats.deletions}]` : "";
+  return {
+    suggestedMessage: `${prefix}: update ${topNames}${extra}${statSuffix}`,
+    usedCloudAi: false,
+    filesAnalyzed
+  };
+}
+async function generateAiCommitMessage(projectId, provider) {
+  const local = suggestCommitMessage(projectId);
+  const policy = getExecutionPolicy();
+  if (policy.executionMode !== "cloud_ai" || !policy.cloudAiAuthorized) {
+    return local;
+  }
+  const { gitRoot } = getRepoRootForProject(projectId);
+  const status = getLocalGitStatus(gitRoot, projectId);
+  const diff = getGitFileDiff(projectId, {
+    staged: (status.stagedFiles?.length ?? 0) > 0
+  });
+  if (!diff.diffText && local.filesAnalyzed.length === 0) {
+    return local;
+  }
+  try {
+    const adapter = getProviderAdapter(provider || "gemini");
+    const resp = await adapter.executePlan({
+      workspaceRoot: gitRoot,
+      systemPrompt: "Generate one concise conventional commit message line (max 72 chars) in the `analysis` JSON field based ONLY on the supplied diff.",
+      promptPayload: `Changed files: ${local.filesAnalyzed.join(", ")}
+
+Diff excerpt:
+${diff.diffText.slice(0, 3e3)}`,
+      timeoutMs: 12e3
+    });
+    const firstLine = (resp.plan.analysis || "").split("\n")[0]?.trim();
+    if (firstLine && firstLine.length >= 5) {
+      return {
+        suggestedMessage: redactSecrets(firstLine).slice(0, 100),
+        usedCloudAi: true,
+        filesAnalyzed: local.filesAnalyzed
+      };
+    }
+  } catch {
+  }
+  return local;
+}
+function initLocalGitRepo(projectId) {
+  const project = getProjectById(projectId);
+  if (!project) throw new Error("Project not found");
+  const existing = detectGitRepositoryRoot(project.rootPath, projectId);
+  if (existing.isGitRepo) {
+    return getLocalGitStatus(project.rootPath, projectId);
+  }
+  runGit(project.rootPath, ["init", "-b", "main"]);
+  runGit(project.rootPath, ["config", "user.name", "SmartCode Local"]);
+  runGit(project.rootPath, ["config", "user.email", "local@smartcode.dev"]);
+  logActivity(projectId, "git", "Initialized local Git repository", "success");
+  return getLocalGitStatus(project.rootPath, projectId);
+}
+function createGitBranch(projectId, branchName) {
+  const { project, gitRoot } = getRepoRootForProject(projectId);
+  const clean = validateGitRefName(branchName, "branch");
+  runGit(gitRoot, ["checkout", "-b", clean]);
+  logActivity(projectId, "git", `Created and checked out branch "${clean}"`, "success");
+  try {
+    syncProjectKnowledgeGraph(project.id);
+  } catch {
+  }
+  return getLocalGitStatus(project.rootPath, projectId);
+}
+function checkoutGitBranch(projectId, branchName, opts) {
+  const { project, gitRoot } = getRepoRootForProject(projectId);
+  const clean = validateGitRefName(branchName, "branch");
+  const currentStatus = getLocalGitStatus(project.rootPath, projectId);
+  if (currentStatus.branch !== clean) {
+    const trackedDirtyCount = (currentStatus.stagedFiles?.length ?? 0) + (currentStatus.unstagedFiles?.length ?? 0) + (currentStatus.conflictedFiles?.length ?? 0);
+    let untrackedCollision = false;
+    if ((currentStatus.untrackedFiles?.length ?? 0) > 0) {
+      try {
+        const branchFiles = new Set(
+          runGitOut(gitRoot, ["ls-tree", "-r", "--name-only", clean]).split(/\r?\n/).filter(Boolean)
+        );
+        untrackedCollision = currentStatus.untrackedFiles.some((u) => branchFiles.has(u.path));
+      } catch {
+        untrackedCollision = false;
+      }
+    }
+    if ((trackedDirtyCount > 0 || untrackedCollision) && opts?.confirmWithUncommitted !== true) {
+      throw new Error(
+        `Cannot switch to "${clean}" with uncommitted local changes (${trackedDirtyCount} tracked edit(s)). Commit, discard, or explicitly confirm switching with uncommitted changes.`
+      );
+    }
+  }
+  runGit(gitRoot, ["checkout", clean]);
+  logActivity(projectId, "git", `Switched to branch "${clean}"`, "info");
+  return getLocalGitStatus(project.rootPath, projectId);
+}
+function renameGitBranch(projectId, oldName, newName) {
+  const { project, gitRoot } = getRepoRootForProject(projectId);
+  const cleanOld = validateGitRefName(oldName, "source branch");
+  const cleanNew = validateGitRefName(newName, "target branch");
+  runGit(gitRoot, ["branch", "-m", cleanOld, cleanNew]);
+  logActivity(projectId, "git", `Renamed branch "${cleanOld}" to "${cleanNew}"`, "info");
+  return getLocalGitStatus(project.rootPath, projectId);
+}
+function setGitBranchUpstream(projectId, branchName, upstreamRef) {
+  const { project, gitRoot } = getRepoRootForProject(projectId);
+  const cleanBranch = validateGitRefName(branchName, "branch");
+  const cleanUpstream = validateGitRefName(upstreamRef, "upstream branch");
+  runGit(gitRoot, ["branch", `--set-upstream-to=${cleanUpstream}`, cleanBranch]);
+  logActivity(projectId, "git", `Set upstream for "${cleanBranch}" -> "${cleanUpstream}"`, "info");
+  return getLocalGitStatus(project.rootPath, projectId);
+}
+function deleteGitBranch(projectId, branchName, opts) {
+  if (opts?.confirmDelete !== true) {
+    throw new Error("Deleting a local branch requires explicit confirmation (confirmDelete: true).");
+  }
+  const { project, gitRoot } = getRepoRootForProject(projectId);
+  const clean = validateGitRefName(branchName, "branch");
+  const status = getLocalGitStatus(project.rootPath, projectId);
+  if (status.branch === clean) {
+    throw new Error(`Cannot delete the currently checked-out branch "${clean}". Switch branches first.`);
+  }
+  runGit(gitRoot, ["branch", opts.force ? "-D" : "-d", clean]);
+  logActivity(projectId, "git", `Deleted local branch "${clean}"`, "warning");
+  return getLocalGitStatus(project.rootPath, projectId);
+}
+function commitGitChanges(projectId, message, opts) {
+  const { project, gitRoot } = getRepoRootForProject(projectId);
+  const cleanMsg = message.trim();
+  if (cleanMsg.length < 3) {
+    throw new Error("Commit message must be at least 3 characters.");
+  }
+  if (opts?.amend && opts?.confirmAmend !== true) {
+    throw new Error("Amending the last commit requires explicit confirmation (confirmAmend: true).");
+  }
+  const beforeStatus = getLocalGitStatus(project.rootPath, projectId);
+  if (beforeStatus.inMergeConflict || (beforeStatus.conflictedFiles?.length ?? 0) > 0) {
+    throw new Error("Cannot commit while unresolved merge conflicts remain.");
+  }
+  const userNameCheck = runGit(gitRoot, ["config", "user.name"], { allowNonZero: true });
+  if (!userNameCheck.stdout.trim()) {
+    runGit(gitRoot, ["config", "user.name", "SmartCode Local"]);
+    runGit(gitRoot, ["config", "user.email", "local@smartcode.dev"]);
+  }
+  if (opts?.selectedPaths && opts.selectedPaths.length > 0) {
+    stageGitFiles(projectId, opts.selectedPaths);
+  } else if (opts?.stageAll === true || opts?.stageAll === void 0 && (beforeStatus.stagedFiles?.length ?? 0) === 0) {
+    stageGitFiles(projectId);
+  }
+  const afterStageStatus = getLocalGitStatus(project.rootPath, projectId);
+  if ((afterStageStatus.stagedFiles?.length ?? 0) === 0 && !opts?.amend) {
+    throw new Error("No safe staged changes available to commit.");
+  }
+  for (const s2 of afterStageStatus.stagedFiles || []) {
+    if (isSmartCodeInternalOrSecretPath(s2.path)) {
+      throw new Error(`Refusing commit containing sensitive/internal file "${s2.path}". Unstage it first.`);
+    }
+  }
+  const args = ["commit", ...opts?.amend ? ["--amend"] : [], "-m", cleanMsg];
+  runGit(gitRoot, args);
+  logActivity(projectId, "git", `Committed changes: "${cleanMsg}"`, "success");
+  try {
+    const post = getLocalGitStatus(project.rootPath, projectId);
+    const latest = post.commits[0];
+    if (latest) {
+      createMemoryEntry({
+        projectId,
+        category: "completed_features",
+        title: `Git Commit ${latest.hash}: ${cleanMsg.slice(0, 80)}`,
+        content: `Committed on branch ${post.branch || "main"} by ${latest.author || "local"}: ${cleanMsg}`,
+        sourceReference: `git:commit:${latest.fullHash || latest.hash}`,
+        importanceScore: 58,
+        verificationStatus: "verified_fact",
+        relatedFiles: (afterStageStatus.stagedFiles || []).map((f3) => f3.path).slice(0, 15),
+        changedBy: "git_commit",
+        changeReason: "Recorded local Git commit milestone"
+      });
+    }
+    syncProjectKnowledgeGraph(projectId);
+  } catch {
+  }
+  return getLocalGitStatus(project.rootPath, projectId);
+}
+function getGitCommitDetail(projectId, rawHash) {
+  const { gitRoot } = getRepoRootForProject(projectId);
+  const hash = validateGitCommitHash(rawHash);
+  const headerRaw = runGitOut(gitRoot, [
+    "show",
+    "--no-patch",
+    "--pretty=format:%h%x1f%H%x1f%an%x1f%ae%x1f%aI%x1f%s%x1f%b",
+    hash
+  ]);
+  const [shortHash, fullHash, author, authorEmail, date, subject, ...bodyParts] = headerRaw.split("");
+  const numstatRaw = runGit(gitRoot, ["show", "--numstat", "--pretty=format:", hash], {
+    allowNonZero: true
+  }).stdout;
+  const files = numstatRaw.split(/\r?\n/).filter(Boolean).map((line) => {
+    const [addRaw, delRaw, filePath] = line.split("	");
+    return {
+      status: "M",
+      path: filePath || "",
+      additions: Number.isFinite(Number(addRaw)) ? Number(addRaw) : 0,
+      deletions: Number.isFinite(Number(delRaw)) ? Number(delRaw) : 0
+    };
+  }).filter((f3) => Boolean(f3.path) && !isSmartCodeInternalOrSecretPath(f3.path));
+  const patchText = runGit(gitRoot, ["show", "--pretty=format:", hash], {
+    allowNonZero: true
+  }).stdout;
+  return {
+    hash: shortHash || hash,
+    fullHash: fullHash || hash,
+    author: author || "",
+    authorEmail: authorEmail || "",
+    date: date || "",
+    subject: subject || "",
+    body: bodyParts.join("\n").trim(),
+    files,
+    diffText: redactSecrets(patchText).slice(0, 6e4)
+  };
+}
+function compareGitRefs(projectId, baseRefInput, targetRefInput) {
+  const { gitRoot } = getRepoRootForProject(projectId);
+  const baseRef = validateGitRevisionSpec(baseRefInput, "base reference");
+  const targetRef = validateGitRevisionSpec(targetRefInput, "target reference");
+  const logRaw = runGit(
+    gitRoot,
+    ["log", "--pretty=format:%h%x1f%H%x1f%s%x1f%an%x1f%ae%x1f%aI", `${baseRef}..${targetRef}`, "-n", "30"],
+    { allowNonZero: true }
+  ).stdout;
+  const commits = logRaw ? logRaw.split(/\r?\n/).filter(Boolean).map((line) => {
+    const [hash, fullHash, message, author, authorEmail, date] = line.split("");
+    return {
+      hash: hash || "",
+      fullHash: fullHash || hash || "",
+      message: message || "",
+      author: author || "",
+      authorEmail: authorEmail || "",
+      date: date || ""
+    };
+  }) : [];
+  const diff = getGitFileDiff(projectId, { baseRef, targetRef });
+  return { baseRef, targetRef, commits, diff };
+}
+function revertGitCommit(projectId, rawHash, opts) {
+  if (opts?.confirmRevert !== true) {
+    throw new Error("Reverting a commit requires explicit confirmation (confirmRevert: true).");
+  }
+  const { project, gitRoot } = getRepoRootForProject(projectId);
+  const hash = validateGitCommitHash(rawHash);
+  const status = getLocalGitStatus(project.rootPath, projectId);
+  if ((status.stagedFiles?.length ?? 0) > 0 || (status.unstagedFiles?.length ?? 0) > 0) {
+    throw new Error("Commit or stash working tree changes before reverting a commit.");
+  }
+  createBackupSnapshot(projectId, `Before reverting ${hash}`, "before_change");
+  runGit(gitRoot, ["revert", "--no-edit", hash]);
+  logActivity(projectId, "git", `Reverted commit ${hash}`, "warning");
+  return getLocalGitStatus(project.rootPath, projectId);
+}
+function connectGitRemote(projectId, input) {
+  const { project, gitRoot } = getRepoRootForProject(projectId);
+  const remoteName = validateGitRefName(input.name || "origin", "remote");
+  const validated = validateGitHubCloneUrl(input.url);
+  const existingRemotes = runGit(gitRoot, ["remote"], { allowNonZero: true }).stdout.split(/\r?\n/).filter(Boolean);
+  if (existingRemotes.includes(remoteName)) {
+    runGit(gitRoot, ["remote", "set-url", remoteName, validated.cloneUrl]);
+  } else {
+    runGit(gitRoot, ["remote", "add", remoteName, validated.cloneUrl]);
+  }
+  logActivity(projectId, "git", `Connected remote "${remoteName}" -> ${validated.ownerRepo}`, "success");
+  return getLocalGitStatus(project.rootPath, projectId);
+}
+function fetchGitRemote(projectId, remote = "origin", accessToken) {
+  const { project, gitRoot } = getRepoRootForProject(projectId);
+  const cleanRemote = validateGitRefName(remote, "remote");
+  const res = runGit(gitRoot, ["fetch", cleanRemote, "--prune"], { accessToken });
+  logActivity(projectId, "git", `Fetched remote "${cleanRemote}" updates`, "info");
+  return {
+    output: redactSecrets(res.stdout || res.stderr || `Fetched updates from ${cleanRemote}.`),
+    git: getLocalGitStatus(project.rootPath, projectId)
+  };
+}
+function pullGitChanges(projectId, opts) {
+  const { project, gitRoot } = getRepoRootForProject(projectId);
+  const status = getLocalGitStatus(project.rootPath, projectId);
+  const dirtyCount = (status.stagedFiles?.length ?? 0) + (status.unstagedFiles?.length ?? 0);
+  if (dirtyCount > 0 && opts?.confirmWithUncommitted !== true) {
+    throw new Error(
+      `Cannot pull while ${dirtyCount} tracked/staged file(s) have uncommitted local changes. Commit, discard, or confirm pulling with uncommitted changes.`
+    );
+  }
+  const args = ["pull", "--no-rebase"];
+  if (opts?.remote) {
+    args.push(validateGitRefName(opts.remote, "remote"));
+    if (opts?.branch) {
+      args.push(validateGitRefName(opts.branch, "branch"));
+    }
+  }
+  const res = runGit(gitRoot, args, {
+    accessToken: opts?.accessToken,
+    allowNonZero: true
+  });
+  if (res.exitCode !== 0) {
+    const post = getLocalGitStatus(project.rootPath, projectId);
+    if (post.inMergeConflict || (post.conflictedFiles?.length ?? 0) > 0) {
+      logActivity(
+        projectId,
+        "git",
+        `Pull triggered ${post.conflictedFiles?.length || 1} merge conflict(s) requiring resolution`,
+        "warning"
+      );
+      throw new Error(
+        `Git pull encountered merge conflicts in ${(post.conflictedFiles || []).map((c) => c.path).join(", ")}. Use the Conflict Resolver to inspect ours/theirs and resolve safely.`
+      );
+    }
+    throw new Error(redactSecrets(res.stderr || res.stdout || "Git pull failed"));
+  }
+  logActivity(projectId, "git", "Pulled latest changes from remote", "success");
+  return redactSecrets(res.stdout || "Already up to date.");
+}
+function executeApprovedGitPush(projectId, remote = "origin", branch, opts) {
+  const { project, gitRoot } = getRepoRootForProject(projectId);
+  const status = getLocalGitStatus(project.rootPath, projectId);
+  const cleanRemote = validateGitRefName(remote, "remote");
+  const targetBranch = validateGitRefName(branch || status.branch || "main", "branch");
+  if (opts?.force && opts?.confirmForcePush !== true) {
+    throw new Error("Force push requires explicit confirmation (confirmForcePush: true).");
+  }
+  const args = ["push", "-u", ...opts?.force ? ["--force-with-lease"] : [], cleanRemote, targetBranch];
+  const res = runGit(gitRoot, args, { accessToken: opts?.accessToken });
+  logActivity(
+    projectId,
+    "git",
+    `Pushed branch "${targetBranch}" to ${cleanRemote}${opts?.force ? " (force-with-lease)" : ""}`,
+    "success"
+  );
+  return redactSecrets(res.stdout || `Pushed ${targetBranch} to ${cleanRemote}`);
+}
+function readGitIndexStage(gitRoot, stage, relPath) {
+  const res = runGit(gitRoot, ["show", `:${stage}:${relPath}`], { allowNonZero: true });
+  return res.exitCode === 0 ? res.stdout : null;
+}
+function listGitConflicts(projectId) {
+  const { project, gitRoot } = getRepoRootForProject(projectId);
+  const status = getLocalGitStatus(project.rootPath, projectId);
+  const conflicts = [];
+  for (const entry of status.conflictedFiles || []) {
+    if (isSensitiveSecretFile(entry.path)) continue;
+    let workingContent = "";
+    try {
+      const abs = resolveSafeWorkspacePath(gitRoot, entry.path);
+      if (import_node_fs9.default.existsSync(abs)) {
+        workingContent = import_node_fs9.default.readFileSync(abs, "utf8");
+      }
+    } catch {
+      workingContent = "";
+    }
+    const blocks = (workingContent.match(/^<{7}\s/gm) || []).length;
+    conflicts.push({
+      path: entry.path,
+      workingContent,
+      oursContent: readGitIndexStage(gitRoot, 2, entry.path),
+      theirsContent: readGitIndexStage(gitRoot, 3, entry.path),
+      baseContent: readGitIndexStage(gitRoot, 1, entry.path),
+      conflictBlockCount: blocks
+    });
+  }
+  return conflicts;
+}
+function resolveGitConflictFile(projectId, input) {
+  const { project, gitRoot } = getRepoRootForProject(projectId);
+  const absTarget = resolveSafeWorkspacePath(gitRoot, input.filePath.trim());
+  const rel = import_node_path10.default.relative(gitRoot, absTarget).replace(/\\/g, "/");
+  if (isSmartCodeInternalOrSecretPath(rel)) {
+    throw new Error("Blocked resolving sensitive or internal path.");
+  }
+  createBackupSnapshot(
+    projectId,
+    `Before conflict resolution: ${rel}`,
+    "before_change",
+    `Automatic snapshot prior to resolving merge conflict in ${rel} (${input.strategy})`
+  );
+  if (input.strategy === "ours") {
+    const ours = readGitIndexStage(gitRoot, 2, rel);
+    if (ours === null) throw new Error(`Ours (HEAD) version not available for "${rel}".`);
+    writeWorkspaceFile(gitRoot, rel, ours, { forceOverwrite: true });
+  } else if (input.strategy === "theirs") {
+    const theirs = readGitIndexStage(gitRoot, 3, rel);
+    if (theirs === null) throw new Error(`Theirs (incoming) version not available for "${rel}".`);
+    writeWorkspaceFile(gitRoot, rel, theirs, { forceOverwrite: true });
+  } else {
+    const merged = input.content ?? "";
+    if (/^(?:<<<<<<<|=======|>>>>>>>)/m.test(merged)) {
+      throw new Error("Conflict markers remain in custom resolution content. Remove all markers before saving.");
+    }
+    writeWorkspaceFile(gitRoot, rel, merged, { forceOverwrite: true });
+  }
+  if (input.stageAfter !== false) {
+    runGit(gitRoot, ["add", "--", rel]);
+  }
+  logActivity(projectId, "git", `Resolved merge conflict in ${rel} using "${input.strategy}"`, "success");
+  return getLocalGitStatus(project.rootPath, projectId);
+}
+function abortGitMerge(projectId) {
+  const { project, gitRoot } = getRepoRootForProject(projectId);
+  const gitDirRaw = runGitOut(gitRoot, ["rev-parse", "--git-dir"]);
+  const absGitDir = import_node_path10.default.isAbsolute(gitDirRaw) ? gitDirRaw : import_node_path10.default.resolve(gitRoot, gitDirRaw);
+  if (import_node_fs9.default.existsSync(import_node_path10.default.join(absGitDir, "REBASE_HEAD"))) {
+    runGit(gitRoot, ["rebase", "--abort"]);
+  } else if (import_node_fs9.default.existsSync(import_node_path10.default.join(absGitDir, "CHERRY_PICK_HEAD"))) {
+    runGit(gitRoot, ["cherry-pick", "--abort"]);
+  } else {
+    runGit(gitRoot, ["merge", "--abort"]);
+  }
+  logActivity(projectId, "git", "Aborted in-progress Git merge/rebase safely", "warning");
+  return getLocalGitStatus(project.rootPath, projectId);
+}
+function continueGitMerge(projectId, commitMessage) {
+  const { project, gitRoot } = getRepoRootForProject(projectId);
+  const remaining = listGitConflicts(projectId);
+  if (remaining.length > 0) {
+    throw new Error(
+      `Cannot complete merge: ${remaining.length} file(s) still have unresolved conflicts (${remaining.map((c) => c.path).join(", ")}).`
+    );
+  }
+  if (commitMessage?.trim()) {
+    runGit(gitRoot, ["commit", "-m", commitMessage.trim()]);
+  } else {
+    runGit(gitRoot, ["commit", "--no-edit"]);
+  }
+  logActivity(projectId, "git", "Completed Git merge commit", "success");
+  const post = getLocalGitStatus(project.rootPath, projectId);
+  try {
+    const latest = post.commits[0];
+    if (latest) {
+      createMemoryEntry({
+        projectId,
+        category: "completed_features",
+        title: `Completed Git Merge ${latest.hash}`,
+        content: `Completed merge on branch ${post.branch || "main"}: ${latest.message}`,
+        sourceReference: `git:merge:${latest.fullHash || latest.hash}`,
+        importanceScore: 60,
+        verificationStatus: "verified_fact",
+        changedBy: "git_merge",
+        changeReason: "Recorded completed Git merge commit"
+      });
+    }
+    syncProjectKnowledgeGraph(projectId);
+  } catch {
+  }
+  return post;
+}
+function getPullRequestPreflight(projectId, ownerRepo, headBranchInput, baseBranchInput = "main") {
+  const project = getProjectById(projectId);
+  if (!project) throw new Error("Project not found");
+  const status = getLocalGitStatus(project.rootPath, project.id);
+  const headBranch = validateGitRefName(headBranchInput || status.branch || "main", "head branch");
+  const baseBranch = validateGitRefName(baseBranchInput || "main", "base branch");
+  const stagedCount = status.stagedFiles?.length ?? 0;
+  const unstagedCount = status.unstagedFiles?.length ?? 0;
+  const untrackedCount = status.untrackedFiles?.length ?? 0;
+  const workingTreeClean = status.changedFiles.length === 0;
+  const inMergeConflict = Boolean(status.inMergeConflict);
+  const commitsCount = status.commits.length;
+  const hasRemote = (status.remotes?.length ?? 0) > 0;
+  const remoteBranchExists = Boolean(
+    status.branchDetails?.some((b) => b.remote && b.name.endsWith(`/${headBranch}`))
+  );
+  let aheadOfBase = commitsCount;
+  if (status.isGitRepo && status.gitRoot) {
+    try {
+      const cnt = runGitOut(status.gitRoot, ["rev-list", "--count", `${baseBranch}..${headBranch}`]);
+      const parsed = Number(cnt);
+      if (Number.isFinite(parsed)) aheadOfBase = parsed;
+    } catch {
+      aheadOfBase = commitsCount;
+    }
+  }
+  const warnings = [];
+  if (!status.isGitRepo) {
+    warnings.push("Workspace is not a local Git repository yet.");
+  }
+  if (inMergeConflict) {
+    warnings.push("Unresolved merge conflicts exist in the repository.");
+  }
+  if (!workingTreeClean) {
+    warnings.push(
+      `Working tree has ${stagedCount} staged, ${unstagedCount} unstaged, and ${untrackedCount} untracked change(s) not yet committed.`
+    );
+  }
+  if (commitsCount === 0) {
+    warnings.push("No commits exist in the local repository yet. Commit changes before creating a PR.");
+  } else if (headBranch === baseBranch) {
+    warnings.push(`Head branch "${headBranch}" matches base branch "${baseBranch}". Create a feature branch first.`);
+  } else if (aheadOfBase === 0) {
+    warnings.push(`Branch "${headBranch}" has 0 commits ahead of "${baseBranch}".`);
+  }
+  if (hasRemote && !remoteBranchExists) {
+    warnings.push(`Remote tracking branch for "${headBranch}" has not been pushed yet.`);
+  }
+  return {
+    isGitRepo: status.isGitRepo,
+    ownerRepo,
+    currentBranch: status.branch,
+    headBranch,
+    baseBranch,
+    workingTreeClean,
+    stagedCount,
+    unstagedCount,
+    untrackedCount,
+    inMergeConflict,
+    commitsCount,
+    aheadOfBase,
+    hasRemote,
+    remoteBranchExists,
+    warnings,
+    ready: status.isGitRepo && !inMergeConflict && commitsCount > 0 && headBranch !== baseBranch
+  };
+}
+async function proposeAiConflictResolution(projectId, filePath, provider) {
+  const { gitRoot } = getRepoRootForProject(projectId);
+  const abs = resolveSafeWorkspacePath(gitRoot, filePath.trim());
+  const rel = import_node_path10.default.relative(gitRoot, abs).replace(/\\/g, "/");
+  if (isSmartCodeInternalOrSecretPath(rel)) {
+    throw new Error("Secret files cannot be processed by AI conflict resolution.");
+  }
+  const conflict = listGitConflicts(projectId).find((c) => c.path === rel);
+  if (!conflict) {
+    throw new Error(`No active merge conflict found for "${rel}".`);
+  }
+  const policy = getExecutionPolicy();
+  let proposedContent = conflict.oursContent ?? "";
+  let usedCloudAi = false;
+  let notes = "LOCAL MODE deterministic merge preview (no source code transmitted externally). Inspect carefully before resolving.";
+  if (policy.executionMode === "cloud_ai" && policy.cloudAiAuthorized) {
+    try {
+      const adapter = getProviderAdapter(provider || "gemini");
+      const resp = await adapter.executePlan({
+        workspaceRoot: gitRoot,
+        systemPrompt: "Resolve the Git merge conflict cleanly preserving valid code from both sides. Return complete merged file content inside fileOperations[0].content with no conflict markers.",
+        promptPayload: [
+          `File: ${rel}`,
+          conflict.baseContent ? `=== BASE ===
+${conflict.baseContent.slice(0, 3e3)}` : "",
+          conflict.oursContent ? `=== OURS ===
+${conflict.oursContent.slice(0, 3e3)}` : "",
+          conflict.theirsContent ? `=== THEIRS ===
+${conflict.theirsContent.slice(0, 3e3)}` : "",
+          `=== MARKERS ===
+${conflict.workingContent.slice(0, 4e3)}`
+        ].filter(Boolean).join("\n\n"),
+        timeoutMs: 25e3
+      });
+      const op = resp.plan.fileOperations?.[0];
+      if (op?.content && !/^(?:<<<<<<<|=======|>>>>>>>)/m.test(op.content)) {
+        proposedContent = op.content;
+        usedCloudAi = true;
+        notes = resp.plan.analysis || "AI-proposed merge resolution ready for explicit review.";
+      }
+    } catch {
+    }
+  }
+  if (!usedCloudAi) {
+    const lines = conflict.workingContent.split(/\r?\n/);
+    const out = [];
+    let state = "normal";
+    let oursBuf = [];
+    let theirsBuf = [];
+    for (const line of lines) {
+      if (line.startsWith("<<<<<<<")) {
+        state = "ours";
+        oursBuf = [];
+        theirsBuf = [];
+      } else if (line.startsWith("=======") && state === "ours") {
+        state = "theirs";
+      } else if (line.startsWith(">>>>>>>") && state === "theirs") {
+        const combined = [...oursBuf];
+        const oursJoined = oursBuf.join("\n");
+        for (const tl of theirsBuf) {
+          if (tl.trim() && !oursJoined.includes(tl.trim())) {
+            combined.push(tl);
+          }
+        }
+        out.push(...combined);
+        state = "normal";
+      } else if (state === "ours") {
+        oursBuf.push(line);
+      } else if (state === "theirs") {
+        theirsBuf.push(line);
+      } else {
+        out.push(line);
+      }
+    }
+    proposedContent = out.join("\n");
+  }
+  return {
+    filePath: rel,
+    proposedContent,
+    usedCloudAi,
+    diff: computeLineDiff(conflict.workingContent, proposedContent),
+    notes
+  };
+}
+
+// server/contextEngine.ts
+var EXT_TO_LANGUAGE = {
+  ".ts": "TypeScript",
+  ".tsx": "TypeScript (React)",
+  ".mts": "TypeScript",
+  ".cts": "TypeScript",
+  ".js": "JavaScript",
+  ".jsx": "JavaScript (React)",
+  ".mjs": "JavaScript",
+  ".cjs": "JavaScript",
+  ".py": "Python",
+  ".rs": "Rust",
+  ".go": "Go",
+  ".cs": "C#",
+  ".java": "Java",
+  ".kt": "Kotlin",
+  ".cpp": "C++",
+  ".c": "C",
+  ".h": "C/C++ Header",
+  ".rb": "Ruby",
+  ".php": "PHP",
+  ".swift": "Swift",
+  ".sql": "SQL",
+  ".html": "HTML",
+  ".css": "CSS",
+  ".scss": "SCSS",
+  ".json": "JSON",
+  ".yaml": "YAML",
+  ".yml": "YAML",
+  ".toml": "TOML",
+  ".md": "Markdown",
+  ".sh": "Shell",
+  ".ps1": "PowerShell"
+};
+var FRAMEWORK_SIGNATURES = [
+  { dep: "react", label: "React" },
+  { dep: "next", label: "Next.js" },
+  { dep: "vue", label: "Vue" },
+  { dep: "svelte", label: "Svelte" },
+  { dep: "@angular/core", label: "Angular" },
+  { dep: "vite", label: "Vite" },
+  { dep: "express", label: "Express" },
+  { dep: "fastify", label: "Fastify" },
+  { dep: "@nestjs/core", label: "NestJS" },
+  { dep: "electron", label: "Electron" },
+  { dep: "tailwindcss", label: "Tailwind CSS" },
+  { dep: "typescript", label: "TypeScript" },
+  { dep: "prisma", label: "Prisma" },
+  { dep: "drizzle-orm", label: "Drizzle ORM" },
+  { dep: "vitest", label: "Vitest" },
+  { dep: "jest", label: "Jest" },
+  { dep: "playwright", label: "Playwright" },
+  { dep: "vscode", label: "VS Code Extension API" },
+  { dep: "@types/vscode", label: "VS Code Extension API" }
+];
+var ENTRY_POINT_PATTERNS = [
+  /^(?:src\/)?(?:index|main|app|server|cli|extension)\.(?:ts|tsx|js|jsx|mjs|cjs|py|go|rs|cs)$/i,
+  /^electron\/main\.(?:ts|js|cjs)$/i,
+  /^program\.cs$/i,
+  /^cmd\/[^/]+\/main\.go$/i
+];
+var CONFIG_FILE_NAMES = /* @__PURE__ */ new Set([
+  "package.json",
+  "tsconfig.json",
+  "vite.config.ts",
+  "vite.config.js",
+  "next.config.js",
+  "next.config.mjs",
+  "next.config.ts",
+  "tailwind.config.js",
+  "tailwind.config.ts",
+  "eslint.config.js",
+  "eslint.config.mjs",
+  ".eslintrc.json",
+  "electron-builder.yml",
+  "dockerfile",
+  "docker-compose.yml",
+  "pyproject.toml",
+  "cargo.toml",
+  "go.mod",
+  "pom.xml",
+  "makefile",
+  ".gitignore"
+]);
+function isTestFile(relPath) {
+  const lower2 = relPath.toLowerCase();
+  return lower2.includes(".test.") || lower2.includes(".spec.") || lower2.startsWith("tests/") || lower2.startsWith("test/") || lower2.includes("/__tests__/") || lower2.endsWith("_test.go") || lower2.endsWith("_test.py");
+}
+function scoreImportantFile(entry) {
+  if (entry.excludedFromAi || isSensitiveSecretFile(entry.path)) return null;
+  const lower2 = entry.path.toLowerCase();
+  const base = entry.name.toLowerCase();
+  if (base === "readme.md") return { score: 95, reason: "Project documentation" };
+  if (base === "package.json" || base === "pyproject.toml" || base === "cargo.toml" || base === "go.mod") {
+    return { score: 90, reason: "Package & dependency manifest" };
+  }
+  if (ENTRY_POINT_PATTERNS.some((rx) => rx.test(entry.path))) {
+    return { score: 85, reason: "Application entry point" };
+  }
+  if (CONFIG_FILE_NAMES.has(base)) {
+    return { score: 70, reason: "Project configuration" };
+  }
+  if (isTestFile(entry.path)) {
+    return { score: 65, reason: "Automated test suite" };
+  }
+  if ((lower2.startsWith("src/") || lower2.startsWith("server/") || lower2.startsWith("lib/")) && [".ts", ".tsx", ".js", ".jsx", ".mjs", ".py", ".go", ".rs", ".cs"].includes(entry.ext)) {
+    return { score: 60, reason: "Core source module" };
+  }
+  return null;
+}
+function analyzeProjectContext(projectId, opts) {
+  const project = getProjectById(projectId);
+  if (!project) {
+    throw new Error("Project not found");
+  }
+  const settings = getProjectSettings(projectId);
+  const index = buildOrGetWorkspaceIndex(project.rootPath, {
+    extraPatterns: settings.excludedPatterns,
+    maxFiles: settings.maxIndexFiles,
+    forceRefresh: opts?.forceRefresh ?? false
+  });
+  const langCounts = /* @__PURE__ */ new Map();
+  const manifests = [];
+  const dependenciesSet = /* @__PURE__ */ new Set();
+  const devDependenciesSet = /* @__PURE__ */ new Set();
+  const frameworksSet = /* @__PURE__ */ new Set();
+  const packageManagersSet = /* @__PURE__ */ new Set();
+  const entryPoints = [];
+  const configFiles = [];
+  const testFiles = [];
+  const importantCandidates = [];
+  for (const entry of index.files.values()) {
+    if (entry.excludedFromAi || isSensitiveSecretFile(entry.path)) {
+      continue;
+    }
+    const lang = EXT_TO_LANGUAGE[entry.ext];
+    if (lang) {
+      langCounts.set(lang, (langCounts.get(lang) ?? 0) + 1);
+    }
+    const base = entry.name.toLowerCase();
+    if (base === "package-lock.json") packageManagersSet.add("npm");
+    if (base === "pnpm-lock.yaml") packageManagersSet.add("pnpm");
+    if (base === "yarn.lock") packageManagersSet.add("yarn");
+    if (base === "bun.lockb" || base === "bun.lock") packageManagersSet.add("bun");
+    if (base === "cargo.toml") packageManagersSet.add("cargo");
+    if (base === "pyproject.toml" || base === "requirements.txt") packageManagersSet.add("pip/python");
+    if (base === "go.mod") packageManagersSet.add("go modules");
+    if (ENTRY_POINT_PATTERNS.some((rx) => rx.test(entry.path)) && entryPoints.length < 12) {
+      entryPoints.push(entry.path);
+    }
+    if (CONFIG_FILE_NAMES.has(base) && configFiles.length < 20) {
+      configFiles.push(entry.path);
+    }
+    if (isTestFile(entry.path) && testFiles.length < 25) {
+      testFiles.push(entry.path);
+    }
+    const depth = entry.path.split("/").length;
+    if (base === "package.json" && depth <= 2) {
+      packageManagersSet.add("npm");
+      try {
+        const raw = import_node_fs10.default.readFileSync(import_node_path11.default.join(index.workspaceRoot, entry.path), "utf8");
+        const pkg = JSON.parse(raw);
+        const scriptsObj = pkg["scripts"] || {};
+        manifests.push({
+          path: entry.path,
+          name: typeof pkg["name"] === "string" ? pkg["name"] : void 0,
+          version: typeof pkg["version"] === "string" ? pkg["version"] : void 0,
+          scripts: Object.keys(scriptsObj).slice(0, 15)
+        });
+        const deps = pkg["dependencies"] || {};
+        const devDeps = pkg["devDependencies"] || {};
+        for (const d of Object.keys(deps)) dependenciesSet.add(d);
+        for (const d of Object.keys(devDeps)) devDependenciesSet.add(d);
+        if (typeof pkg["main"] === "string" && !entryPoints.includes(pkg["main"])) {
+          entryPoints.push(pkg["main"]);
+        }
+      } catch {
+      }
+    } else if ((base === "pyproject.toml" || base === "cargo.toml" || base === "go.mod") && depth <= 2) {
+      manifests.push({
+        path: entry.path,
+        scripts: []
+      });
+    }
+    const importance = scoreImportantFile(entry);
+    if (importance) {
+      importantCandidates.push({
+        path: entry.path,
+        reason: importance.reason,
+        size: entry.size,
+        score: importance.score
+      });
+    }
+  }
+  const allDeps = /* @__PURE__ */ new Set([...dependenciesSet, ...devDependenciesSet]);
+  for (const sig of FRAMEWORK_SIGNATURES) {
+    if (allDeps.has(sig.dep)) {
+      frameworksSet.add(sig.label);
+    }
+  }
+  if (langCounts.has("TypeScript") || langCounts.has("TypeScript (React)")) {
+    frameworksSet.add("TypeScript");
+  }
+  if (manifests.some((m2) => m2.scripts.some((s2) => s2.includes("test")))) {
+  }
+  if (frameworksSet.size === 0 && manifests.some((m2) => m2.path.endsWith("package.json"))) {
+    frameworksSet.add("Node.js");
+  }
+  const totalLangFiles = Array.from(langCounts.values()).reduce((acc, n) => acc + n, 0) || 1;
+  const languages = Array.from(langCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([language, fileCount]) => ({
+    language,
+    fileCount,
+    percentage: Math.round(fileCount / totalLangFiles * 100)
+  }));
+  const importantFiles = importantCandidates.sort((a, b) => b.score - a.score || a.path.localeCompare(b.path)).slice(0, 18).map(({ path: p, reason, size }) => ({ path: p, reason, size }));
+  let gitSummary = {
+    isGitRepo: false,
+    branch: null,
+    changedFilesCount: 0,
+    latestCommit: null
+  };
+  try {
+    const git = getLocalGitStatus(project.rootPath);
+    gitSummary = {
+      isGitRepo: git.isGitRepo,
+      branch: git.branch,
+      changedFilesCount: git.changedFiles.length,
+      latestCommit: git.commits[0] ? `${git.commits[0].hash} ${git.commits[0].message}` : null
+    };
+  } catch {
+  }
+  const frameworks = Array.from(frameworksSet);
+  const dependencies = Array.from(dependenciesSet).sort().slice(0, 40);
+  const devDependencies = Array.from(devDependenciesSet).sort().slice(0, 40);
+  const packageManagers = Array.from(packageManagersSet);
+  const summaryLines = [
+    `Workspace: ${project.name} (${index.totalFiles} indexed files${index.truncated ? "+" : ""})`,
+    languages.length ? `Languages: ${languages.slice(0, 4).map((l) => `${l.language} (${l.percentage}%)`).join(", ")}` : "Languages: General files",
+    frameworks.length ? `Frameworks/Tooling: ${frameworks.join(", ")}` : "",
+    entryPoints.length ? `Entry Points: ${entryPoints.slice(0, 5).join(", ")}` : "",
+    testFiles.length ? `Test Files (${testFiles.length}): ${testFiles.slice(0, 5).join(", ")}` : "Test Files: none detected",
+    gitSummary.isGitRepo ? `Git: branch "${gitSummary.branch || "HEAD"}", ${gitSummary.changedFilesCount} pending change(s)` : "Git: not initialized",
+    index.excludedSecretFilesCount > 0 ? `Security: ${index.excludedSecretFilesCount} sensitive file(s) (.env / private keys) excluded from AI context.` : "Security: .env and private key files automatically excluded from AI context."
+  ].filter(Boolean);
+  return {
+    projectId: project.id,
+    projectName: project.name,
+    rootPath: project.rootPath,
+    generatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    totalIndexedFiles: index.totalFiles,
+    truncatedIndex: index.truncated,
+    languages,
+    frameworks,
+    packageManagers,
+    manifests,
+    dependencies,
+    devDependencies,
+    entryPoints,
+    configFiles,
+    testFiles,
+    importantFiles,
+    excludedSecretFilesCount: index.excludedSecretFilesCount,
+    gitSummary,
+    summaryText: summaryLines.join("\n")
+  };
+}
+
 // server/conversationEngine.ts
 var CONTINUATION_LIMIT_DISCLAIMER = "Starting a continuation session manages SmartCode local conversation context size only (all Project Memory stays in SQLite) and does NOT reset external OpenAI Codex or API usage/subscription limits.";
-function safeJsonParse3(raw, fallback) {
+function safeJsonParse4(raw, fallback) {
   if (typeof raw !== "string") return fallback;
   try {
     return JSON.parse(raw);
@@ -81244,12 +84350,12 @@ function mapSummaryRow(row) {
     projectId: String(row["project_id"]),
     sessionId: String(row["session_id"]),
     objective: String(row["objective"] ?? ""),
-    keyRequirements: safeJsonParse3(row["key_requirements_json"], []),
-    implementationDecisions: safeJsonParse3(row["implementation_decisions_json"], []),
-    unresolvedQuestions: safeJsonParse3(row["unresolved_questions_json"], []),
-    completedTasks: safeJsonParse3(row["completed_tasks_json"], []),
-    pendingTasks: safeJsonParse3(row["pending_tasks_json"], []),
-    relatedFiles: safeJsonParse3(row["related_files_json"], []),
+    keyRequirements: safeJsonParse4(row["key_requirements_json"], []),
+    implementationDecisions: safeJsonParse4(row["implementation_decisions_json"], []),
+    unresolvedQuestions: safeJsonParse4(row["unresolved_questions_json"], []),
+    completedTasks: safeJsonParse4(row["completed_tasks_json"], []),
+    pendingTasks: safeJsonParse4(row["pending_tasks_json"], []),
+    relatedFiles: safeJsonParse4(row["related_files_json"], []),
     summaryText: String(row["summary_text"] ?? ""),
     estimatedTokens: Number(row["estimated_tokens"] ?? 0),
     createdAt: String(row["created_at"])
@@ -81673,502 +84779,10 @@ ${recentMessages.join("\n")}` : ""
   };
 }
 
-// server/knowledgeGraph.ts
-function safeJsonParse4(raw, fallback) {
-  if (typeof raw !== "string") return fallback;
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return fallback;
-  }
-}
-function mapNodeRow(row) {
-  return {
-    id: String(row["id"]),
-    projectId: String(row["project_id"]),
-    nodeType: String(row["node_type"]),
-    label: String(row["label"]),
-    externalRef: String(row["external_ref"]),
-    summary: String(row["summary"] ?? ""),
-    metadata: safeJsonParse4(row["metadata_json"], {}),
-    createdAt: String(row["created_at"]),
-    updatedAt: String(row["updated_at"])
-  };
-}
-function mapEdgeRow(row) {
-  return {
-    id: String(row["id"]),
-    projectId: String(row["project_id"]),
-    fromNodeId: String(row["from_node_id"]),
-    toNodeId: String(row["to_node_id"]),
-    relation: String(row["relation"]),
-    weight: Number(row["weight"] ?? 1),
-    metadata: safeJsonParse4(row["metadata_json"], {}),
-    createdAt: String(row["created_at"])
-  };
-}
-function upsertKnowledgeNode(input) {
-  const db = getDb();
-  const cleanLabel = sanitizeMemoryText(input.label, 200) || input.externalRef;
-  const cleanRef = String(input.externalRef || "").trim().slice(0, 300);
-  const cleanSummary = sanitizeMemoryText(input.summary || "", 800);
-  const ts = nowIso();
-  const existing = db.prepare(
-    `SELECT * FROM knowledge_nodes
-       WHERE project_id = ? AND node_type = ? AND external_ref = ?`
-  ).get(input.projectId, input.nodeType, cleanRef);
-  if (existing) {
-    const id2 = String(existing["id"]);
-    db.prepare(
-      `UPDATE knowledge_nodes
-       SET label = ?, summary = ?, metadata_json = ?, updated_at = ?
-       WHERE id = ?`
-    ).run(cleanLabel, cleanSummary, JSON.stringify(input.metadata || {}), ts, id2);
-    const updated = db.prepare("SELECT * FROM knowledge_nodes WHERE id = ?").get(id2);
-    return mapNodeRow(updated);
-  }
-  const id = newId("knode");
-  db.prepare(
-    `INSERT INTO knowledge_nodes
-      (id, project_id, node_type, label, external_ref, summary, metadata_json, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    id,
-    input.projectId,
-    input.nodeType,
-    cleanLabel,
-    cleanRef,
-    cleanSummary,
-    JSON.stringify(input.metadata || {}),
-    ts,
-    ts
-  );
-  const inserted = db.prepare("SELECT * FROM knowledge_nodes WHERE id = ?").get(id);
-  return mapNodeRow(inserted);
-}
-function upsertKnowledgeEdge(input) {
-  if (input.fromNodeId === input.toNodeId) {
-    throw new Error("Self-referential knowledge edge is not permitted.");
-  }
-  const db = getDb();
-  const cleanRel = String(input.relation || "related_to").trim().slice(0, 80);
-  const weight = Number.isFinite(input.weight) ? Number(input.weight) : 1;
-  const ts = nowIso();
-  const existing = db.prepare(
-    `SELECT * FROM knowledge_edges
-       WHERE project_id = ? AND from_node_id = ? AND to_node_id = ? AND relation = ?`
-  ).get(input.projectId, input.fromNodeId, input.toNodeId, cleanRel);
-  if (existing) {
-    const id2 = String(existing["id"]);
-    db.prepare("UPDATE knowledge_edges SET weight = ?, metadata_json = ? WHERE id = ?").run(
-      weight,
-      JSON.stringify(input.metadata || {}),
-      id2
-    );
-    const updated = db.prepare("SELECT * FROM knowledge_edges WHERE id = ?").get(id2);
-    return mapEdgeRow(updated);
-  }
-  const id = newId("kedge");
-  db.prepare(
-    `INSERT INTO knowledge_edges
-      (id, project_id, from_node_id, to_node_id, relation, weight, metadata_json, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    id,
-    input.projectId,
-    input.fromNodeId,
-    input.toNodeId,
-    cleanRel,
-    weight,
-    JSON.stringify(input.metadata || {}),
-    ts
-  );
-  const inserted = db.prepare("SELECT * FROM knowledge_edges WHERE id = ?").get(id);
-  return mapEdgeRow(inserted);
-}
-function getModuleForFile(relPath) {
-  const clean = relPath.replace(/\\/g, "/").replace(/^\/+/, "");
-  const parts = clean.split("/");
-  return parts.length > 1 ? parts.slice(0, -1).join("/") : "(root)";
-}
-function isTestFilePath(relPath) {
-  const lower2 = relPath.toLowerCase();
-  return lower2.includes(".test.") || lower2.includes(".spec.") || lower2.startsWith("tests/") || lower2.startsWith("test/") || lower2.includes("/__tests__/");
-}
-function syncProjectKnowledgeGraph(projectId) {
-  const project = getProjectById(projectId);
-  if (!project) throw new Error("Project not found");
-  const projectNode = upsertKnowledgeNode({
-    projectId,
-    nodeType: "project",
-    label: project.name,
-    externalRef: project.id,
-    summary: project.description,
-    metadata: { techStack: project.techStack }
-  });
-  const fileNodeMap = /* @__PURE__ */ new Map();
-  const moduleNodeMap = /* @__PURE__ */ new Map();
-  const ensureFileAndModule = (relPath, reason = "") => {
-    const clean = relPath.replace(/\\/g, "/").replace(/^\/+/, "");
-    if (!clean || isSensitiveSecretFile(clean)) return null;
-    const existing = fileNodeMap.get(clean);
-    if (existing) return existing;
-    const isTest = isTestFilePath(clean);
-    const fileNode = upsertKnowledgeNode({
-      projectId,
-      nodeType: isTest ? "test" : "file",
-      label: clean,
-      externalRef: clean,
-      summary: reason || (isTest ? "Workspace verification test file" : "Workspace source file")
-    });
-    fileNodeMap.set(clean, fileNode);
-    const modName = getModuleForFile(clean);
-    let modNode = moduleNodeMap.get(modName);
-    if (!modNode) {
-      modNode = upsertKnowledgeNode({
-        projectId,
-        nodeType: "module",
-        label: modName,
-        externalRef: `module:${modName}`,
-        summary: `Code module directory "${modName}"`
-      });
-      moduleNodeMap.set(modName, modNode);
-      upsertKnowledgeEdge({
-        projectId,
-        fromNodeId: projectNode.id,
-        toNodeId: modNode.id,
-        relation: "contains_module"
-      });
-    }
-    upsertKnowledgeEdge({
-      projectId,
-      fromNodeId: modNode.id,
-      toNodeId: fileNode.id,
-      relation: isTest ? "verified_by_test" : "contains_file"
-    });
-    return fileNode;
-  };
-  try {
-    const overview = analyzeProjectContext(projectId);
-    for (const f3 of overview.importantFiles.slice(0, 60)) {
-      ensureFileAndModule(f3.path, f3.reason);
-    }
-    for (const f3 of overview.entryPoints.slice(0, 20)) {
-      ensureFileAndModule(f3, "Entry point");
-    }
-    for (const t2 of overview.testFiles.slice(0, 40)) {
-      ensureFileAndModule(t2, "Test suite");
-    }
-    for (const dep of overview.dependencies.slice(0, 40)) {
-      const depNode = upsertKnowledgeNode({
-        projectId,
-        nodeType: "dependency",
-        label: dep,
-        externalRef: `dep:${dep}`,
-        summary: "Runtime project dependency"
-      });
-      upsertKnowledgeEdge({
-        projectId,
-        fromNodeId: projectNode.id,
-        toNodeId: depNode.id,
-        relation: "depends_on"
-      });
-    }
-  } catch {
-  }
-  const sessions2 = listAiSessions(projectId, { includeArchived: true, limit: 80 });
-  const sessionNodeMap = /* @__PURE__ */ new Map();
-  for (const s2 of sessions2) {
-    const convNode = upsertKnowledgeNode({
-      projectId,
-      nodeType: "conversation",
-      label: s2.title,
-      externalRef: s2.id,
-      summary: s2.summary || `AI session (${s2.provider})`,
-      metadata: {
-        provider: s2.provider,
-        model: s2.model,
-        archived: s2.archived,
-        parentSessionId: s2.parentSessionId
-      }
-    });
-    sessionNodeMap.set(s2.id, convNode);
-    upsertKnowledgeEdge({
-      projectId,
-      fromNodeId: projectNode.id,
-      toNodeId: convNode.id,
-      relation: "has_conversation"
-    });
-    for (const f3 of (s2.relatedFiles || []).slice(0, 15)) {
-      const fn = ensureFileAndModule(f3);
-      if (fn) {
-        upsertKnowledgeEdge({
-          projectId,
-          fromNodeId: convNode.id,
-          toNodeId: fn.id,
-          relation: "discusses_file"
-        });
-      }
-    }
-  }
-  for (const s2 of sessions2) {
-    if (s2.parentSessionId && sessionNodeMap.has(s2.parentSessionId) && sessionNodeMap.has(s2.id)) {
-      upsertKnowledgeEdge({
-        projectId,
-        fromNodeId: sessionNodeMap.get(s2.id).id,
-        toNodeId: sessionNodeMap.get(s2.parentSessionId).id,
-        relation: "continued_from"
-      });
-    }
-  }
-  const tasks = listTasks(projectId).slice(0, 100);
-  const taskNodeMap = /* @__PURE__ */ new Map();
-  for (const t2 of tasks) {
-    const tNode = upsertKnowledgeNode({
-      projectId,
-      nodeType: "task",
-      label: t2.title,
-      externalRef: t2.id,
-      summary: `[${t2.status}] ${t2.description || t2.title}`,
-      metadata: { status: t2.status, priority: t2.priority }
-    });
-    taskNodeMap.set(t2.id, tNode);
-    upsertKnowledgeEdge({
-      projectId,
-      fromNodeId: projectNode.id,
-      toNodeId: tNode.id,
-      relation: "tracks_task"
-    });
-    if (t2.sessionId && sessionNodeMap.has(t2.sessionId)) {
-      upsertKnowledgeEdge({
-        projectId,
-        fromNodeId: tNode.id,
-        toNodeId: sessionNodeMap.get(t2.sessionId).id,
-        relation: "planned_in_conversation"
-      });
-    }
-    for (const f3 of t2.filesTouched.slice(0, 15)) {
-      const fn = ensureFileAndModule(f3);
-      if (fn) {
-        upsertKnowledgeEdge({
-          projectId,
-          fromNodeId: tNode.id,
-          toNodeId: fn.id,
-          relation: isTestFilePath(f3) ? "verified_by_test" : "touches_file"
-        });
-      }
-    }
-  }
-  const memResult = listMemoryEntries(projectId, { limit: 150 });
-  for (const m2 of memResult.entries) {
-    if (m2.verificationStatus === "superseded") continue;
-    let nodeType = null;
-    let relFromProject = "documents";
-    if (m2.category === "architecture_decisions" || m2.category === "implementation_decisions") {
-      nodeType = "decision";
-      relFromProject = "guided_by_decision";
-    } else if (m2.category === "known_bugs" || m2.category === "resolved_bugs") {
-      nodeType = "bug";
-      relFromProject = "tracks_bug";
-    } else if (m2.category === "completed_features" || m2.category === "pending_features" || m2.category === "user_requirements") {
-      nodeType = "feature";
-      relFromProject = "includes_feature";
-    } else if (m2.category === "dependencies") {
-      nodeType = "dependency";
-      relFromProject = "depends_on";
-    } else if (m2.category === "testing_verification") {
-      nodeType = "test";
-      relFromProject = "verified_by_test";
-    }
-    if (!nodeType) continue;
-    const mNode = upsertKnowledgeNode({
-      projectId,
-      nodeType,
-      label: m2.title,
-      externalRef: `memory:${m2.id}`,
-      summary: m2.content.slice(0, 400),
-      metadata: {
-        memoryId: m2.id,
-        category: m2.category,
-        verificationStatus: m2.verificationStatus,
-        importanceScore: m2.importanceScore
-      }
-    });
-    upsertKnowledgeEdge({
-      projectId,
-      fromNodeId: projectNode.id,
-      toNodeId: mNode.id,
-      relation: relFromProject
-    });
-    for (const f3 of m2.relatedFiles) {
-      const fn = ensureFileAndModule(f3);
-      if (fn) {
-        upsertKnowledgeEdge({
-          projectId,
-          fromNodeId: mNode.id,
-          toNodeId: fn.id,
-          relation: isTestFilePath(f3) ? "verified_by_test" : "relates_to_file"
-        });
-      }
-    }
-    for (const tid of m2.relatedTaskIds) {
-      if (taskNodeMap.has(tid)) {
-        upsertKnowledgeEdge({
-          projectId,
-          fromNodeId: mNode.id,
-          toNodeId: taskNodeMap.get(tid).id,
-          relation: "linked_task"
-        });
-      }
-    }
-    for (const sid of m2.relatedSessionIds) {
-      if (sessionNodeMap.has(sid)) {
-        upsertKnowledgeEdge({
-          projectId,
-          fromNodeId: mNode.id,
-          toNodeId: sessionNodeMap.get(sid).id,
-          relation: "discussed_in"
-        });
-      }
-    }
-  }
-  const db = getDb();
-  const nc = db.prepare("SELECT COUNT(*) AS cnt FROM knowledge_nodes WHERE project_id = ?").get(projectId);
-  const ec = db.prepare("SELECT COUNT(*) AS cnt FROM knowledge_edges WHERE project_id = ?").get(projectId);
-  return {
-    nodeCount: Number(nc?.["cnt"] ?? 0),
-    edgeCount: Number(ec?.["cnt"] ?? 0)
-  };
-}
-function queryRelatedKnowledge(projectId, opts) {
-  const db = getDb();
-  const limit = Math.max(5, Math.min(120, opts?.limit ?? 50));
-  const existingCount = db.prepare("SELECT COUNT(*) AS cnt FROM knowledge_nodes WHERE project_id = ?").get(projectId);
-  if (Number(existingCount?.["cnt"] ?? 0) === 0) {
-    try {
-      syncProjectKnowledgeGraph(projectId);
-    } catch {
-    }
-  }
-  let focusNode = null;
-  let seedIds = [];
-  if (opts?.nodeId) {
-    const row = db.prepare("SELECT * FROM knowledge_nodes WHERE id = ? AND project_id = ?").get(opts.nodeId, projectId);
-    if (!row) {
-      throw new Error("Workspace isolation violation: knowledge node does not belong to the requested project.");
-    }
-    focusNode = mapNodeRow(row);
-    seedIds = [focusNode.id];
-  } else if (opts?.query?.trim()) {
-    const like = `%${opts.query.trim().toLowerCase()}%`;
-    const matchedRows = db.prepare(
-      `SELECT * FROM knowledge_nodes
-         WHERE project_id = ? AND (LOWER(label) LIKE ? OR LOWER(summary) LIKE ? OR LOWER(external_ref) LIKE ?)
-         ORDER BY updated_at DESC
-         LIMIT 15`
-    ).all(projectId, like, like, like);
-    const matched = matchedRows.map(mapNodeRow);
-    focusNode = matched[0] || null;
-    seedIds = matched.map((n) => n.id);
-  } else {
-    const projRow = db.prepare(`SELECT * FROM knowledge_nodes WHERE project_id = ? AND node_type = 'project' LIMIT 1`).get(projectId);
-    if (projRow) {
-      focusNode = mapNodeRow(projRow);
-      seedIds = [focusNode.id];
-    }
-  }
-  const nodeMap = /* @__PURE__ */ new Map();
-  const edgeMap = /* @__PURE__ */ new Map();
-  if (seedIds.length > 0) {
-    const placeholders = seedIds.map(() => "?").join(",");
-    const seedNodes = db.prepare(`SELECT * FROM knowledge_nodes WHERE project_id = ? AND id IN (${placeholders})`).all(projectId, ...seedIds);
-    for (const r2 of seedNodes) {
-      const n = mapNodeRow(r2);
-      nodeMap.set(n.id, n);
-    }
-    const hop1Edges = db.prepare(
-      `SELECT * FROM knowledge_edges
-         WHERE project_id = ? AND (from_node_id IN (${placeholders}) OR to_node_id IN (${placeholders}))
-         LIMIT ?`
-    ).all(projectId, ...seedIds, ...seedIds, limit * 2);
-    const hop1NeighborIds = /* @__PURE__ */ new Set();
-    for (const er of hop1Edges) {
-      const edge = mapEdgeRow(er);
-      edgeMap.set(edge.id, edge);
-      if (!nodeMap.has(edge.fromNodeId)) hop1NeighborIds.add(edge.fromNodeId);
-      if (!nodeMap.has(edge.toNodeId)) hop1NeighborIds.add(edge.toNodeId);
-    }
-    const neighborIdList = Array.from(hop1NeighborIds).slice(0, limit);
-    if (neighborIdList.length > 0) {
-      const nPlace = neighborIdList.map(() => "?").join(",");
-      const neighborRows = db.prepare(`SELECT * FROM knowledge_nodes WHERE project_id = ? AND id IN (${nPlace})`).all(projectId, ...neighborIdList);
-      for (const nr of neighborRows) {
-        const n = mapNodeRow(nr);
-        nodeMap.set(n.id, n);
-      }
-      if (focusNode && focusNode.nodeType !== "project") {
-        const hop2Edges = db.prepare(
-          `SELECT * FROM knowledge_edges
-             WHERE project_id = ? AND (from_node_id IN (${nPlace}) OR to_node_id IN (${nPlace}))
-             LIMIT ?`
-        ).all(projectId, ...neighborIdList, ...neighborIdList, limit);
-        const hop2Ids = /* @__PURE__ */ new Set();
-        for (const er of hop2Edges) {
-          const edge = mapEdgeRow(er);
-          edgeMap.set(edge.id, edge);
-          if (!nodeMap.has(edge.fromNodeId)) hop2Ids.add(edge.fromNodeId);
-          if (!nodeMap.has(edge.toNodeId)) hop2Ids.add(edge.toNodeId);
-        }
-        const hop2List = Array.from(hop2Ids).slice(0, Math.max(10, limit - nodeMap.size));
-        if (hop2List.length > 0) {
-          const h2Place = hop2List.map(() => "?").join(",");
-          const h2Rows = db.prepare(`SELECT * FROM knowledge_nodes WHERE project_id = ? AND id IN (${h2Place})`).all(projectId, ...hop2List);
-          for (const hr of h2Rows) {
-            const n = mapNodeRow(hr);
-            nodeMap.set(n.id, n);
-          }
-        }
-      }
-    }
-  } else {
-    const rows = db.prepare("SELECT * FROM knowledge_nodes WHERE project_id = ? ORDER BY updated_at DESC LIMIT ?").all(projectId, limit);
-    for (const r2 of rows) {
-      const n = mapNodeRow(r2);
-      nodeMap.set(n.id, n);
-    }
-  }
-  let nodes = Array.from(nodeMap.values());
-  if (opts?.nodeTypes && opts.nodeTypes.length > 0) {
-    const allowed = new Set(opts.nodeTypes);
-    nodes = nodes.filter((n) => allowed.has(n.nodeType) || n.id === focusNode?.id);
-  }
-  const finalNodeIds = new Set(nodes.map((n) => n.id));
-  const edges = Array.from(edgeMap.values()).filter(
-    (e2) => finalNodeIds.has(e2.fromNodeId) && finalNodeIds.has(e2.toNodeId)
-  );
-  return {
-    projectId,
-    focusNode,
-    nodes,
-    edges,
-    grouped: {
-      files: nodes.filter((n) => n.nodeType === "file"),
-      modules: nodes.filter((n) => n.nodeType === "module"),
-      dependencies: nodes.filter((n) => n.nodeType === "dependency"),
-      features: nodes.filter((n) => n.nodeType === "feature"),
-      tasks: nodes.filter((n) => n.nodeType === "task"),
-      conversations: nodes.filter((n) => n.nodeType === "conversation"),
-      decisions: nodes.filter((n) => n.nodeType === "decision"),
-      bugs: nodes.filter((n) => n.nodeType === "bug"),
-      tests: nodes.filter((n) => n.nodeType === "test")
-    }
-  };
-}
-
 // server/terminal.ts
-var import_node_child_process5 = require("node:child_process");
-var import_node_fs10 = __toESM(require("node:fs"), 1);
-var import_node_path11 = __toESM(require("node:path"), 1);
+var import_node_child_process7 = require("node:child_process");
+var import_node_fs11 = __toESM(require("node:fs"), 1);
+var import_node_path12 = __toESM(require("node:path"), 1);
 
 // server/streamHub.ts
 var MAX_BUFFERED_EVENTS = 600;
@@ -82330,9 +84944,9 @@ function getTerminalSessionStreamId(sessionId) {
 }
 function getTerminalOverflowFilePath(logId, stream) {
   const safeLogId = logId.replace(/[^a-zA-Z0-9_-]/g, "");
-  const dir = import_node_path11.default.join(getDataDir(), "terminal-output");
-  import_node_fs10.default.mkdirSync(dir, { recursive: true });
-  return import_node_path11.default.join(dir, `${safeLogId}.${stream}.log`);
+  const dir = import_node_path12.default.join(getDataDir(), "terminal-output");
+  import_node_fs11.default.mkdirSync(dir, { recursive: true });
+  return import_node_path12.default.join(dir, `${safeLogId}.${stream}.log`);
 }
 function emitToTerminalAndSession(logId, terminalSessionId, event, data) {
   emitStreamEvent(getTerminalStreamId(logId), event, data);
@@ -82345,7 +84959,7 @@ function emitToTerminalAndSession(logId, terminalSessionId, event, data) {
 }
 function commandExists(bin, args = ["--version"]) {
   try {
-    (0, import_node_child_process5.execFileSync)(bin, args, { stdio: "ignore", timeout: 2e3, windowsHide: true });
+    (0, import_node_child_process7.execFileSync)(bin, args, { stdio: "ignore", timeout: 2e3, windowsHide: true });
     return true;
   } catch {
     return false;
@@ -82384,9 +84998,9 @@ function detectShellCapabilities(forceRefresh = false) {
       windowsTerminalAvailable: hasWt
     };
   } else {
-    const hasBash = import_node_fs10.default.existsSync("/bin/bash") || commandExists("bash", ["--version"]);
-    const hasSh = import_node_fs10.default.existsSync("/bin/sh") || commandExists("sh", ["-c", "echo ok"]);
-    const hasZsh = import_node_fs10.default.existsSync("/bin/zsh") || import_node_fs10.default.existsSync("/usr/bin/zsh") || commandExists("zsh", ["--version"]);
+    const hasBash = import_node_fs11.default.existsSync("/bin/bash") || commandExists("bash", ["--version"]);
+    const hasSh = import_node_fs11.default.existsSync("/bin/sh") || commandExists("sh", ["-c", "echo ok"]);
+    const hasZsh = import_node_fs11.default.existsSync("/bin/zsh") || import_node_fs11.default.existsSync("/usr/bin/zsh") || commandExists("zsh", ["--version"]);
     const hasPwsh = commandExists("pwsh", ["--version"]);
     const availableShells = [
       { id: "bash", label: "Bash (/bin/bash)", available: hasBash },
@@ -82431,41 +85045,41 @@ function resolveShellInvocation(shell, command, platform = process.platform) {
     return { bin: "/bin/sh", args: ["-c", command], label: "sh" };
   }
   if (normalized === "zsh") {
-    const zshBin = import_node_fs10.default.existsSync("/bin/zsh") ? "/bin/zsh" : "zsh";
+    const zshBin = import_node_fs11.default.existsSync("/bin/zsh") ? "/bin/zsh" : "zsh";
     return { bin: zshBin, args: ["-c", command], label: "zsh" };
   }
   if (normalized === "pwsh" || normalized === "powershell") {
     return { bin: "pwsh", args: ["-NoLogo", "-NoProfile", "-Command", command], label: "powershell" };
   }
-  const bashBin = import_node_fs10.default.existsSync("/bin/bash") ? "/bin/bash" : "bash";
+  const bashBin = import_node_fs11.default.existsSync("/bin/bash") ? "/bin/bash" : "bash";
   return { bin: bashBin, args: ["-lc", command], label: "bash" };
 }
 function resolveWorkspaceCwd(workspaceRoot, rawTarget, baseCwd) {
-  const realRoot = import_node_fs10.default.existsSync(workspaceRoot) ? import_node_fs10.default.realpathSync(workspaceRoot) : import_node_path11.default.resolve(workspaceRoot);
+  const realRoot = import_node_fs11.default.existsSync(workspaceRoot) ? import_node_fs11.default.realpathSync(workspaceRoot) : import_node_path12.default.resolve(workspaceRoot);
   if (!rawTarget || !rawTarget.trim() || rawTarget.trim() === "." || rawTarget.trim() === "/") {
-    const base = baseCwd && isPathInsideBoundary(realRoot, baseCwd) ? import_node_path11.default.resolve(baseCwd) : realRoot;
-    if (import_node_fs10.default.existsSync(base) && import_node_fs10.default.statSync(base).isDirectory()) {
-      return import_node_fs10.default.realpathSync(base);
+    const base = baseCwd && isPathInsideBoundary(realRoot, baseCwd) ? import_node_path12.default.resolve(baseCwd) : realRoot;
+    if (import_node_fs11.default.existsSync(base) && import_node_fs11.default.statSync(base).isDirectory()) {
+      return import_node_fs11.default.realpathSync(base);
     }
     return realRoot;
   }
   const trimmed = rawTarget.trim();
-  const effectiveBase = baseCwd && isPathInsideBoundary(realRoot, baseCwd) ? import_node_path11.default.resolve(baseCwd) : realRoot;
+  const effectiveBase = baseCwd && isPathInsideBoundary(realRoot, baseCwd) ? import_node_path12.default.resolve(baseCwd) : realRoot;
   let candidate;
-  if (import_node_path11.default.isAbsolute(trimmed)) {
-    candidate = import_node_path11.default.resolve(trimmed);
+  if (import_node_path12.default.isAbsolute(trimmed)) {
+    candidate = import_node_path12.default.resolve(trimmed);
   } else {
-    candidate = import_node_path11.default.resolve(effectiveBase, trimmed);
+    candidate = import_node_path12.default.resolve(effectiveBase, trimmed);
   }
   if (!isPathInsideBoundary(realRoot, candidate)) {
     throw new Error("Access denied: working directory escapes authorized workspace root.");
   }
-  if (!import_node_fs10.default.existsSync(candidate) || !import_node_fs10.default.statSync(candidate).isDirectory()) {
-    const rel = import_node_path11.default.relative(realRoot, candidate);
+  if (!import_node_fs11.default.existsSync(candidate) || !import_node_fs11.default.statSync(candidate).isDirectory()) {
+    const rel = import_node_path12.default.relative(realRoot, candidate);
     resolveSafeWorkspacePath(realRoot, rel || ".");
     throw new Error(`Working directory does not exist or is not a directory: "${trimmed}"`);
   }
-  const realCandidate = import_node_fs10.default.realpathSync(candidate);
+  const realCandidate = import_node_fs11.default.realpathSync(candidate);
   if (!isPathInsideBoundary(realRoot, realCandidate)) {
     throw new Error("Access denied: symbolic link working directory escapes authorized workspace root.");
   }
@@ -82705,8 +85319,8 @@ function getTerminalLogOutputPage(logId, projectId, opts) {
   const offset = Math.max(0, Math.floor(opts?.offset ?? 0));
   const limit = Math.max(256, Math.min(256e3, Math.floor(opts?.limit ?? 64e3)));
   const overflowPath = getTerminalOverflowFilePath(log.id, stream);
-  if (import_node_fs10.default.existsSync(overflowPath)) {
-    const stat3 = import_node_fs10.default.statSync(overflowPath);
+  if (import_node_fs11.default.existsSync(overflowPath)) {
+    const stat3 = import_node_fs11.default.statSync(overflowPath);
     const totalBytes2 = stat3.size;
     if (offset >= totalBytes2) {
       return {
@@ -82721,10 +85335,10 @@ function getTerminalLogOutputPage(logId, projectId, opts) {
       };
     }
     const bytesToRead = Math.min(limit, totalBytes2 - offset);
-    const fd = import_node_fs10.default.openSync(overflowPath, "r");
+    const fd = import_node_fs11.default.openSync(overflowPath, "r");
     try {
       const buf = Buffer.alloc(bytesToRead);
-      import_node_fs10.default.readSync(fd, buf, 0, bytesToRead, offset);
+      import_node_fs11.default.readSync(fd, buf, 0, bytesToRead, offset);
       return {
         logId: log.id,
         stream,
@@ -82736,7 +85350,7 @@ function getTerminalLogOutputPage(logId, projectId, opts) {
         hasMore: offset + bytesToRead < totalBytes2
       };
     } finally {
-      import_node_fs10.default.closeSync(fd);
+      import_node_fs11.default.closeSync(fd);
     }
   }
   const rawText = stream === "stdout" ? log.stdout : log.stderr;
@@ -83165,14 +85779,14 @@ function appendWithinBudget(current, chunk, totalBytesBefore, logId, stream, ove
   try {
     const filePath = getTerminalOverflowFilePath(logId, stream);
     if (!overflowInitialized[stream]) {
-      import_node_fs10.default.writeFileSync(filePath, current, "utf8");
+      import_node_fs11.default.writeFileSync(filePath, current, "utf8");
       overflowInitialized[stream] = true;
     }
-    const existingSize = import_node_fs10.default.existsSync(filePath) ? import_node_fs10.default.statSync(filePath).size : 0;
+    const existingSize = import_node_fs11.default.existsSync(filePath) ? import_node_fs11.default.statSync(filePath).size : 0;
     if (existingSize < MAX_OVERFLOW_FILE_BYTES) {
       const remaining = MAX_OVERFLOW_FILE_BYTES - existingSize;
       const toAppend = Buffer.from(chunk, "utf8").subarray(0, remaining);
-      import_node_fs10.default.appendFileSync(filePath, toAppend);
+      import_node_fs11.default.appendFileSync(filePath, toAppend);
     }
   } catch {
   }
@@ -83203,7 +85817,7 @@ function runSpawnedCommand(opts) {
     let stderrTruncated = false;
     let timedOut = false;
     const overflowInitialized = { stdout: false, stderr: false };
-    const child = (0, import_node_child_process5.spawn)(opts.bin, opts.args, {
+    const child = (0, import_node_child_process7.spawn)(opts.bin, opts.args, {
       cwd: opts.cwd,
       shell: false,
       windowsHide: true,
@@ -83545,8 +86159,8 @@ Process terminated unexpectedly by signal ${signal}.` : "";
 }
 
 // server/testAutomation.ts
-var import_node_fs11 = __toESM(require("node:fs"), 1);
-var import_node_path12 = __toESM(require("node:path"), 1);
+var import_node_fs12 = __toESM(require("node:fs"), 1);
+var import_node_path13 = __toESM(require("node:path"), 1);
 
 // server/errorDetector.ts
 var BENIGN_WARNING_LINE = /^\s*(?:\(node:\d+\)\s*(?:ExperimentalWarning|DeprecationWarning|Warning):|npm\s+warn\b|DeprecationWarning:|ExperimentalWarning:|warning\s+TS\d+:|\S+\(\d+,\d+\):\s*warning\s+TS\d+:)/i;
@@ -83987,22 +86601,22 @@ function detectErrorsFromOutput(input) {
 
 // server/testAutomation.ts
 function readPackageJsonSafe(rootPath) {
-  const pkgPath = import_node_path12.default.join(rootPath, "package.json");
-  if (!import_node_fs11.default.existsSync(pkgPath)) return null;
+  const pkgPath = import_node_path13.default.join(rootPath, "package.json");
+  if (!import_node_fs12.default.existsSync(pkgPath)) return null;
   try {
-    return JSON.parse(import_node_fs11.default.readFileSync(pkgPath, "utf8"));
+    return JSON.parse(import_node_fs12.default.readFileSync(pkgPath, "utf8"));
   } catch {
     return null;
   }
 }
 function hasPythonTests(rootPath) {
-  if (import_node_fs11.default.existsSync(import_node_path12.default.join(rootPath, "pytest.ini")) || import_node_fs11.default.existsSync(import_node_path12.default.join(rootPath, "pyproject.toml")) || import_node_fs11.default.existsSync(import_node_path12.default.join(rootPath, "setup.cfg"))) {
+  if (import_node_fs12.default.existsSync(import_node_path13.default.join(rootPath, "pytest.ini")) || import_node_fs12.default.existsSync(import_node_path13.default.join(rootPath, "pyproject.toml")) || import_node_fs12.default.existsSync(import_node_path13.default.join(rootPath, "setup.cfg"))) {
     return true;
   }
-  const testsDir = import_node_path12.default.join(rootPath, "tests");
-  if (import_node_fs11.default.existsSync(testsDir) && import_node_fs11.default.statSync(testsDir).isDirectory()) {
+  const testsDir = import_node_path13.default.join(rootPath, "tests");
+  if (import_node_fs12.default.existsSync(testsDir) && import_node_fs12.default.statSync(testsDir).isDirectory()) {
     try {
-      return import_node_fs11.default.readdirSync(testsDir).some((f3) => f3.endsWith(".py"));
+      return import_node_fs12.default.readdirSync(testsDir).some((f3) => f3.endsWith(".py"));
     } catch {
       return false;
     }
@@ -84020,7 +86634,7 @@ function inferScriptCategory(name) {
 function detectProjectVerificationWorkflows(projectId) {
   const project = getProjectById(projectId);
   if (!project) throw new Error("Project not found");
-  if (!import_node_fs11.default.existsSync(project.rootPath)) return [];
+  if (!import_node_fs12.default.existsSync(project.rootPath)) return [];
   const settings = getProjectSettings(project.id);
   const workflows = [];
   const pkg = readPackageJsonSafe(project.rootPath);
@@ -84066,14 +86680,14 @@ function detectProjectVerificationWorkflows(projectId) {
       pushWorkflow(`npm:${scriptName}`, `NPM: ${scriptName}`, cat, cmd, "package.json");
     }
   }
-  if (import_node_fs11.default.existsSync(import_node_path12.default.join(project.rootPath, "tsconfig.json")) && !workflows.some((w) => w.category === "typecheck") && (import_node_fs11.default.existsSync(import_node_path12.default.join(project.rootPath, "node_modules", ".bin", "tsc")) || pkg?.devDependencies?.["typescript"] || pkg?.dependencies?.["typescript"])) {
+  if (import_node_fs12.default.existsSync(import_node_path13.default.join(project.rootPath, "tsconfig.json")) && !workflows.some((w) => w.category === "typecheck") && (import_node_fs12.default.existsSync(import_node_path13.default.join(project.rootPath, "node_modules", ".bin", "tsc")) || pkg?.devDependencies?.["typescript"] || pkg?.dependencies?.["typescript"])) {
     pushWorkflow("tsc:noEmit", "TypeScript Type Check", "typecheck", "npx tsc --noEmit", "tsconfig.json");
   }
   if (hasPythonTests(project.rootPath)) {
-    const pyManifest = import_node_fs11.default.existsSync(import_node_path12.default.join(project.rootPath, "pyproject.toml")) ? "pyproject.toml" : import_node_fs11.default.existsSync(import_node_path12.default.join(project.rootPath, "pytest.ini")) ? "pytest.ini" : "tests/*.py";
+    const pyManifest = import_node_fs12.default.existsSync(import_node_path13.default.join(project.rootPath, "pyproject.toml")) ? "pyproject.toml" : import_node_fs12.default.existsSync(import_node_path13.default.join(project.rootPath, "pytest.ini")) ? "pytest.ini" : "tests/*.py";
     pushWorkflow("py:pytest", "Python Pytest", "test", "python3 -m pytest", pyManifest);
   }
-  if (import_node_fs11.default.existsSync(import_node_path12.default.join(project.rootPath, ".git"))) {
+  if (import_node_fs12.default.existsSync(import_node_path13.default.join(project.rootPath, ".git"))) {
     pushWorkflow("git:status", "Git Working Tree Status", "git", "git status", ".git");
   }
   return workflows;
@@ -84131,20 +86745,20 @@ async function runVerificationWorkflow(projectId, input) {
 }
 
 // server/debugEngine.ts
-var import_node_path16 = __toESM(require("node:path"), 1);
+var import_node_path17 = __toESM(require("node:path"), 1);
 
 // server/aiEngine.ts
-var import_node_path15 = __toESM(require("node:path"), 1);
+var import_node_path16 = __toESM(require("node:path"), 1);
 
 // server/workspaceSync.ts
-var import_node_fs12 = __toESM(require("node:fs"), 1);
-var import_node_path14 = __toESM(require("node:path"), 1);
-var import_node_child_process7 = require("node:child_process");
+var import_node_fs13 = __toESM(require("node:fs"), 1);
+var import_node_path15 = __toESM(require("node:path"), 1);
+var import_node_child_process9 = require("node:child_process");
 
 // server/vscodeBridge.ts
-var import_node_crypto5 = __toESM(require("node:crypto"), 1);
-var import_node_path13 = __toESM(require("node:path"), 1);
-var import_node_child_process6 = require("node:child_process");
+var import_node_crypto7 = __toESM(require("node:crypto"), 1);
+var import_node_path14 = __toESM(require("node:path"), 1);
+var import_node_child_process8 = require("node:child_process");
 var ALLOWED_VSCODE_COMMANDS = /* @__PURE__ */ new Set([
   "list_files",
   "read_file",
@@ -84175,7 +86789,7 @@ function pushEvent(type, detail) {
   if (recentEvents.length > 60) recentEvents.pop();
 }
 function normalizePathComparable(p) {
-  const resolved = import_node_path13.default.resolve(p);
+  const resolved = import_node_path14.default.resolve(p);
   return process.platform === "win32" ? resolved.toLowerCase() : resolved;
 }
 function normalizeWorkspaceFolders(rawFolders, fallbackName, fallbackPath) {
@@ -84185,7 +86799,7 @@ function normalizeWorkspaceFolders(rawFolders, fallbackName, fallbackPath) {
       if (item && typeof item === "object") {
         const rec = item;
         const folderPath = typeof rec["path"] === "string" ? rec["path"].trim() : "";
-        const folderName = typeof rec["name"] === "string" && rec["name"].trim() ? rec["name"].trim() : folderPath ? import_node_path13.default.basename(folderPath) : "Workspace";
+        const folderName = typeof rec["name"] === "string" && rec["name"].trim() ? rec["name"].trim() : folderPath ? import_node_path14.default.basename(folderPath) : "Workspace";
         if (folderPath) {
           out.push({ name: folderName, path: folderPath });
         }
@@ -84194,14 +86808,14 @@ function normalizeWorkspaceFolders(rawFolders, fallbackName, fallbackPath) {
     if (out.length > 0) return out;
   }
   if (fallbackPath.trim()) {
-    return [{ name: fallbackName || import_node_path13.default.basename(fallbackPath), path: fallbackPath.trim() }];
+    return [{ name: fallbackName || import_node_path14.default.basename(fallbackPath), path: fallbackPath.trim() }];
   }
   return [];
 }
 function timingSafeTokenEquals(a, b) {
   const bufA = Buffer.from(a, "utf8");
   const bufB = Buffer.from(b, "utf8");
-  return bufA.length === bufB.length && import_node_crypto5.default.timingSafeEqual(bufA, bufB);
+  return bufA.length === bufB.length && import_node_crypto7.default.timingSafeEqual(bufA, bufB);
 }
 function extractBridgeToken(req) {
   const authHeader = req.headers["authorization"];
@@ -84221,7 +86835,7 @@ function detectVSCodeBinary() {
   const candidates = process.platform === "win32" ? ["code.cmd", "code"] : ["code"];
   for (const bin of candidates) {
     try {
-      const out = (0, import_node_child_process6.execFileSync)(bin, ["--version"], {
+      const out = (0, import_node_child_process8.execFileSync)(bin, ["--version"], {
         encoding: "utf8",
         timeout: 2500,
         stdio: ["ignore", "pipe", "ignore"]
@@ -84278,7 +86892,7 @@ function attachVSCodeWebSocketBridge(server, opts) {
     }
   });
   wss.on("connection", (ws) => {
-    const clientId = `vscode_${import_node_crypto5.default.randomBytes(4).toString("hex")}`;
+    const clientId = `vscode_${import_node_crypto7.default.randomBytes(4).toString("hex")}`;
     const client = {
       clientId,
       ws,
@@ -84467,7 +87081,7 @@ function requestVSCodeAction(type, payload = {}, timeoutMs = 8e3, target) {
       new Error("No active VS Code extension connection. Connect the SmartCode VS Code Extension first.")
     );
   }
-  const requestId = `req_${import_node_crypto5.default.randomBytes(6).toString("hex")}`;
+  const requestId = `req_${import_node_crypto7.default.randomBytes(6).toString("hex")}`;
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       pendingRequests.delete(requestId);
@@ -84709,12 +87323,12 @@ function initializeWorkspaceSyncBridge() {
       let sizeBytes = null;
       if (event !== "deleted" && event !== "folder_created") {
         try {
-          const abs = import_node_path14.default.join(project.rootPath, cleanFile);
-          if (import_node_fs12.default.existsSync(abs) && import_node_fs12.default.statSync(abs).isFile()) {
-            const stat3 = import_node_fs12.default.statSync(abs);
+          const abs = import_node_path15.default.join(project.rootPath, cleanFile);
+          if (import_node_fs13.default.existsSync(abs) && import_node_fs13.default.statSync(abs).isFile()) {
+            const stat3 = import_node_fs13.default.statSync(abs);
             sizeBytes = stat3.size;
             if (stat3.size <= 512 * 1024) {
-              hash = computeContentHash(import_node_fs12.default.readFileSync(abs, "utf8"));
+              hash = computeContentHash(import_node_fs13.default.readFileSync(abs, "utf8"));
             }
           }
         } catch {
@@ -84739,7 +87353,7 @@ function openProjectInVSCode(projectId) {
   if (!project) {
     throw new Error("Project not found");
   }
-  if (!import_node_fs12.default.existsSync(project.rootPath)) {
+  if (!import_node_fs13.default.existsSync(project.rootPath)) {
     throw new Error(`Workspace folder does not exist on disk: ${project.rootPath}`);
   }
   const binary = detectVSCodeBinary();
@@ -84753,7 +87367,7 @@ function openProjectInVSCode(projectId) {
   }
   const bin = process.platform === "win32" ? "code.cmd" : "code";
   try {
-    const child = (0, import_node_child_process7.spawn)(bin, [project.rootPath], {
+    const child = (0, import_node_child_process9.spawn)(bin, [project.rootPath], {
       detached: true,
       stdio: "ignore",
       shell: false,
@@ -84821,14 +87435,14 @@ function estimateTokens(text) {
 function validateProposedFileOperations(workspaceRoot, operations) {
   const validOps = [];
   const rejectedOps = [];
-  const dataDir = import_node_path15.default.resolve(getDataDir());
+  const dataDir = import_node_path16.default.resolve(getDataDir());
   for (const op of operations || []) {
     const rawPath = String(op.path || "").trim();
     if (!rawPath) {
       rejectedOps.push({ path: "(empty)", reason: "Empty file path proposed by AI." });
       continue;
     }
-    if (import_node_path15.default.isAbsolute(rawPath) || rawPath.startsWith("/") || rawPath.startsWith("\\") || /^[a-zA-Z]:[\\/]/.test(rawPath)) {
+    if (import_node_path16.default.isAbsolute(rawPath) || rawPath.startsWith("/") || rawPath.startsWith("\\") || /^[a-zA-Z]:[\\/]/.test(rawPath)) {
       rejectedOps.push({
         path: rawPath,
         reason: "Blocked absolute or external path proposed by AI; workspace-relative paths only."
@@ -84849,7 +87463,7 @@ function validateProposedFileOperations(workspaceRoot, operations) {
     }
     try {
       const resolved = resolveSafeWorkspacePath(workspaceRoot, rawPath);
-      if (resolved === dataDir || resolved.startsWith(`${dataDir}${import_node_path15.default.sep}`)) {
+      if (resolved === dataDir || resolved.startsWith(`${dataDir}${import_node_path16.default.sep}`)) {
         rejectedOps.push({
           path: rawPath,
           reason: "Blocked path overlapping SmartCode isolated internal data directory."
@@ -85853,11 +88467,11 @@ function toWorkspaceRelativePath(workspaceRoot, rawPath) {
   const cleaned = rawPath.trim().replace(/^file:\/\//, "");
   if (!cleaned) return null;
   try {
-    const absRoot = import_node_path16.default.resolve(workspaceRoot);
-    if (import_node_path16.default.isAbsolute(cleaned) || /^[a-zA-Z]:[/\\]/.test(cleaned)) {
-      const resolved = import_node_path16.default.resolve(cleaned);
-      const rel = import_node_path16.default.relative(absRoot, resolved).replace(/\\/g, "/");
-      if (!rel || rel.startsWith("..") || import_node_path16.default.isAbsolute(rel)) {
+    const absRoot = import_node_path17.default.resolve(workspaceRoot);
+    if (import_node_path17.default.isAbsolute(cleaned) || /^[a-zA-Z]:[/\\]/.test(cleaned)) {
+      const resolved = import_node_path17.default.resolve(cleaned);
+      const rel = import_node_path17.default.relative(absRoot, resolved).replace(/\\/g, "/");
+      if (!rel || rel.startsWith("..") || import_node_path17.default.isAbsolute(rel)) {
         return null;
       }
       resolveSafeWorkspacePath(absRoot, rel);
@@ -86333,118 +88947,399 @@ async function retryDebugIncident(incidentId, projectId, opts) {
   };
 }
 
-// server/oauthHelpers.ts
-var import_node_crypto6 = __toESM(require("node:crypto"), 1);
-var STATE_TTL_MS = 10 * 60 * 1e3;
-var MAX_PENDING_STATES = 1e3;
-var SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
-var MAX_SESSIONS = 5e3;
-var globalStore = globalThis;
-var pendingStates = globalStore.__smartcodeOAuthPendingStates ??= /* @__PURE__ */ new Map();
-var sessions = globalStore.__smartcodeGitHubSessions ??= /* @__PURE__ */ new Map();
-var STATE_COOKIE_NAME = "oauth_state_nonce";
-var SESSION_COOKIE_NAME = "oauth_session";
-function getAppUrl() {
-  const raw = process.env["APP_URL"] || "http://localhost:3000";
-  return raw.replace(/\/+$/, "");
-}
-function getExpectedOrigin() {
-  return new URL(getAppUrl()).origin;
-}
-function isAllowedRequestOrigin(originHeader) {
-  if (!originHeader) return false;
-  const expected = getExpectedOrigin();
-  if (originHeader === expected) return true;
-  if (expected === "http://localhost:3000" && (originHeader === "http://127.0.0.1:3000" || originHeader === "http://localhost:3000")) {
-    return true;
+// server/githubAi.ts
+function extractFileMentionsFromIssue(text, knownPaths) {
+  const lowerText = text.toLowerCase();
+  const matched = [];
+  for (const rel of knownPaths) {
+    if (isSensitiveSecretFile(rel)) continue;
+    const base = rel.split("/").pop()?.toLowerCase() || "";
+    if (lowerText.includes(rel.toLowerCase()) || base.length >= 5 && lowerText.includes(base)) {
+      matched.push(rel);
+    }
+    if (matched.length >= 8) break;
   }
-  return false;
+  return matched;
 }
-function getRedirectUri(callbackPath = "/auth/callback") {
-  return `${getAppUrl()}${callbackPath}`;
-}
-function sha256Hex2(value) {
-  return import_node_crypto6.default.createHash("sha256").update(value, "utf8").digest("hex");
-}
-function createOAuthState() {
-  const now = Date.now();
-  for (const [key, entry] of pendingStates.entries()) {
-    if (entry.expiresAt <= now) pendingStates.delete(key);
-  }
-  while (pendingStates.size >= MAX_PENDING_STATES) {
-    const oldestKey = pendingStates.keys().next().value;
-    if (!oldestKey) break;
-    pendingStates.delete(oldestKey);
-  }
-  const state = import_node_crypto6.default.randomBytes(32).toString("hex");
-  const nonce = import_node_crypto6.default.randomBytes(32).toString("hex");
-  pendingStates.set(state, {
-    nonceHash: sha256Hex2(nonce),
-    expiresAt: now + STATE_TTL_MS
+async function prepareAndSolveGitHubIssue(input) {
+  const project = getProjectById(input.projectId);
+  if (!project) throw new Error("Project not found");
+  const ownerRepo = validateGitOwnerRepo(input.ownerRepo);
+  const issue = await getGitHubIssue(input.accessToken, ownerRepo, input.issueNumber);
+  const overview = analyzeProjectContext(project.id);
+  const candidatePaths = Array.from(
+    /* @__PURE__ */ new Set([
+      ...overview.importantFiles.map((f3) => f3.path),
+      ...overview.entryPoints,
+      ...overview.testFiles
+    ])
+  ).filter((p) => !isSensitiveSecretFile(p));
+  const issueText = `${issue.title}
+${issue.body}`;
+  const mentioned = extractFileMentionsFromIssue(issueText, candidatePaths);
+  const affectedFiles = mentioned.length > 0 ? mentioned : candidatePaths.slice(0, 5);
+  const memoryResult = retrieveRelevantMemories(project.id, {
+    query: `${issue.title} ${issue.body}`.slice(0, 400),
+    relatedFiles: affectedFiles,
+    maxItems: 8,
+    maxChars: 2400
   });
-  return { state, nonce };
-}
-function consumeOAuthState(incomingState, cookieNonce) {
-  if (!incomingState || !cookieNonce) return false;
-  const entry = pendingStates.get(incomingState);
-  if (!entry) return false;
-  pendingStates.delete(incomingState);
-  if (entry.expiresAt <= Date.now()) return false;
-  const expectedBuf = Buffer.from(entry.nonceHash, "utf8");
-  const actualBuf = Buffer.from(sha256Hex2(cookieNonce), "utf8");
-  return expectedBuf.length === actualBuf.length && import_node_crypto6.default.timingSafeEqual(expectedBuf, actualBuf);
-}
-function saveGitHubSession(sessionId, accessToken, accountLogin) {
-  const now = Date.now();
-  for (const [key, entry] of sessions.entries()) {
-    if (entry.expiresAt <= now) sessions.delete(key);
-  }
-  while (sessions.size >= MAX_SESSIONS) {
-    const oldestKey = sessions.keys().next().value;
-    if (!oldestKey) break;
-    sessions.delete(oldestKey);
-  }
-  sessions.set(sessionId, {
-    accessToken,
-    accountLogin,
-    expiresAt: now + SESSION_TTL_MS
+  const workflows = detectProjectVerificationWorkflows(project.id);
+  const suggestedVerifyCmd = workflows[0]?.command || null;
+  const task = createTask({
+    projectId: project.id,
+    sessionId: input.sessionId ?? project.activeSessionId,
+    title: `Solve GitHub Issue #${issue.number}: ${issue.title.slice(0, 100)}`,
+    description: issue.body.slice(0, 1e3) || issue.title,
+    status: "analyzing",
+    priority: "high",
+    filesTouched: affectedFiles
   });
-}
-function getGitHubSession(sessionId) {
-  if (!sessionId) return null;
-  const entry = sessions.get(sessionId);
-  if (!entry) return null;
-  if (entry.expiresAt <= Date.now()) {
-    sessions.delete(sessionId);
-    return null;
-  }
-  return entry;
-}
-function deleteGitHubSession(sessionId) {
-  if (sessionId) sessions.delete(sessionId);
-}
-function renderOAuthCallbackHtml(success, errorMessage) {
-  const payload = success ? { type: "OAUTH_AUTH_SUCCESS" } : { type: "OAUTH_AUTH_ERROR", error: errorMessage || "Authentication failed" };
-  const safeJson = JSON.stringify(payload).replace(/</g, "\\u003c");
-  const statusText = success ? "GitHub authentication successful. This window will close automatically." : "GitHub authentication failed. You can close this window and try again.";
-  return `<!doctype html>
-<html>
-  <head><meta charset="utf-8" /><title>SmartCode OAuth Callback</title></head>
-  <body style="font-family:sans-serif;background:#0b0f17;color:#e6edf7;padding:24px;">
-    <script>
-      (function () {
-        var msg = ${safeJson};
-        if (window.opener) {
-          window.opener.postMessage(msg, window.location.origin);
-          window.close();
-        } else {
-          window.location.href = '/';
+  const issueRun = createGitHubIssueRun({
+    projectId: project.id,
+    ownerRepo,
+    issueNumber: issue.number,
+    issueTitle: issue.title,
+    issueUrl: issue.htmlUrl,
+    taskId: task.id,
+    status: "analyzing",
+    affectedFiles,
+    verificationCommand: suggestedVerifyCmd
+  });
+  let planResult;
+  const policy = getExecutionPolicy();
+  if (input.plannerOverride) {
+    planResult = await input.plannerOverride({
+      issue,
+      affectedFiles,
+      memoryContext: memoryResult.formattedBlock
+    });
+  } else if (policy.executionMode === "cloud_ai" && policy.cloudAiAuthorized) {
+    const fileSnippets = affectedFiles.slice(0, 5).map((rel) => {
+      try {
+        const read = readWorkspaceFile(project.rootPath, rel);
+        if (read.excludedFromAi) return "";
+        return `### ${rel}
+\`\`\`
+${redactSecrets(read.content).slice(0, 3500)}
+\`\`\``;
+      } catch {
+        return "";
+      }
+    }).filter(Boolean).join("\n\n");
+    const adapter = getProviderAdapter(input.provider || "gemini");
+    const resp = await adapter.executePlan({
+      workspaceRoot: project.rootPath,
+      systemPrompt: "Solve the GitHub issue for this local codebase. Return strictly JSON matching AgentPlanResult with complete updated file content inside fileOperations and a real verificationCommand.",
+      promptPayload: [
+        `GitHub Repository: ${ownerRepo}`,
+        `Issue #${issue.number}: ${issue.title}`,
+        `Labels: ${issue.labels.join(", ") || "none"}`,
+        `Issue Body:
+${redactSecrets(issue.body || "(no description)")}`,
+        memoryResult.formattedBlock ? `Relevant Project Memory:
+${memoryResult.formattedBlock}` : "",
+        fileSnippets ? `Workspace Files:
+${fileSnippets}` : ""
+      ].filter(Boolean).join("\n\n"),
+      timeoutMs: 35e3
+    });
+    planResult = resp.plan;
+  } else {
+    planResult = {
+      analysis: `LOCAL MODE analysis for GitHub Issue #${issue.number} ("${issue.title}"). Matched ${affectedFiles.length} local workspace file(s): ${affectedFiles.join(", ") || "none"}. Cloud AI source code upload is disabled while LOCAL MODE is active.`,
+      architectureNotes: "Inspect matched workspace files, apply targeted edits safely, and verify before closing.",
+      tasks: [
+        {
+          title: `Inspect affected files (${affectedFiles.slice(0, 3).join(", ") || "workspace"})`,
+          description: `Review issue #${issue.number} requirements against local implementation.`,
+          priority: "high"
+        },
+        {
+          title: "Stage fix & run workspace test suite",
+          description: "Apply proposed changes via diff review and confirm tests pass before claiming resolved.",
+          priority: "high"
         }
-      })();
-    </script>
-    <p>${statusText}</p>
-  </body>
-</html>`;
+      ],
+      fileOperations: [],
+      verificationCommand: suggestedVerifyCmd || void 0,
+      sessionSummary: `Analyzed Issue #${issue.number} locally (${affectedFiles.length} candidate files).`
+    };
+  }
+  const { validOps } = validateProposedFileOperations(
+    project.rootPath,
+    planResult.fileOperations || []
+  );
+  const stagedChangeIds = [];
+  const stagedFilePaths = new Set(affectedFiles);
+  for (const op of validOps) {
+    let baseContent = "";
+    let baseHash = null;
+    try {
+      const existing = readWorkspaceFile(project.rootPath, op.path);
+      if (existing.excludedFromAi) continue;
+      baseContent = existing.content;
+      baseHash = existing.hash;
+    } catch {
+      baseContent = "";
+    }
+    const diff = op.action === "delete" ? computeLineDiff(baseContent, "") : computeLineDiff(baseContent, op.content ?? "");
+    const staged = createStagedChange({
+      projectId: project.id,
+      sessionId: input.sessionId ?? project.activeSessionId,
+      runId: issueRun.id,
+      action: op.action,
+      path: op.path,
+      proposedContent: op.content ?? null,
+      baseHash,
+      reason: op.reason || `Fix for GitHub Issue #${issue.number}`,
+      diff
+    });
+    stagedChangeIds.push(staged.id);
+    stagedFilePaths.add(op.path);
+  }
+  const nextStatus = stagedChangeIds.length > 0 ? "staged" : "analyzing";
+  updateTask(task.id, {
+    status: stagedChangeIds.length > 0 ? "waiting_for_review" : "pending",
+    filesTouched: Array.from(stagedFilePaths)
+  });
+  const updatedRun = updateGitHubIssueRun(issueRun.id, {
+    status: nextStatus,
+    analysis: redactSecrets(planResult.analysis || ""),
+    plan: (planResult.tasks || []).map((t2) => t2.title),
+    affectedFiles: Array.from(stagedFilePaths),
+    stagedChangeIds,
+    verificationCommand: planResult.verificationCommand || suggestedVerifyCmd
+  });
+  try {
+    createMemoryEntry({
+      projectId: project.id,
+      category: "known_bugs",
+      title: `GitHub Issue #${issue.number}: ${issue.title.slice(0, 90)}`,
+      content: `${redactSecrets(planResult.analysis).slice(0, 600)}
+Status: pending verification (do not close issue until verification passes).`,
+      sourceReference: `github:issue:${ownerRepo}#${issue.number}`,
+      importanceScore: 70,
+      verificationStatus: "ai_assumption",
+      relatedFiles: Array.from(stagedFilePaths),
+      relatedTaskIds: [task.id],
+      changedBy: "github_issue_solver",
+      changeReason: "Analyzed GitHub issue (awaiting fix application and verification)"
+    });
+    syncProjectKnowledgeGraph(project.id);
+  } catch {
+  }
+  logActivity(
+    project.id,
+    "github",
+    `Analyzed GitHub Issue #${issue.number} (${ownerRepo}): staged ${stagedChangeIds.length} change(s) for review`,
+    "info"
+  );
+  return {
+    issue,
+    run: updatedRun,
+    stagedChangesCount: stagedChangeIds.length
+  };
+}
+async function verifyGitHubIssueSolution(input) {
+  const issueRun = assertGitHubIssueRunBelongsToProject(input.issueRunId, input.projectId);
+  const workflows = detectProjectVerificationWorkflows(input.projectId);
+  const targetCommand = input.command?.trim() || issueRun.verificationCommand || workflows[0]?.command || "";
+  if (!input.workflowId && !targetCommand) {
+    throw new Error(
+      "No real test or verification workflow was found for this workspace. Provide a safe verification command explicitly."
+    );
+  }
+  updateGitHubIssueRun(issueRun.id, { status: "verifying" });
+  if (issueRun.taskId) {
+    try {
+      updateTask(issueRun.taskId, { status: "verifying" });
+    } catch {
+    }
+  }
+  const verification = await runVerificationWorkflow(input.projectId, {
+    workflowId: input.workflowId,
+    command: input.workflowId ? void 0 : targetCommand,
+    approved: input.approved,
+    taskId: issueRun.taskId
+  });
+  if (verification.approval && verification.status === "pending_approval") {
+    const waiting = updateGitHubIssueRun(issueRun.id, {
+      status: "staged",
+      verificationCommand: verification.command,
+      verificationPassed: false,
+      verificationOutput: "Verification command queued for explicit user approval."
+    });
+    return { run: waiting, verification };
+  }
+  const passed = verification.passed === true && verification.exitCode === 0;
+  const outputSummary = redactSecrets(
+    (verification.output || verification.stderr || `Exit code: ${verification.exitCode}`).slice(0, 3e3)
+  );
+  let memoryEntryId = issueRun.memoryEntryId;
+  if (passed) {
+    try {
+      const mem = createMemoryEntry({
+        projectId: input.projectId,
+        category: "resolved_bugs",
+        title: `Verified Fix for Issue #${issueRun.issueNumber}: ${issueRun.issueTitle.slice(0, 80)}`,
+        content: `Verified via \`${verification.command}\` (exit code 0, ${verification.durationMs}ms).
+Files: ${issueRun.affectedFiles.join(", ") || "none"}.
+
+${issueRun.analysis.slice(0, 400)}`,
+        sourceReference: `github:issue:${issueRun.ownerRepo}#${issueRun.issueNumber}`,
+        importanceScore: 84,
+        verificationStatus: "verified_fact",
+        relatedFiles: issueRun.affectedFiles,
+        relatedTaskIds: issueRun.taskId ? [issueRun.taskId] : [],
+        changedBy: "verification_passed",
+        changeReason: `Verification command \`${verification.command}\` passed with exit code 0`
+      });
+      memoryEntryId = mem.id;
+    } catch {
+    }
+  }
+  if (issueRun.taskId) {
+    try {
+      updateTask(issueRun.taskId, {
+        status: passed ? "completed" : "failed",
+        verificationOutput: outputSummary
+      });
+    } catch {
+    }
+  }
+  const finalRun = updateGitHubIssueRun(issueRun.id, {
+    status: passed ? "verified" : "failed",
+    verificationCommand: verification.command,
+    verificationPassed: passed,
+    verificationOutput: outputSummary,
+    memoryEntryId
+  });
+  try {
+    syncProjectKnowledgeGraph(input.projectId);
+  } catch {
+  }
+  logActivity(
+    input.projectId,
+    "github",
+    passed ? `Verified fix for Issue #${issueRun.issueNumber} via \`${verification.command}\`` : `Verification failed for Issue #${issueRun.issueNumber} (exit ${verification.exitCode ?? "unknown"})`,
+    passed ? "success" : "error"
+  );
+  return { run: finalRun, verification };
+}
+async function prepareAiPullRequestDraft(input) {
+  const project = getProjectById(input.projectId);
+  if (!project) throw new Error("Project not found");
+  const ownerRepo = validateGitOwnerRepo(input.ownerRepo);
+  const git = getLocalGitStatus(project.rootPath, project.id);
+  const headBranch = validateGitRefName(input.headBranch || git.branch || "main", "head branch");
+  const baseBranch = validateGitRefName(input.baseBranch || "main", "base branch");
+  let changedFiles = [];
+  let diffExcerpt = "";
+  try {
+    if (git.isGitRepo && headBranch !== baseBranch) {
+      const diffRes = getGitFileDiff(project.id, { baseRef: baseBranch, targetRef: headBranch });
+      diffExcerpt = diffRes.diffText.slice(0, 3e3);
+    } else if (git.isGitRepo) {
+      const diffRes = getGitFileDiff(project.id, { staged: (git.stagedFiles?.length ?? 0) > 0 });
+      diffExcerpt = diffRes.diffText.slice(0, 3e3);
+    }
+  } catch {
+    diffExcerpt = "";
+  }
+  changedFiles = Array.from(
+    /* @__PURE__ */ new Set([
+      ...git.changedFiles.map((f3) => f3.path),
+      ...git.commits.length > 0 ? [] : []
+    ])
+  ).filter((p) => !isSensitiveSecretFile(p));
+  if (changedFiles.length === 0 && git.isGitRepo && git.commits.length > 0) {
+    const diffNamesMatch = Array.from(diffExcerpt.matchAll(/^diff --git a\/(.+?) b\//gm)).map(
+      (m2) => m2[1]
+    );
+    changedFiles = Array.from(new Set(diffNamesMatch)).filter((p) => !isSensitiveSecretFile(p));
+  }
+  const linkedIssues = Array.from(
+    new Set((input.linkedIssueNumbers || []).filter((n) => Number.isInteger(n) && n > 0))
+  );
+  const completedVerifiedTasks = listTasks(project.id).filter((t2) => t2.status === "completed" && t2.verificationOutput).slice(0, 5);
+  const verificationSummary = completedVerifiedTasks.length > 0 ? completedVerifiedTasks.map((t2) => `- ${t2.title}: ${String(t2.verificationOutput).split("\n")[0]}`).join("\n") : "No automated test verification run has been recorded for these changes yet.";
+  const risks = [];
+  if (git.changedFiles.length > 0) {
+    risks.push(`${git.changedFiles.length} uncommitted file(s) remain in the local working tree.`);
+  }
+  if (git.inMergeConflict) {
+    risks.push("Repository currently has unresolved merge conflicts.");
+  }
+  if (completedVerifiedTasks.length === 0) {
+    risks.push("Automated verification tests have not yet passed on this branch.");
+  }
+  const commitBullets = git.commits.slice(0, 6).map((c) => `- \`${c.hash}\` ${c.message}`).join("\n");
+  const issueLinksText = linkedIssues.length > 0 ? linkedIssues.map((n) => `Closes #${n}`).join(", ") : "";
+  let title = linkedIssues.length === 1 ? `Fix #${linkedIssues[0]}: update ${changedFiles[0] || headBranch}` : git.commits[0]?.message || `Changes from ${headBranch}`;
+  let description = [
+    "## Summary",
+    input.customNotes?.trim() || `Prepared Pull Request from \`${headBranch}\` into \`${baseBranch}\` for \`${ownerRepo}\`.`,
+    issueLinksText ? `
+**Linked Issues:** ${issueLinksText}` : "",
+    changedFiles.length > 0 ? `
+## Changed Files
+${changedFiles.map((f3) => `- \`${f3}\``).join("\n")}` : "",
+    commitBullets ? `
+## Recent Commits
+${commitBullets}` : "",
+    `
+## Verification
+${verificationSummary}`,
+    risks.length > 0 ? `
+## Review Risks
+${risks.map((r2) => `- ${r2}`).join("\n")}` : ""
+  ].filter(Boolean).join("\n");
+  const policy = getExecutionPolicy();
+  if (policy.executionMode === "cloud_ai" && policy.cloudAiAuthorized && diffExcerpt) {
+    try {
+      const adapter = getProviderAdapter(input.provider || "gemini");
+      const resp = await adapter.executePlan({
+        workspaceRoot: project.rootPath,
+        systemPrompt: "Draft a clear, accurate GitHub PR description based strictly on the real diff, commits, and recorded verification summary below. Do NOT claim unverified tests passed. Put PR title in `sessionSummary` and markdown body in `analysis`.",
+        promptPayload: [
+          `Base: ${baseBranch} <- Head: ${headBranch}`,
+          issueLinksText ? `Issues: ${issueLinksText}` : "",
+          `Commits:
+${commitBullets || "(none)"}`,
+          `Recorded Verification:
+${verificationSummary}`,
+          `Diff Excerpt:
+${diffExcerpt}`
+        ].filter(Boolean).join("\n\n"),
+        timeoutMs: 15e3
+      });
+      if (resp.plan.sessionSummary?.trim()) {
+        title = redactSecrets(resp.plan.sessionSummary).slice(0, 120);
+      }
+      if (resp.plan.analysis?.trim()) {
+        description = redactSecrets(resp.plan.analysis).slice(0, 6e3);
+      }
+    } catch {
+    }
+  }
+  const draft = createGitHubPrDraft({
+    projectId: project.id,
+    ownerRepo,
+    headBranch,
+    baseBranch,
+    title,
+    description,
+    changedFiles,
+    verificationSummary,
+    risks,
+    linkedIssues
+  });
+  try {
+    syncProjectKnowledgeGraph(project.id);
+  } catch {
+  }
+  return draft;
 }
 
 // server/integrations.ts
@@ -86516,14 +89411,14 @@ function buildIntegrationStatuses(githubSessionCookie) {
     name: "GitHub",
     status: "connected",
     accountLabel: ghSession.accountLogin ? `@${ghSession.accountLogin}` : "GitHub Account",
-    details: "Authenticated via official GitHub OAuth 2.0.",
+    details: `Authenticated via official GitHub OAuth 2.0 (PKCE).${ghSession.grantedScopes?.length ? ` Scopes: ${ghSession.grantedScopes.join(", ")}.` : ""}`,
     updatedAt: ts
   } : {
     provider: "github",
     name: "GitHub",
     status: ghConfigured ? "disconnected" : "unconfigured",
     accountLabel: null,
-    details: ghConfigured ? "GitHub OAuth app configured. Click Connect GitHub to authorize repositories and issues." : "GitHub OAuth credentials are not configured on the server yet.",
+    details: ghConfigured ? "GitHub OAuth app configured (PKCE). Click Connect GitHub to authorize repositories, issues, and PRs." : "GitHub OAuth credentials are not configured on the server yet.",
     requiresSetup: [
       `Register a GitHub OAuth App with callback URL: ${getRedirectUri("/auth/callback")}`,
       "Set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in server environment secrets."
@@ -86549,13 +89444,13 @@ function buildIntegrationStatuses(githubSessionCookie) {
 }
 
 // server/setupProbe.ts
-var import_node_child_process8 = require("node:child_process");
-var import_node_fs13 = __toESM(require("node:fs"), 1);
+var import_node_child_process10 = require("node:child_process");
+var import_node_fs14 = __toESM(require("node:fs"), 1);
 var import_node_os = __toESM(require("node:os"), 1);
-var import_node_path17 = __toESM(require("node:path"), 1);
+var import_node_path18 = __toESM(require("node:path"), 1);
 function readAppVersion() {
   try {
-    const pkg = JSON.parse(import_node_fs13.default.readFileSync(import_node_path17.default.resolve("package.json"), "utf8"));
+    const pkg = JSON.parse(import_node_fs14.default.readFileSync(import_node_path18.default.resolve("package.json"), "utf8"));
     return pkg.version || "1.0.0";
   } catch {
     return "1.0.0";
@@ -86563,7 +89458,7 @@ function readAppVersion() {
 }
 function probeBinaryVersion(bin, args) {
   try {
-    const out = (0, import_node_child_process8.execFileSync)(bin, args, {
+    const out = (0, import_node_child_process10.execFileSync)(bin, args, {
       encoding: "utf8",
       timeout: 2500,
       windowsHide: true,
@@ -86577,8 +89472,8 @@ function probeBinaryVersion(bin, args) {
 }
 function isDirectoryWritable(dirPath) {
   try {
-    if (!import_node_fs13.default.existsSync(dirPath)) return false;
-    import_node_fs13.default.accessSync(dirPath, import_node_fs13.default.constants.W_OK | import_node_fs13.default.constants.R_OK);
+    if (!import_node_fs14.default.existsSync(dirPath)) return false;
+    import_node_fs14.default.accessSync(dirPath, import_node_fs14.default.constants.W_OK | import_node_fs14.default.constants.R_OK);
     return true;
   } catch {
     return false;
@@ -86656,18 +89551,18 @@ function probeHostEnvironment() {
   candidateMap.set(workspacesDir, {
     path: workspacesDir,
     label: "Active SmartCode Workspaces Root",
-    exists: import_node_fs13.default.existsSync(workspacesDir),
+    exists: import_node_fs14.default.existsSync(workspacesDir),
     writable: isDirectoryWritable(workspacesDir),
     projectCount: projects.filter((p) => p.rootPath.startsWith(workspacesDir)).length
   });
-  const docsWorkspaces = import_node_path17.default.join(import_node_os.default.homedir(), "Documents", "SmartCodeWorkspaces");
+  const docsWorkspaces = import_node_path18.default.join(import_node_os.default.homedir(), "Documents", "SmartCodeWorkspaces");
   if (!candidateMap.has(docsWorkspaces)) {
-    const exists = import_node_fs13.default.existsSync(docsWorkspaces);
+    const exists = import_node_fs14.default.existsSync(docsWorkspaces);
     candidateMap.set(docsWorkspaces, {
       path: docsWorkspaces,
       label: "Windows Default (Documents\\SmartCodeWorkspaces)",
       exists,
-      writable: exists ? isDirectoryWritable(docsWorkspaces) : isDirectoryWritable(import_node_path17.default.dirname(docsWorkspaces)),
+      writable: exists ? isDirectoryWritable(docsWorkspaces) : isDirectoryWritable(import_node_path18.default.dirname(docsWorkspaces)),
       projectCount: projects.filter((p) => p.rootPath.startsWith(docsWorkspaces)).length
     });
   }
@@ -86676,7 +89571,7 @@ function probeHostEnvironment() {
       candidateMap.set(proj.rootPath, {
         path: proj.rootPath,
         label: `Project: ${proj.name}`,
-        exists: import_node_fs13.default.existsSync(proj.rootPath),
+        exists: import_node_fs14.default.existsSync(proj.rootPath),
         writable: isDirectoryWritable(proj.rootPath),
         projectCount: 1
       });
@@ -86719,6 +89614,23 @@ var STATE_COOKIE_BASE = {
   sameSite: "none",
   path: "/auth/callback"
 };
+function getGitHubTokenUrl() {
+  return process.env["SMARTCODE_GITHUB_OAUTH_TOKEN_URL"]?.trim() || GITHUB_TOKEN_URL;
+}
+function sendGitHubRouteError(res, err, fallback = "GitHub API request failed") {
+  if (err instanceof GitHubApiError) {
+    res.status(err.status).json({
+      error: err.message,
+      code: err.code,
+      rateLimitRemaining: err.rateLimitRemaining,
+      rateLimitReset: err.rateLimitReset,
+      requiredScopes: err.requiredScopes,
+      grantedScopes: err.grantedScopes
+    });
+    return;
+  }
+  res.status(400).json({ error: err instanceof Error ? err.message : fallback });
+}
 function createApp() {
   getDb();
   recoverInterruptedStateOnStartup();
@@ -86734,7 +89646,14 @@ function createApp() {
   }
   const app = (0, import_express.default)();
   app.set("trust proxy", 1);
-  app.use(import_express.default.json({ limit: "4mb" }));
+  app.use(
+    import_express.default.json({
+      limit: "4mb",
+      verify: (req, _res, buf) => {
+        req.rawBody = buf;
+      }
+    })
+  );
   app.use((0, import_cookie_parser.default)());
   app.get("/api/health", (_req, res) => {
     res.json({
@@ -86789,95 +89708,214 @@ function createApp() {
     const state = typeof req.query["state"] === "string" ? req.query["state"] : void 0;
     const stateNonce = req.cookies?.[STATE_COOKIE_NAME];
     res.clearCookie(STATE_COOKIE_NAME, STATE_COOKIE_BASE);
-    if (error || !code || !consumeOAuthState(state, stateNonce)) {
+    const stateValidation = consumeOAuthStateWithPkce(state, stateNonce);
+    if (error || !code || !stateValidation.valid) {
       res.status(400).type("html").send(renderOAuthCallbackHtml(false, error || "Invalid or expired OAuth state"));
       return;
     }
     try {
-      const tokenResp = await fetch(GITHUB_TOKEN_URL, {
+      const tokenParams = new URLSearchParams({
+        grant_type: "authorization_code",
+        client_id: process.env["GITHUB_CLIENT_ID"] || "",
+        client_secret: process.env["GITHUB_CLIENT_SECRET"] || "",
+        code,
+        redirect_uri: getRequestRedirectUri(req, "/auth/callback")
+      });
+      if (stateValidation.codeVerifier) {
+        tokenParams.set("code_verifier", stateValidation.codeVerifier);
+      }
+      const tokenResp = await fetch(getGitHubTokenUrl(), {
         method: "POST",
         headers: {
           Accept: "application/json",
           "Content-Type": "application/x-www-form-urlencoded"
         },
-        body: new URLSearchParams({
-          grant_type: "authorization_code",
-          client_id: process.env["GITHUB_CLIENT_ID"] || "",
-          client_secret: process.env["GITHUB_CLIENT_SECRET"] || "",
-          code,
-          redirect_uri: getRedirectUri("/auth/callback")
-        })
+        body: tokenParams
       });
       const tokenData = await tokenResp.json();
       if (!tokenResp.ok || !tokenData.access_token) {
         throw new Error(tokenData.error || "GitHub token exchange failed");
       }
+      const tokenScopes = tokenData.scope ? tokenData.scope.split(/[,\s]+/).map((s2) => s2.trim()).filter(Boolean) : [];
       let login;
+      let accountName = null;
+      let profileScopes = [];
       try {
         const profile = await fetchGitHubProfile(tokenData.access_token);
         login = profile.login;
+        accountName = profile.name;
+        profileScopes = profile.grantedScopes;
       } catch {
         login = void 0;
       }
-      const sessionId = import_node_crypto7.default.randomBytes(32).toString("hex");
-      saveGitHubSession(sessionId, tokenData.access_token, login);
+      const grantedScopes = Array.from(/* @__PURE__ */ new Set([...tokenScopes, ...profileScopes]));
+      const sessionId = import_node_crypto8.default.randomBytes(32).toString("hex");
+      saveGitHubSession(sessionId, tokenData.access_token, login, {
+        accountName,
+        grantedScopes
+      });
       res.cookie(SESSION_COOKIE_NAME, sessionId, {
         ...BASE_COOKIE_OPTIONS,
         maxAge: 7 * 24 * 60 * 60 * 1e3
       });
-      logActivity(null, "github", `Connected GitHub account${login ? ` (@${login})` : ""}`, "success");
+      logActivity(null, "github", `Connected GitHub account${login ? ` (@${login})` : ""} via OAuth PKCE`, "success");
       res.type("html").send(renderOAuthCallbackHtml(true));
     } catch (err) {
       console.error("GitHub OAuth callback error:", err);
       res.status(500).type("html").send(renderOAuthCallbackHtml(false, "GitHub token exchange failed"));
     }
   });
-  app.get("/api/github/auth/url", requireAuth, (_req, res) => {
+  app.post("/api/github/webhooks", (req, res) => {
+    const reqWithRaw = req;
+    const rawBody = reqWithRaw.rawBody ?? Buffer.from(JSON.stringify(req.body || {}), "utf8");
+    const deliveryId = req.header("x-github-delivery") || void 0;
+    const eventType = req.header("x-github-event") || void 0;
+    const signatureHeader = req.header("x-hub-signature-256") || void 0;
+    const result = processGitHubWebhookDelivery({
+      deliveryId,
+      eventType,
+      signatureHeader,
+      rawBody,
+      payload: req.body && typeof req.body === "object" ? req.body : {}
+    });
+    if (!result.accepted) {
+      res.status(result.statusCode).json({ error: result.error });
+      return;
+    }
+    res.status(result.statusCode).json({
+      accepted: true,
+      duplicate: result.duplicate,
+      event: result.event
+    });
+  });
+  app.get("/api/github/auth/url", requireAuth, (req, res) => {
     const clientId = process.env["GITHUB_CLIENT_ID"]?.trim();
     const clientSecret = process.env["GITHUB_CLIENT_SECRET"]?.trim();
+    const callbackUrl = getRequestRedirectUri(req, "/auth/callback");
     if (!clientId || !clientSecret) {
       res.status(400).json({
-        error: "GitHub OAuth is not configured on this server. Add GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in Settings > Secrets.",
-        callbackUrl: getRedirectUri("/auth/callback")
+        error: "GitHub OAuth is not configured on this server. Add GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in server environment secrets.",
+        callbackUrl,
+        requiredScopes: REQUIRED_GITHUB_SCOPES
       });
       return;
     }
-    const { state, nonce } = createOAuthState();
+    const { state, nonce, codeChallenge } = createOAuthState();
     res.cookie(STATE_COOKIE_NAME, nonce, {
       ...STATE_COOKIE_BASE,
       maxAge: 10 * 60 * 1e3
     });
     const params = new URLSearchParams({
       client_id: clientId,
-      redirect_uri: getRedirectUri("/auth/callback"),
+      redirect_uri: callbackUrl,
       response_type: "code",
       scope: GITHUB_SCOPE,
-      state
+      state,
+      code_challenge: codeChallenge,
+      code_challenge_method: "S256"
     });
-    res.json({ url: `${GITHUB_AUTHORIZE_URL}?${params.toString()}` });
+    res.json({
+      url: `${GITHUB_AUTHORIZE_URL}?${params.toString()}`,
+      pkceSupported: true,
+      callbackUrl,
+      requiredScopes: REQUIRED_GITHUB_SCOPES
+    });
   });
-  app.get("/api/github/status", requireAuth, (req, res) => {
+  app.get("/api/github/status", requireAuth, async (req, res) => {
     const sid = req.cookies?.[SESSION_COOKIE_NAME];
     const session = getGitHubSession(sid);
+    const oauthConfigured = Boolean(
+      process.env["GITHUB_CLIENT_ID"]?.trim() && process.env["GITHUB_CLIENT_SECRET"]?.trim()
+    );
+    const callbackUrl = getRequestRedirectUri(req, "/auth/callback");
+    if (!session) {
+      res.json({
+        connected: false,
+        accountLogin: null,
+        accountName: null,
+        grantedScopes: [],
+        requiredScopes: REQUIRED_GITHUB_SCOPES,
+        oauthConfigured,
+        pkceSupported: true,
+        tokenValid: null,
+        tokenState: oauthConfigured ? "disconnected" : "unconfigured",
+        callbackUrl,
+        warning: null
+      });
+      return;
+    }
+    const shouldVerify = req.query["verify"] === "true" || req.query["verify"] === "1";
+    if (!shouldVerify) {
+      res.json({
+        connected: true,
+        accountLogin: session.accountLogin || null,
+        accountName: session.accountName ?? null,
+        grantedScopes: session.grantedScopes,
+        requiredScopes: REQUIRED_GITHUB_SCOPES,
+        oauthConfigured,
+        pkceSupported: true,
+        tokenValid: null,
+        tokenState: "connected",
+        callbackUrl,
+        warning: null
+      });
+      return;
+    }
+    const verification = await verifyGitHubToken(session.accessToken);
+    if (verification.expiredOrRevoked) {
+      deleteGitHubSession(sid);
+      res.clearCookie(SESSION_COOKIE_NAME, BASE_COOKIE_OPTIONS);
+      res.json({
+        connected: false,
+        accountLogin: null,
+        accountName: null,
+        grantedScopes: [],
+        requiredScopes: REQUIRED_GITHUB_SCOPES,
+        oauthConfigured,
+        pkceSupported: true,
+        tokenValid: false,
+        tokenState: "expired_or_revoked",
+        callbackUrl,
+        warning: verification.warning
+      });
+      return;
+    }
+    if (verification.valid && sid) {
+      updateGitHubSessionMetadata(sid, {
+        accountLogin: verification.accountLogin ?? session.accountLogin,
+        accountName: verification.accountName,
+        grantedScopes: verification.grantedScopes.length > 0 ? verification.grantedScopes : session.grantedScopes
+      });
+    }
     res.json({
-      connected: Boolean(session),
-      accountLogin: session?.accountLogin || null,
-      oauthConfigured: Boolean(
-        process.env["GITHUB_CLIENT_ID"]?.trim() && process.env["GITHUB_CLIENT_SECRET"]?.trim()
-      ),
-      callbackUrl: getRedirectUri("/auth/callback")
+      connected: true,
+      accountLogin: verification.accountLogin ?? session.accountLogin ?? null,
+      accountName: verification.accountName ?? session.accountName ?? null,
+      grantedScopes: verification.grantedScopes.length > 0 ? verification.grantedScopes : session.grantedScopes,
+      requiredScopes: REQUIRED_GITHUB_SCOPES,
+      oauthConfigured,
+      pkceSupported: true,
+      tokenValid: verification.valid,
+      tokenState: "connected",
+      callbackUrl,
+      warning: verification.warning
     });
   });
-  app.post("/api/github/disconnect", requireAuth, (req, res) => {
-    if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+  app.post("/api/github/disconnect", requireAuth, async (req, res) => {
+    if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
       res.status(403).json({ error: "Forbidden origin" });
       return;
     }
     const sid = req.cookies?.[SESSION_COOKIE_NAME];
+    const session = getGitHubSession(sid);
+    let remoteRevoked = false;
+    if (session) {
+      remoteRevoked = await revokeGitHubOAuthToken(session.accessToken);
+    }
     deleteGitHubSession(sid);
     res.clearCookie(SESSION_COOKIE_NAME, BASE_COOKIE_OPTIONS);
-    logActivity(null, "github", "Disconnected GitHub OAuth session", "info");
-    res.json({ ok: true });
+    logActivity(null, "github", "Disconnected and purged GitHub OAuth session", "info");
+    res.json({ ok: true, remoteRevoked });
   });
   app.get("/api/settings/execution-mode", requireAuth, (_req, res) => {
     res.json({ executionPolicy: getExecutionPolicy() });
@@ -86993,7 +90031,7 @@ function createApp() {
       shell: detectShellCapabilities(),
       dataDir: getDataDir(),
       workspacesDir: getWorkspacesDir(),
-      callbackUrl: getRedirectUri("/auth/callback")
+      callbackUrl: getRequestRedirectUri(req, "/auth/callback")
     });
   });
   app.get("/api/setup/status", requireAuth, (_req, res) => {
@@ -87129,7 +90167,7 @@ function createApp() {
         patch.decisions = raw["decisions"].slice(0, 100).map((d) => {
           const obj = d || {};
           return {
-            id: String(obj["id"] || `dec_${import_node_crypto7.default.randomBytes(4).toString("hex")}`),
+            id: String(obj["id"] || `dec_${import_node_crypto8.default.randomBytes(4).toString("hex")}`),
             title: String(obj["title"] || "").slice(0, 300),
             rationale: String(obj["rationale"] || "").slice(0, 2e3),
             createdAt: String(obj["createdAt"] || (/* @__PURE__ */ new Date()).toISOString())
@@ -87142,7 +90180,7 @@ function createApp() {
           const sev = obj["severity"] === "high" || obj["severity"] === "medium" ? obj["severity"] : "low";
           const status = obj["status"] === "resolved" ? "resolved" : "open";
           return {
-            id: String(obj["id"] || `iss_${import_node_crypto7.default.randomBytes(4).toString("hex")}`),
+            id: String(obj["id"] || `iss_${import_node_crypto8.default.randomBytes(4).toString("hex")}`),
             title: String(obj["title"] || "").slice(0, 300),
             severity: sev,
             status,
@@ -88647,7 +91685,12 @@ function createApp() {
     }
   });
   app.get("/api/projects/:id/approvals", requireAuth, (req, res) => {
-    res.json({ approvals: listApprovals(String(req.params["id"])) });
+    const project = getProjectById(String(req.params["id"]));
+    if (!project) {
+      res.status(404).json({ error: "Project not found" });
+      return;
+    }
+    res.json({ approvals: listApprovals(project.id) });
   });
   app.post("/api/approvals/:id/resolve", requireAuth, async (req, res) => {
     try {
@@ -88702,14 +91745,68 @@ function createApp() {
           refreshProjectFolderMemory(project.id);
           executionResult = { deleted: relPath };
         }
-      } else if (approval.actionType === "git_push") {
+      } else if (approval.actionType === "git_push" || approval.actionType === "git_push_force") {
+        const sid = req.cookies?.[SESSION_COOKIE_NAME];
+        const gh = getGitHubSession(sid);
+        const isForce = approval.actionType === "git_push_force";
         executionResult = executeApprovedGitPush(
           approval.projectId,
           String(approval.payload["remote"] || "origin"),
-          approval.payload["branch"] ? String(approval.payload["branch"]) : void 0
+          approval.payload["branch"] ? String(approval.payload["branch"]) : void 0,
+          {
+            force: isForce,
+            confirmForcePush: isForce ? approval.payload["confirmForcePush"] === true : false,
+            accessToken: gh?.accessToken
+          }
         );
+        try {
+          syncProjectKnowledgeGraph(approval.projectId);
+        } catch {
+        }
+      } else if (approval.actionType === "git_branch_delete") {
+        executionResult = deleteGitBranch(approval.projectId, String(approval.payload["name"] || ""), {
+          confirmDelete: true,
+          force: Boolean(approval.payload["force"])
+        });
+      } else if (approval.actionType === "github_issue_write") {
+        if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
+          throw new Error("Forbidden origin for GitHub Issue action.");
+        }
+        const sid = req.cookies?.[SESSION_COOKIE_NAME];
+        const gh = getGitHubSession(sid);
+        if (!gh) {
+          throw new Error("GitHub account must be connected to modify GitHub issues.");
+        }
+        const op = String(approval.payload["operation"] || "");
+        const ownerRepo = String(approval.payload["ownerRepo"] || "");
+        const issueNumber = Number(approval.payload["issueNumber"] || 0);
+        if (op === "create") {
+          executionResult = await createGitHubIssue(gh.accessToken, ownerRepo, {
+            title: String(approval.payload["title"] || ""),
+            body: String(approval.payload["body"] || ""),
+            labels: Array.isArray(approval.payload["labels"]) ? approval.payload["labels"] : void 0,
+            assignees: Array.isArray(approval.payload["assignees"]) ? approval.payload["assignees"] : void 0
+          });
+        } else if (op === "comment") {
+          executionResult = await addGitHubIssueComment(
+            gh.accessToken,
+            ownerRepo,
+            issueNumber,
+            String(approval.payload["body"] || "")
+          );
+        } else if (op === "update") {
+          executionResult = await updateGitHubIssue(gh.accessToken, ownerRepo, issueNumber, {
+            title: approval.payload["title"] ? String(approval.payload["title"]) : void 0,
+            body: approval.payload["body"] !== void 0 ? String(approval.payload["body"]) : void 0,
+            state: approval.payload["state"] === "open" || approval.payload["state"] === "closed" ? approval.payload["state"] : void 0,
+            labels: Array.isArray(approval.payload["labels"]) ? approval.payload["labels"] : void 0,
+            assignees: Array.isArray(approval.payload["assignees"]) ? approval.payload["assignees"] : void 0
+          });
+        } else {
+          throw new Error(`Unsupported GitHub issue operation "${op}".`);
+        }
       } else if (approval.actionType === "github_pr") {
-        if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+        if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
           throw new Error("Forbidden origin for GitHub Pull Request action.");
         }
         const sid = req.cookies?.[SESSION_COOKIE_NAME];
@@ -88717,16 +91814,113 @@ function createApp() {
         if (!gh) {
           throw new Error("GitHub account must be connected to create a Pull Request.");
         }
-        executionResult = await createGitHubPullRequest(
+        const ownerRepo = String(approval.payload["ownerRepo"]);
+        const headBranch = String(approval.payload["head"]);
+        const baseBranch = String(approval.payload["base"] || "main");
+        const createdPr = await createGitHubPullRequest(gh.accessToken, ownerRepo, {
+          title: String(approval.payload["title"]),
+          body: String(approval.payload["body"] || ""),
+          head: headBranch,
+          base: baseBranch,
+          draft: Boolean(approval.payload["draft"])
+        });
+        const draftId = approval.payload["draftId"] ? String(approval.payload["draftId"]) : null;
+        let linkedIssues = [];
+        let changedFiles = [];
+        if (draftId) {
+          try {
+            const draft = assertGitHubPrDraftBelongsToProject(draftId, approval.projectId);
+            linkedIssues = draft.linkedIssues;
+            changedFiles = draft.changedFiles;
+            updateGitHubPrDraft(draftId, {
+              status: "published",
+              prNumber: createdPr.number,
+              prUrl: createdPr.htmlUrl
+            });
+          } catch {
+          }
+        }
+        if (linkedIssues.length > 0) {
+          try {
+            const runs = listGitHubIssueRuns(approval.projectId, 30);
+            for (const run of runs) {
+              if (run.ownerRepo.toLowerCase() === ownerRepo.toLowerCase() && linkedIssues.includes(run.issueNumber)) {
+                updateGitHubIssueRun(run.id, { prNumber: createdPr.number, prUrl: createdPr.htmlUrl });
+              }
+            }
+          } catch {
+          }
+        }
+        try {
+          createMemoryEntry({
+            projectId: approval.projectId,
+            category: "implementation_decisions",
+            title: `Published GitHub PR #${createdPr.number}: ${createdPr.title.slice(0, 80)}`,
+            content: `Created Pull Request #${createdPr.number} (${headBranch} -> ${baseBranch}) on ${ownerRepo}. URL: ${createdPr.htmlUrl}`,
+            sourceReference: `github:pr:${ownerRepo}#${createdPr.number}`,
+            importanceScore: 80,
+            verificationStatus: "verified_fact",
+            relatedFiles: changedFiles,
+            changedBy: "github_pr_published",
+            changeReason: "Approved Pull Request published to GitHub"
+          });
+          syncProjectKnowledgeGraph(approval.projectId);
+        } catch {
+        }
+        executionResult = createdPr;
+      } else if (approval.actionType === "github_pr_merge") {
+        if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
+          throw new Error("Forbidden origin for GitHub Pull Request merge.");
+        }
+        const sid = req.cookies?.[SESSION_COOKIE_NAME];
+        const gh = getGitHubSession(sid);
+        if (!gh) {
+          throw new Error("GitHub account must be connected to merge a Pull Request.");
+        }
+        const ownerRepo = String(approval.payload["ownerRepo"] || "");
+        const prNumber = Number(approval.payload["prNumber"] || 0);
+        const [repoInfo, prDetail] = await Promise.all([
+          getGitHubRepo(gh.accessToken, ownerRepo),
+          getGitHubPullRequestDetail(gh.accessToken, ownerRepo, prNumber)
+        ]);
+        if (repoInfo.permissions && !repoInfo.permissions.push && !repoInfo.permissions.admin) {
+          throw new Error(`Insufficient GitHub permissions to merge PR #${prNumber} on ${ownerRepo}.`);
+        }
+        if (prDetail.merged || prDetail.state !== "open") {
+          throw new Error(`Pull Request #${prNumber} is ${prDetail.merged ? "already merged" : `not open (${prDetail.state})`}.`);
+        }
+        if (prDetail.mergeable === false || prDetail.mergeableState === "dirty") {
+          throw new Error(`Pull Request #${prNumber} has merge conflicts or is not mergeable.`);
+        }
+        const mergeResult = await mergeGitHubPullRequest(
           gh.accessToken,
-          String(approval.payload["ownerRepo"]),
+          ownerRepo,
+          prNumber,
           {
-            title: String(approval.payload["title"]),
-            body: String(approval.payload["body"] || ""),
-            head: String(approval.payload["head"]),
-            base: String(approval.payload["base"] || "main")
+            mergeMethod: approval.payload["mergeMethod"] === "squash" || approval.payload["mergeMethod"] === "rebase" ? approval.payload["mergeMethod"] : "merge",
+            commitTitle: approval.payload["commitTitle"] ? String(approval.payload["commitTitle"]) : void 0,
+            commitMessage: approval.payload["commitMessage"] ? String(approval.payload["commitMessage"]) : void 0
           }
         );
+        if (mergeResult.merged) {
+          try {
+            createMemoryEntry({
+              projectId: approval.projectId,
+              category: "completed_features",
+              title: `Merged PR #${prNumber}: ${prDetail.title.slice(0, 80)}`,
+              content: `Merged Pull Request #${prNumber} (${prDetail.headRef} -> ${prDetail.baseRef}) into ${ownerRepo}. SHA: ${mergeResult.sha || "unknown"}.`,
+              sourceReference: `github:pr:${ownerRepo}#${prNumber}`,
+              importanceScore: 86,
+              verificationStatus: "verified_fact",
+              relatedFiles: prDetail.files.map((f3) => f3.filename).slice(0, 15),
+              changedBy: "github_pr_merged",
+              changeReason: "Approved Pull Request merged on GitHub"
+            });
+            syncProjectKnowledgeGraph(approval.projectId);
+          } catch {
+          }
+        }
+        executionResult = mergeResult;
       }
       logActivity(approval.projectId, "security", `Approved & executed: ${approval.title}`, "success");
       res.json({ approval: updated, executionResult });
@@ -88740,7 +91934,7 @@ function createApp() {
       res.status(404).json({ error: "Project not found" });
       return;
     }
-    res.json({ git: getLocalGitStatus(project.rootPath) });
+    res.json({ git: getLocalGitStatus(project.rootPath, project.id) });
   });
   app.post("/api/projects/:id/git/init", requireAuth, (req, res) => {
     try {
@@ -88749,27 +91943,208 @@ function createApp() {
       res.status(400).json({ error: err instanceof Error ? err.message : "Git init failed" });
     }
   });
-  app.post("/api/projects/:id/git/branch", requireAuth, (req, res) => {
+  app.get("/api/projects/:id/git/diff", requireAuth, (req, res) => {
     try {
-      const { name, mode = "create" } = req.body;
-      const git = mode === "checkout" ? checkoutGitBranch(String(req.params["id"]), String(name || "")) : createGitBranch(String(req.params["id"]), String(name || ""));
-      res.json({ git });
+      const projectId = String(req.params["id"]);
+      const filePath = typeof req.query["filePath"] === "string" ? req.query["filePath"] : void 0;
+      const staged = req.query["staged"] === "true" || req.query["staged"] === "1";
+      const baseRef = typeof req.query["baseRef"] === "string" ? req.query["baseRef"] : void 0;
+      const targetRef = typeof req.query["targetRef"] === "string" ? req.query["targetRef"] : void 0;
+      const diff = getGitFileDiff(projectId, { filePath, staged, baseRef, targetRef });
+      res.json({ diff });
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : "Branch action failed" });
+      res.status(400).json({ error: err instanceof Error ? err.message : "Failed to inspect Git diff" });
+    }
+  });
+  app.get("/api/projects/:id/git/file", requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params["id"]);
+      const filePath = String(req.query["filePath"] || "");
+      const ref = String(req.query["ref"] || "HEAD");
+      res.json(getGitFileAtRef(projectId, filePath, ref));
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Failed to inspect file revision" });
+    }
+  });
+  app.post("/api/projects/:id/git/stage", requireAuth, (req, res) => {
+    try {
+      const { paths } = req.body || {};
+      res.json({ git: stageGitFiles(String(req.params["id"]), paths) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Git stage failed" });
+    }
+  });
+  app.post("/api/projects/:id/git/stage-patch", requireAuth, (req, res) => {
+    try {
+      const { filePath, patch } = req.body || {};
+      res.json({ git: stageGitPatch(String(req.params["id"]), String(filePath || ""), String(patch || "")) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Git hunk stage failed" });
+    }
+  });
+  app.post("/api/projects/:id/git/unstage", requireAuth, (req, res) => {
+    try {
+      const { paths } = req.body || {};
+      res.json({ git: unstageGitFiles(String(req.params["id"]), paths) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Git unstage failed" });
+    }
+  });
+  app.post("/api/projects/:id/git/discard", requireAuth, (req, res) => {
+    try {
+      const { paths, confirmDiscard } = req.body || {};
+      res.json({
+        git: discardGitChanges(String(req.params["id"]), {
+          paths: Array.isArray(paths) ? paths : [],
+          confirmDiscard
+        })
+      });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Git discard failed" });
+    }
+  });
+  app.post("/api/projects/:id/git/commit/suggest", requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params["id"]);
+      const { useAi, provider } = req.body || {};
+      const result = useAi ? await generateAiCommitMessage(projectId, provider ? normalizeProviderId(provider) : void 0) : suggestCommitMessage(projectId);
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Failed to suggest commit message" });
     }
   });
   app.post("/api/projects/:id/git/commit", requireAuth, (req, res) => {
     try {
-      const { message } = req.body;
-      const git = commitGitChanges(String(req.params["id"]), String(message || ""));
+      const { message, stageAll, selectedPaths, amend, confirmAmend } = req.body || {};
+      const git = commitGitChanges(String(req.params["id"]), String(message || ""), {
+        stageAll,
+        selectedPaths,
+        amend,
+        confirmAmend
+      });
       res.json({ git });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : "Commit failed" });
     }
   });
+  app.get("/api/projects/:id/git/commits/:hash", requireAuth, (req, res) => {
+    try {
+      const commit = getGitCommitDetail(String(req.params["id"]), String(req.params["hash"]));
+      res.json({ commit });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Failed to load commit details" });
+    }
+  });
+  app.get("/api/projects/:id/git/compare", requireAuth, (req, res) => {
+    try {
+      const base = String(req.query["base"] || "");
+      const target = String(req.query["target"] || "");
+      res.json(compareGitRefs(String(req.params["id"]), base, target));
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Branch comparison failed" });
+    }
+  });
+  app.post("/api/projects/:id/git/revert", requireAuth, (req, res) => {
+    try {
+      const { hash, confirmRevert } = req.body || {};
+      res.json({
+        git: revertGitCommit(String(req.params["id"]), String(hash || ""), { confirmRevert })
+      });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Git revert failed" });
+    }
+  });
+  app.post("/api/projects/:id/git/branch", requireAuth, (req, res) => {
+    try {
+      const { name, mode = "create", confirmWithUncommitted } = req.body || {};
+      const git = mode === "checkout" ? checkoutGitBranch(String(req.params["id"]), String(name || ""), {
+        confirmWithUncommitted
+      }) : createGitBranch(String(req.params["id"]), String(name || ""));
+      res.json({ git });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Branch action failed" });
+    }
+  });
+  app.post("/api/projects/:id/git/branch/rename", requireAuth, (req, res) => {
+    try {
+      const { oldName, newName } = req.body || {};
+      res.json({
+        git: renameGitBranch(String(req.params["id"]), String(oldName || ""), String(newName || ""))
+      });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Branch rename failed" });
+    }
+  });
+  app.post("/api/projects/:id/git/branch/upstream", requireAuth, (req, res) => {
+    try {
+      const { branch, upstream } = req.body || {};
+      res.json({
+        git: setGitBranchUpstream(
+          String(req.params["id"]),
+          String(branch || ""),
+          String(upstream || "")
+        )
+      });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Failed to set upstream branch" });
+    }
+  });
+  app.post("/api/projects/:id/git/branch/delete", requireAuth, (req, res) => {
+    try {
+      const project = getProjectById(String(req.params["id"]));
+      if (!project) {
+        res.status(404).json({ error: "Project not found" });
+        return;
+      }
+      const { name, force, confirmDelete, queueApproval } = req.body || {};
+      if (queueApproval) {
+        const approval = createApproval({
+          projectId: project.id,
+          actionType: "git_branch_delete",
+          title: `Approve Delete Branch "${String(name || "")}"`,
+          description: `Delete local Git branch "${String(name || "")}"${force ? " (force)" : ""}.`,
+          payload: { name: String(name || ""), force: Boolean(force) },
+          riskLevel: force ? "high" : "medium"
+        });
+        res.status(202).json({ approval });
+        return;
+      }
+      res.json({
+        git: deleteGitBranch(project.id, String(name || ""), { confirmDelete, force })
+      });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Branch delete failed" });
+    }
+  });
+  app.post("/api/projects/:id/git/remotes", requireAuth, (req, res) => {
+    try {
+      const { name = "origin", url } = req.body || {};
+      res.json({ git: connectGitRemote(String(req.params["id"]), { name, url: String(url || "") }) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Failed to configure remote" });
+    }
+  });
+  app.post("/api/projects/:id/git/fetch", requireAuth, (req, res) => {
+    try {
+      const sid = req.cookies?.[SESSION_COOKIE_NAME];
+      const gh = getGitHubSession(sid);
+      const { remote = "origin" } = req.body || {};
+      res.json(fetchGitRemote(String(req.params["id"]), remote, gh?.accessToken));
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Git fetch failed" });
+    }
+  });
   app.post("/api/projects/:id/git/pull", requireAuth, (req, res) => {
     try {
-      const output = pullGitChanges(String(req.params["id"]));
+      const sid = req.cookies?.[SESSION_COOKIE_NAME];
+      const gh = getGitHubSession(sid);
+      const { remote, branch, confirmWithUncommitted } = req.body || {};
+      const output = pullGitChanges(String(req.params["id"]), {
+        remote,
+        branch,
+        confirmWithUncommitted,
+        accessToken: gh?.accessToken
+      });
       res.json({ output });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : "Pull failed" });
@@ -88777,19 +92152,78 @@ function createApp() {
   });
   app.post("/api/projects/:id/git/push-request", requireAuth, (req, res) => {
     try {
-      const projectId = String(req.params["id"]);
-      const { remote = "origin", branch } = req.body;
+      const project = getProjectById(String(req.params["id"]));
+      if (!project) {
+        res.status(404).json({ error: "Project not found" });
+        return;
+      }
+      const { remote = "origin", branch, force, confirmForcePush } = req.body || {};
+      if (force && confirmForcePush !== true) {
+        res.status(400).json({
+          error: "Requesting a force push requires explicit acknowledgment (confirmForcePush: true)."
+        });
+        return;
+      }
       const approval = createApproval({
-        projectId,
-        actionType: "git_push",
-        title: `Approve Git Push (${remote}${branch ? `/${branch}` : ""})`,
-        description: "Pushing local commits to a remote Git repository requires explicit user approval.",
-        payload: { remote, branch },
-        riskLevel: "medium"
+        projectId: project.id,
+        actionType: force ? "git_push_force" : "git_push",
+        title: `Approve Git ${force ? "Force Push" : "Push"} (${remote}${branch ? `/${branch}` : ""})`,
+        description: force ? "Force-pushing (--force-with-lease) can overwrite remote commit history and requires explicit high-risk approval." : "Pushing local commits to a remote Git repository requires explicit user approval.",
+        payload: { remote, branch, force: Boolean(force), confirmForcePush: Boolean(confirmForcePush) },
+        riskLevel: force ? "high" : "medium"
       });
       res.status(202).json({ approval });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : "Push request failed" });
+    }
+  });
+  app.get("/api/projects/:id/git/conflicts", requireAuth, (req, res) => {
+    try {
+      res.json({ conflicts: listGitConflicts(String(req.params["id"])) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Failed to inspect conflicts" });
+    }
+  });
+  app.post("/api/projects/:id/git/conflicts/resolve", requireAuth, (req, res) => {
+    try {
+      const { filePath, strategy, content, stageAfter } = req.body || {};
+      const git = resolveGitConflictFile(String(req.params["id"]), {
+        filePath: String(filePath || ""),
+        strategy: strategy || "custom",
+        content,
+        stageAfter
+      });
+      res.json({ git });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Conflict resolution failed" });
+    }
+  });
+  app.post("/api/projects/:id/git/conflicts/ai-propose", requireAuth, async (req, res) => {
+    try {
+      const { filePath, provider } = req.body || {};
+      const proposal = await proposeAiConflictResolution(
+        String(req.params["id"]),
+        String(filePath || ""),
+        provider ? normalizeProviderId(provider) : void 0
+      );
+      res.json({ proposal });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "AI conflict preview failed" });
+    }
+  });
+  app.post("/api/projects/:id/git/merge/abort", requireAuth, (req, res) => {
+    try {
+      res.json({ git: abortGitMerge(String(req.params["id"])) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Failed to abort merge" });
+    }
+  });
+  app.post("/api/projects/:id/git/merge/continue", requireAuth, (req, res) => {
+    try {
+      const { message } = req.body || {};
+      res.json({ git: continueGitMerge(String(req.params["id"]), message) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Failed to complete merge" });
     }
   });
   app.get("/api/github/repos", requireAuth, async (req, res) => {
@@ -88800,15 +92234,53 @@ function createApp() {
         res.status(401).json({ error: "GitHub account is not connected." });
         return;
       }
-      const repos = await listGitHubRepos(gh.accessToken);
+      const sort = req.query["sort"] === "created" || req.query["sort"] === "pushed" || req.query["sort"] === "full_name" ? req.query["sort"] : "updated";
+      const visibility = req.query["visibility"] === "public" || req.query["visibility"] === "private" ? req.query["visibility"] : "all";
+      const query = typeof req.query["query"] === "string" ? req.query["query"] : void 0;
+      const repos = await listGitHubRepos(gh.accessToken, { sort, visibility, query });
       res.json({ repos });
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : "Failed to list repos" });
+      sendGitHubRouteError(res, err, "Failed to list repos");
+    }
+  });
+  app.get("/api/github/repo", requireAuth, async (req, res) => {
+    try {
+      const sid = req.cookies?.[SESSION_COOKIE_NAME];
+      const gh = getGitHubSession(sid);
+      if (!gh) {
+        res.status(401).json({ error: "GitHub account is not connected." });
+        return;
+      }
+      const repoName = String(req.query["repo"] || "");
+      const [repo, branches] = await Promise.all([
+        getGitHubRepo(gh.accessToken, repoName),
+        listGitHubRepoBranches(gh.accessToken, repoName)
+      ]);
+      res.json({ repo, branches });
+    } catch (err) {
+      sendGitHubRouteError(res, err, "Failed to load repository details");
+    }
+  });
+  app.get("/api/github/compare", requireAuth, async (req, res) => {
+    try {
+      const sid = req.cookies?.[SESSION_COOKIE_NAME];
+      const gh = getGitHubSession(sid);
+      if (!gh) {
+        res.status(401).json({ error: "GitHub account is not connected." });
+        return;
+      }
+      const repo = String(req.query["repo"] || "");
+      const base = String(req.query["base"] || "main");
+      const head = String(req.query["head"] || "");
+      const comparison = await compareGitHubBranches(gh.accessToken, repo, base, head);
+      res.json({ comparison });
+    } catch (err) {
+      sendGitHubRouteError(res, err, "Failed to compare GitHub branches");
     }
   });
   app.post("/api/github/repos", requireAuth, async (req, res) => {
     try {
-      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
         res.status(403).json({ error: "Forbidden origin" });
         return;
       }
@@ -88826,16 +92298,24 @@ function createApp() {
       });
       res.status(201).json({ repo });
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : "Failed to create repo" });
+      sendGitHubRouteError(res, err, "Failed to create repo");
+    }
+  });
+  app.post("/api/github/clone/preview", requireAuth, (req, res) => {
+    try {
+      const { repo, targetDirName } = req.body || {};
+      res.json({ preview: previewCloneDestination(String(repo || ""), { customDirName: targetDirName }) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Invalid clone repository" });
     }
   });
   app.post("/api/github/clone", requireAuth, (req, res) => {
     try {
-      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
         res.status(403).json({ error: "Forbidden origin" });
         return;
       }
-      const { repo, projectName } = req.body;
+      const { repo, projectName, targetDirName } = req.body;
       if (!repo || typeof repo !== "string") {
         res.status(400).json({ error: "GitHub repository (owner/repo or https://github.com/owner/repo) is required." });
         return;
@@ -88845,7 +92325,8 @@ function createApp() {
       const project = cloneGitHubRepoToWorkspace({
         repoInput: repo,
         accessToken: gh?.accessToken,
-        projectName
+        projectName,
+        targetDirName
       });
       res.status(201).json({ project });
     } catch (err) {
@@ -88861,15 +92342,304 @@ function createApp() {
         return;
       }
       const repo = String(req.query["repo"] || "");
-      const issues = await listGitHubIssues(gh.accessToken, repo);
+      const state = req.query["state"] === "closed" || req.query["state"] === "all" ? req.query["state"] : "open";
+      const labels = typeof req.query["labels"] === "string" ? req.query["labels"] : void 0;
+      const assignee = typeof req.query["assignee"] === "string" ? req.query["assignee"] : void 0;
+      const query = typeof req.query["query"] === "string" ? req.query["query"] : void 0;
+      const issues = await listGitHubIssues(gh.accessToken, repo, {
+        state,
+        labels,
+        assignee,
+        query
+      });
       res.json({ issues });
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : "Failed to load issues" });
+      sendGitHubRouteError(res, err, "Failed to load issues");
     }
+  });
+  app.get("/api/github/issues/:number", requireAuth, async (req, res) => {
+    try {
+      const sid = req.cookies?.[SESSION_COOKIE_NAME];
+      const gh = getGitHubSession(sid);
+      if (!gh) {
+        res.status(401).json({ error: "GitHub account is not connected." });
+        return;
+      }
+      const repo = String(req.query["repo"] || "");
+      const issueNumber = Number(req.params["number"]);
+      const issue = await getGitHubIssue(gh.accessToken, repo, issueNumber);
+      res.json({ issue });
+    } catch (err) {
+      sendGitHubRouteError(res, err, "Failed to load issue details");
+    }
+  });
+  app.post("/api/github/issues/create", requireAuth, async (req, res) => {
+    try {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
+        res.status(403).json({ error: "Forbidden origin" });
+        return;
+      }
+      const sid = req.cookies?.[SESSION_COOKIE_NAME];
+      const gh = getGitHubSession(sid);
+      if (!gh) {
+        res.status(401).json({ error: "GitHub account is not connected." });
+        return;
+      }
+      const { ownerRepo, title, body, labels, assignees, confirmed } = req.body || {};
+      if (confirmed !== true) {
+        res.status(400).json({ error: "Creating a GitHub issue requires explicit user confirmation (confirmed: true)." });
+        return;
+      }
+      const issue = await createGitHubIssue(gh.accessToken, String(ownerRepo || ""), {
+        title: String(title || ""),
+        body,
+        labels,
+        assignees
+      });
+      res.status(201).json({ issue });
+    } catch (err) {
+      sendGitHubRouteError(res, err, "Failed to create issue");
+    }
+  });
+  app.patch("/api/github/issues/:number", requireAuth, async (req, res) => {
+    try {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
+        res.status(403).json({ error: "Forbidden origin" });
+        return;
+      }
+      const sid = req.cookies?.[SESSION_COOKIE_NAME];
+      const gh = getGitHubSession(sid);
+      if (!gh) {
+        res.status(401).json({ error: "GitHub account is not connected." });
+        return;
+      }
+      const { ownerRepo, title, body, state, labels, assignees, confirmed } = req.body || {};
+      if (confirmed !== true) {
+        res.status(400).json({ error: "Modifying a GitHub issue requires explicit user confirmation (confirmed: true)." });
+        return;
+      }
+      const issue = await updateGitHubIssue(
+        gh.accessToken,
+        String(ownerRepo || ""),
+        Number(req.params["number"]),
+        { title, body, state, labels, assignees }
+      );
+      res.json({ issue });
+    } catch (err) {
+      sendGitHubRouteError(res, err, "Failed to update issue");
+    }
+  });
+  app.post("/api/github/issues/:number/comments", requireAuth, async (req, res) => {
+    try {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
+        res.status(403).json({ error: "Forbidden origin" });
+        return;
+      }
+      const sid = req.cookies?.[SESSION_COOKIE_NAME];
+      const gh = getGitHubSession(sid);
+      if (!gh) {
+        res.status(401).json({ error: "GitHub account is not connected." });
+        return;
+      }
+      const { ownerRepo, body, confirmed } = req.body || {};
+      if (confirmed !== true) {
+        res.status(400).json({ error: "Posting a comment on GitHub requires explicit user confirmation (confirmed: true)." });
+        return;
+      }
+      const comment = await addGitHubIssueComment(
+        gh.accessToken,
+        String(ownerRepo || ""),
+        Number(req.params["number"]),
+        String(body || "")
+      );
+      res.status(201).json({ comment });
+    } catch (err) {
+      sendGitHubRouteError(res, err, "Failed to post issue comment");
+    }
+  });
+  app.post("/api/projects/:id/github/issues/write-request", requireAuth, (req, res) => {
+    try {
+      const project = getProjectById(String(req.params["id"]));
+      if (!project) {
+        res.status(404).json({ error: "Project not found" });
+        return;
+      }
+      const projectId = project.id;
+      const { operation, ownerRepo, issueNumber, title, body, state, labels, assignees } = req.body || {};
+      if (!operation || !ownerRepo) {
+        res.status(400).json({ error: "operation and ownerRepo are required." });
+        return;
+      }
+      const approval = createApproval({
+        projectId,
+        actionType: "github_issue_write",
+        title: `GitHub Issue ${operation}${issueNumber ? ` #${issueNumber}` : ""}: ${ownerRepo}`,
+        description: `Queued explicit approval for GitHub issue ${operation} on ${ownerRepo}.`,
+        payload: { operation, ownerRepo, issueNumber, title, body, state, labels, assignees },
+        riskLevel: state === "closed" ? "high" : "medium"
+      });
+      res.status(202).json({ approval });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Failed to queue issue write" });
+    }
+  });
+  app.get("/api/github/pulls", requireAuth, async (req, res) => {
+    try {
+      const sid = req.cookies?.[SESSION_COOKIE_NAME];
+      const gh = getGitHubSession(sid);
+      if (!gh) {
+        res.status(401).json({ error: "GitHub account is not connected." });
+        return;
+      }
+      const repo = String(req.query["repo"] || "");
+      const state = req.query["state"] === "closed" || req.query["state"] === "all" ? req.query["state"] : "open";
+      const query = typeof req.query["query"] === "string" ? req.query["query"] : void 0;
+      const pulls = await listGitHubPullRequests(gh.accessToken, repo, { state, query });
+      res.json({ pulls });
+    } catch (err) {
+      sendGitHubRouteError(res, err, "Failed to load Pull Requests");
+    }
+  });
+  app.get("/api/github/pulls/:number", requireAuth, async (req, res) => {
+    try {
+      const sid = req.cookies?.[SESSION_COOKIE_NAME];
+      const gh = getGitHubSession(sid);
+      if (!gh) {
+        res.status(401).json({ error: "GitHub account is not connected." });
+        return;
+      }
+      const repo = String(req.query["repo"] || "");
+      const pull = await getGitHubPullRequestDetail(
+        gh.accessToken,
+        repo,
+        Number(req.params["number"])
+      );
+      res.json({ pull });
+    } catch (err) {
+      sendGitHubRouteError(res, err, "Failed to load Pull Request details");
+    }
+  });
+  app.patch("/api/github/pulls/:number", requireAuth, async (req, res) => {
+    try {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
+        res.status(403).json({ error: "Forbidden origin" });
+        return;
+      }
+      const sid = req.cookies?.[SESSION_COOKIE_NAME];
+      const gh = getGitHubSession(sid);
+      if (!gh) {
+        res.status(401).json({ error: "GitHub account is not connected." });
+        return;
+      }
+      const { ownerRepo, title, body, state, base, confirmed } = req.body || {};
+      if (confirmed !== true) {
+        res.status(400).json({ error: "Updating a GitHub PR requires explicit user confirmation (confirmed: true)." });
+        return;
+      }
+      const pull = await updateGitHubPullRequest(
+        gh.accessToken,
+        String(ownerRepo || ""),
+        Number(req.params["number"]),
+        { title, body, state, base }
+      );
+      res.json({ pull });
+    } catch (err) {
+      sendGitHubRouteError(res, err, "Failed to update Pull Request");
+    }
+  });
+  app.post("/api/github/pulls/:number/comments", requireAuth, async (req, res) => {
+    try {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
+        res.status(403).json({ error: "Forbidden origin" });
+        return;
+      }
+      const sid = req.cookies?.[SESSION_COOKIE_NAME];
+      const gh = getGitHubSession(sid);
+      if (!gh) {
+        res.status(401).json({ error: "GitHub account is not connected." });
+        return;
+      }
+      const { ownerRepo, body, confirmed } = req.body || {};
+      if (confirmed !== true) {
+        res.status(400).json({ error: "Commenting on a PR requires explicit user confirmation (confirmed: true)." });
+        return;
+      }
+      const comment = await addGitHubIssueComment(
+        gh.accessToken,
+        String(ownerRepo || ""),
+        Number(req.params["number"]),
+        String(body || "")
+      );
+      res.status(201).json({ comment });
+    } catch (err) {
+      sendGitHubRouteError(res, err, "Failed to post PR comment");
+    }
+  });
+  app.post("/api/github/pulls/:number/reviewers", requireAuth, async (req, res) => {
+    try {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
+        res.status(403).json({ error: "Forbidden origin" });
+        return;
+      }
+      const sid = req.cookies?.[SESSION_COOKIE_NAME];
+      const gh = getGitHubSession(sid);
+      if (!gh) {
+        res.status(401).json({ error: "GitHub account is not connected." });
+        return;
+      }
+      const { ownerRepo, reviewers, confirmed } = req.body || {};
+      if (confirmed !== true) {
+        res.status(400).json({ error: "Requesting PR reviewers requires explicit user confirmation (confirmed: true)." });
+        return;
+      }
+      const result = await requestGitHubPullRequestReviewers(
+        gh.accessToken,
+        String(ownerRepo || ""),
+        Number(req.params["number"]),
+        Array.isArray(reviewers) ? reviewers : []
+      );
+      res.json(result);
+    } catch (err) {
+      sendGitHubRouteError(res, err, "Failed to request PR reviewers");
+    }
+  });
+  app.post("/api/projects/:id/github/pr-merge-request", requireAuth, (req, res) => {
+    try {
+      const project = getProjectById(String(req.params["id"]));
+      if (!project) {
+        res.status(404).json({ error: "Project not found" });
+        return;
+      }
+      const projectId = project.id;
+      const { ownerRepo, prNumber, mergeMethod = "merge", commitTitle, commitMessage } = req.body || {};
+      if (!ownerRepo || !prNumber) {
+        res.status(400).json({ error: "ownerRepo and prNumber are required." });
+        return;
+      }
+      const approval = createApproval({
+        projectId,
+        actionType: "github_pr_merge",
+        title: `Merge Pull Request #${prNumber} (${ownerRepo})`,
+        description: `Merge GitHub PR #${prNumber} using "${mergeMethod}" strategy (requires explicit high-risk approval).`,
+        payload: { ownerRepo, prNumber, mergeMethod, commitTitle, commitMessage },
+        riskLevel: "high"
+      });
+      res.status(202).json({ approval });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "PR merge request failed" });
+    }
+  });
+  app.get("/api/projects/:id/github/issue-runs", requireAuth, (req, res) => {
+    const project = getProjectById(String(req.params["id"]));
+    if (!project) {
+      res.status(404).json({ error: "Project not found" });
+      return;
+    }
+    res.json({ runs: listGitHubIssueRuns(project.id) });
   });
   app.post("/api/projects/:id/github/fix-issue", requireAuth, async (req, res) => {
     try {
-      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin, req)) {
         res.status(403).json({ error: "Forbidden origin" });
         return;
       }
@@ -88878,64 +92648,138 @@ function createApp() {
       const sid = req.cookies?.[SESSION_COOKIE_NAME];
       const gh = getGitHubSession(sid);
       if (!gh) {
-        res.status(401).json({ error: "Connect GitHub via OAuth to fetch and fix real GitHub issues." });
+        res.status(401).json({ error: "Connect GitHub via OAuth to fetch and solve real GitHub issues." });
         return;
       }
-      const issue = await getGitHubIssue(gh.accessToken, String(ownerRepo || ""), Number(issueNumber));
-      const project = getProjectById(projectId);
+      const result = await prepareAndSolveGitHubIssue({
+        projectId,
+        accessToken: gh.accessToken,
+        ownerRepo: String(ownerRepo || ""),
+        issueNumber: Number(issueNumber),
+        provider: normalizeProviderId(provider),
+        sessionId: sessionId || null
+      });
+      res.json(result);
+    } catch (err) {
+      sendGitHubRouteError(res, err, "Issue analysis workflow failed");
+    }
+  });
+  app.post("/api/projects/:id/github/issue-runs/:runId/verify", requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params["id"]);
+      const runId = String(req.params["runId"]);
+      const { workflowId, command, approved } = req.body || {};
+      assertGitHubIssueRunBelongsToProject(runId, projectId);
+      const result = await verifyGitHubIssueSolution({
+        projectId,
+        issueRunId: runId,
+        workflowId,
+        command,
+        approved
+      });
+      res.json(result);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Issue solution verification failed";
+      res.status(msg.includes("isolation violation") ? 403 : 400).json({ error: msg });
+    }
+  });
+  app.get("/api/projects/:id/github/pr-preflight", requireAuth, (req, res) => {
+    try {
+      const project = getProjectById(String(req.params["id"]));
       if (!project) {
         res.status(404).json({ error: "Project not found" });
         return;
       }
-      const cleanProvider = normalizeProviderId(provider);
-      const activeSessionId = sessionId || project.activeSessionId || createAiSession(project.id, `Fix GitHub Issue #${issue.number}`, cleanProvider).id;
-      const prompt = `Fix GitHub Issue #${issue.number}: ${issue.title}
-
-Repository: ${ownerRepo}
-Labels: ${issue.labels.join(", ") || "none"}
-
-Issue Details:
-${issue.body || "(No description)"}
-
-Analyze the issue, inspect workspace files, implement a fix, and run tests to verify.`;
-      const outcome = await runAutonomousCodingTurn({
-        projectId: project.id,
-        sessionId: activeSessionId,
-        prompt,
-        provider: cleanProvider,
-        applyChanges: true,
-        stageChanges: true,
-        runVerification: true
+      const ownerRepo = String(req.query["ownerRepo"] || "");
+      const head = typeof req.query["head"] === "string" ? req.query["head"] : void 0;
+      const base = typeof req.query["base"] === "string" ? req.query["base"] : void 0;
+      res.json({ preflight: getPullRequestPreflight(project.id, ownerRepo, head, base) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Failed to inspect PR preflight" });
+    }
+  });
+  app.get("/api/projects/:id/github/pr-drafts", requireAuth, (req, res) => {
+    const project = getProjectById(String(req.params["id"]));
+    if (!project) {
+      res.status(404).json({ error: "Project not found" });
+      return;
+    }
+    res.json({ drafts: listGitHubPrDrafts(project.id) });
+  });
+  app.post("/api/projects/:id/github/pr-draft", requireAuth, async (req, res) => {
+    try {
+      const project = getProjectById(String(req.params["id"]));
+      if (!project) {
+        res.status(404).json({ error: "Project not found" });
+        return;
+      }
+      const projectId = project.id;
+      const { ownerRepo, headBranch, baseBranch, linkedIssueNumbers, customNotes, provider } = req.body || {};
+      const draft = await prepareAiPullRequestDraft({
+        projectId,
+        ownerRepo: String(ownerRepo || ""),
+        headBranch,
+        baseBranch,
+        linkedIssueNumbers,
+        customNotes,
+        provider: provider ? normalizeProviderId(provider) : void 0
       });
-      const git = getLocalGitStatus(project.rootPath);
-      const prApproval = createApproval({
-        projectId: project.id,
-        sessionId: activeSessionId,
+      res.status(201).json({ draft });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Failed to prepare PR draft" });
+    }
+  });
+  app.patch("/api/projects/:id/github/pr-drafts/:draftId", requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params["id"]);
+      const draftId = String(req.params["draftId"]);
+      assertGitHubPrDraftBelongsToProject(draftId, projectId);
+      const { title, description, baseBranch } = req.body || {};
+      const draft = updateGitHubPrDraft(draftId, { title, description, baseBranch });
+      res.json({ draft });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to update PR draft";
+      res.status(msg.includes("isolation violation") ? 403 : 400).json({ error: msg });
+    }
+  });
+  app.post("/api/projects/:id/github/pr-drafts/:draftId/request-publish", requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params["id"]);
+      const draftId = String(req.params["draftId"]);
+      const draft = assertGitHubPrDraftBelongsToProject(draftId, projectId);
+      const { isDraft } = req.body || {};
+      updateGitHubPrDraft(draftId, { status: "approval_pending" });
+      const approval = createApproval({
+        projectId,
         actionType: "github_pr",
-        title: `Create Pull Request for Issue #${issue.number}`,
-        description: `Prepare PR "${issue.title}" on ${ownerRepo} (requires explicit approval before publishing).`,
+        title: `Publish GitHub PR: ${draft.title}`,
+        description: `Publish Pull Request from "${draft.headBranch}" into "${draft.baseBranch}" on ${draft.ownerRepo}.`,
         payload: {
-          ownerRepo,
-          title: `Fix #${issue.number}: ${issue.title}`,
-          body: `Closes #${issue.number}
-
-${outcome.analysis}
-
-Verified: ${outcome.verified}`,
-          head: git.branch || "main",
-          base: "main"
+          draftId: draft.id,
+          ownerRepo: draft.ownerRepo,
+          title: draft.title,
+          body: draft.description,
+          head: draft.headBranch,
+          base: draft.baseBranch,
+          draft: Boolean(isDraft)
         },
         riskLevel: "medium"
       });
-      res.json({ issue, outcome, prApproval });
+      res.status(202).json({ approval, draft: assertGitHubPrDraftBelongsToProject(draftId, projectId) });
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : "Issue fix workflow failed" });
+      const msg = err instanceof Error ? err.message : "Failed to queue PR publish approval";
+      res.status(msg.includes("isolation violation") ? 403 : 400).json({ error: msg });
     }
   });
   app.post("/api/projects/:id/github/pr-request", requireAuth, (req, res) => {
     try {
-      const projectId = String(req.params["id"]);
-      const { ownerRepo, title, body, head, base = "main" } = req.body;
+      const project = getProjectById(String(req.params["id"]));
+      if (!project) {
+        res.status(404).json({ error: "Project not found" });
+        return;
+      }
+      const projectId = project.id;
+      const { ownerRepo, title, body, head, base = "main", draft } = req.body;
       if (!ownerRepo || !title || !head) {
         res.status(400).json({ error: "ownerRepo, title, and head branch are required." });
         return;
@@ -88945,13 +92789,25 @@ Verified: ${outcome.verified}`,
         actionType: "github_pr",
         title: `Create GitHub PR: ${title}`,
         description: `Publish Pull Request from ${head} into ${base} on ${ownerRepo}.`,
-        payload: { ownerRepo, title, body: body || "", head, base },
+        payload: { ownerRepo, title, body: body || "", head, base, draft: Boolean(draft) },
         riskLevel: "medium"
       });
       res.status(202).json({ approval });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : "PR request failed" });
     }
+  });
+  app.get("/api/projects/:id/github/webhooks", requireAuth, (req, res) => {
+    const project = getProjectById(String(req.params["id"]));
+    if (!project) {
+      res.status(404).json({ error: "Project not found" });
+      return;
+    }
+    res.json({
+      events: listGitHubWebhookEvents(project.id),
+      webhookSecretConfigured: Boolean(process.env["GITHUB_WEBHOOK_SECRET"]?.trim()),
+      webhookEndpoint: getRequestRedirectUri(req, "/api/github/webhooks")
+    });
   });
   app.get("/api/vscode/status", requireAuth, (_req, res) => {
     res.json(getVSCodeBridgeStatus());
@@ -89027,10 +92883,10 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = process.env["SMARTCODE_STATIC_DIR"] ? import_node_path18.default.resolve(process.env["SMARTCODE_STATIC_DIR"]) : import_node_path18.default.resolve("dist");
+    const distPath = process.env["SMARTCODE_STATIC_DIR"] ? import_node_path19.default.resolve(process.env["SMARTCODE_STATIC_DIR"]) : import_node_path19.default.resolve("dist");
     app.use(import_express.default.static(distPath));
     app.get(/.*/, (_req, res) => {
-      res.sendFile(import_node_path18.default.join(distPath, "index.html"));
+      res.sendFile(import_node_path19.default.join(distPath, "index.html"));
     });
   }
   server.listen(port, host, () => {

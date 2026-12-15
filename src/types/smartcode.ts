@@ -1006,6 +1006,25 @@ export interface GitHubPrDraftRecord {
   updatedAt: string;
 }
 
+export interface GitPrPreflight {
+  isGitRepo: boolean;
+  ownerRepo: string;
+  currentBranch: string | null;
+  headBranch: string;
+  baseBranch: string;
+  workingTreeClean: boolean;
+  stagedCount: number;
+  unstagedCount: number;
+  untrackedCount: number;
+  inMergeConflict: boolean;
+  commitsCount: number;
+  aheadOfBase: number;
+  hasRemote: boolean;
+  remoteBranchExists: boolean;
+  warnings: string[];
+  ready: boolean;
+}
+
 export interface GitHubWebhookEventRecord {
   id: string;
   deliveryId: string;

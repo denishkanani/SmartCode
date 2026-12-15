@@ -530,6 +530,7 @@ export async function listGitHubIssues(
   opts?: {
     state?: 'open' | 'closed' | 'all';
     labels?: string;
+    assignee?: string;
     query?: string;
     perPage?: number;
   },
@@ -544,12 +545,26 @@ export async function listGitHubIssues(
   if (opts?.labels?.trim()) {
     params.set('labels', opts.labels.trim());
   }
+  if (opts?.assignee?.trim()) {
+    params.set('assignee', opts.assignee.trim());
+  }
 
   const { data } = await githubFetchWithMeta<Array<Record<string, unknown>>>(
     accessToken,
     `/repos/${ownerRepo}/issues?${params.toString()}`,
   );
   let issues = data.filter((item) => !item['pull_request']).map(mapIssue);
+  if (opts?.assignee?.trim()) {
+    const targetAssignee = opts.assignee.trim().toLowerCase();
+    issues = issues.filter(
+      (i) =>
+        targetAssignee === '*'
+          ? (i.assignees?.length ?? 0) > 0
+          : targetAssignee === 'none'
+            ? (i.assignees?.length ?? 0) === 0
+            : (i.assignees || []).some((a) => a.toLowerCase() === targetAssignee),
+    );
+  }
   if (opts?.query?.trim()) {
     const q = opts.query.trim().toLowerCase();
     issues = issues.filter(

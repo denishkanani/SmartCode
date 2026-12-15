@@ -711,6 +711,19 @@ export function validateGitRefName(rawRef: string, label = 'Git reference'): str
   return clean;
 }
 
+export function validateGitRevisionSpec(rawRev: string, label = 'Git revision'): string {
+  const clean = rawRev.trim();
+  if (!clean) {
+    throw new Error(`Invalid ${label} name.`);
+  }
+  const match = clean.match(/^([a-zA-Z0-9._/-]+)((?:~[0-9]+|\^[0-9]*)*)$/);
+  if (!match) {
+    throw new Error(`Invalid ${label} name.`);
+  }
+  validateGitRefName(match[1]!, label);
+  return clean;
+}
+
 export function validateGitCommitHash(rawHash: string): string {
   const clean = rawHash.trim();
   if (!/^[a-fA-F0-9]{4,64}$/.test(clean)) {

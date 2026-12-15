@@ -44,8 +44,33 @@ export function getExpectedOrigin(): string {
   return new URL(getAppUrl()).origin;
 }
 
-export function isAllowedRequestOrigin(originHeader: string | undefined): boolean {
+export interface RequestLike {
+  headers?: Record<string, string | string[] | undefined>;
+  protocol?: string;
+}
+
+function getHeaderString(
+  headers: Record<string, string | string[] | undefined> | undefined,
+  key: string,
+): string | undefined {
+  const val = headers?.[key];
+  if (typeof val === 'string') return val.split(',')[0]?.trim();
+  if (Array.isArray(val) && val[0]) return String(val[0]).split(',')[0]?.trim();
+  return undefined;
+}
+
+export function isAllowedRequestOrigin(
+  originHeader: string | undefined,
+  req?: RequestLike,
+): boolean {
   if (!originHeader) return false;
+  let parsedOrigin: URL;
+  try {
+    parsedOrigin = new URL(originHeader);
+  } catch {
+    return false;
+  }
+
   const expected = getExpectedOrigin();
   if (originHeader === expected) return true;
   if (
@@ -54,11 +79,47 @@ export function isAllowedRequestOrigin(originHeader: string | undefined): boolea
   ) {
     return true;
   }
+
+  if (req && !process.env['APP_URL']?.trim()) {
+    const reqHost =
+      getHeaderString(req.headers, 'x-forwarded-host') ||
+      getHeaderString(req.headers, 'host');
+    if (reqHost && parsedOrigin.host === reqHost) {
+      const reqProto =
+        getHeaderString(req.headers, 'x-forwarded-proto') ||
+        req.protocol ||
+        'http';
+      if (parsedOrigin.protocol === `${reqProto}:` || parsedOrigin.protocol === 'https:') {
+        return true;
+      }
+    }
+  }
   return false;
 }
 
 export function getRedirectUri(callbackPath = '/auth/callback'): string {
   return `${getAppUrl()}${callbackPath}`;
+}
+
+export function getRequestRedirectUri(
+  req: RequestLike | undefined,
+  callbackPath = '/auth/callback',
+): string {
+  if (process.env['APP_URL']?.trim() || !req) {
+    return getRedirectUri(callbackPath);
+  }
+  const reqHost =
+    getHeaderString(req.headers, 'x-forwarded-host') ||
+    getHeaderString(req.headers, 'host');
+  if (reqHost && /^[A-Za-z0-9.:-]+$/.test(reqHost)) {
+    const reqProto =
+      getHeaderString(req.headers, 'x-forwarded-proto') ||
+      req.protocol ||
+      'http';
+    const safeProto = reqProto === 'https' ? 'https' : 'http';
+    return `${safeProto}://${reqHost}${callbackPath}`;
+  }
+  return getRedirectUri(callbackPath);
 }
 
 function sha256Hex(value: string): string {
