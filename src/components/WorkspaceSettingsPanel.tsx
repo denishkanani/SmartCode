@@ -57,6 +57,7 @@ export function WorkspaceSettingsPanel({
             defaultProvider: settings.defaultProvider,
             defaultShell: settings.defaultShell,
             maxIndexFiles: settings.maxIndexFiles,
+            terminalApprovalPolicy: settings.terminalApprovalPolicy || 'standard',
           },
         },
       );
@@ -108,7 +109,7 @@ export function WorkspaceSettingsPanel({
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
           <label htmlFor="ws-default-provider" className="block text-xs text-slate-300 mb-1.5">
             Default AI Provider
@@ -144,6 +145,30 @@ export function WorkspaceSettingsPanel({
             onChange={(e) => setSettings({ ...settings, defaultShell: e.target.value })}
             className="w-full px-3 py-2 text-xs font-mono bg-[#0B0F17] border border-slate-700/80 rounded-lg text-white"
           />
+        </div>
+
+        <div>
+          <label htmlFor="ws-terminal-policy" className="block text-xs text-slate-300 mb-1.5">
+            Terminal Approval Policy
+          </label>
+          <select
+            id="ws-terminal-policy"
+            value={settings.terminalApprovalPolicy || 'standard'}
+            onChange={(e) =>
+              setSettings({
+                ...settings,
+                terminalApprovalPolicy:
+                  e.target.value === 'auto_safe' || e.target.value === 'strict_review_all'
+                    ? e.target.value
+                    : 'standard',
+              })
+            }
+            className="w-full px-3 py-2 text-xs bg-[#0B0F17] border border-slate-700/80 rounded-lg text-white"
+          >
+            <option value="standard">Standard (Auto-run safe, review mutating)</option>
+            <option value="auto_safe">Auto-Safe (Safe checks run directly)</option>
+            <option value="strict_review_all">Strict (Require approval for all commands)</option>
+          </select>
         </div>
       </div>
 

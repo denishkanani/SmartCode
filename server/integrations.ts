@@ -101,7 +101,11 @@ export function buildIntegrationStatuses(githubSessionCookie?: string): Integrat
         name: 'GitHub',
         status: 'connected',
         accountLabel: ghSession.accountLogin ? `@${ghSession.accountLogin}` : 'GitHub Account',
-        details: 'Authenticated via official GitHub OAuth 2.0.',
+        details: `Authenticated via official GitHub OAuth 2.0 (PKCE).${
+          ghSession.grantedScopes?.length
+            ? ` Scopes: ${ghSession.grantedScopes.join(', ')}.`
+            : ''
+        }`,
         updatedAt: ts,
       }
     : {
@@ -110,7 +114,7 @@ export function buildIntegrationStatuses(githubSessionCookie?: string): Integrat
         status: ghConfigured ? 'disconnected' : 'unconfigured',
         accountLabel: null,
         details: ghConfigured
-          ? 'GitHub OAuth app configured. Click Connect GitHub to authorize repositories and issues.'
+          ? 'GitHub OAuth app configured (PKCE). Click Connect GitHub to authorize repositories, issues, and PRs.'
           : 'GitHub OAuth credentials are not configured on the server yet.',
         requiresSetup: [
           `Register a GitHub OAuth App with callback URL: ${getRedirectUri('/auth/callback')}`,

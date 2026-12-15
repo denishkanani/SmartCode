@@ -47,6 +47,7 @@ import {
   emitStreamEvent,
 } from './streamHub.ts';
 import { cancelRunningProcess, startStreamingWorkspaceCommand } from './terminal.ts';
+import { detectProjectVerificationWorkflows } from './testAutomation.ts';
 import { broadcastWorkspaceFileChange } from './workspaceSync.ts';
 import type {
   AgentRunRecord,
@@ -1041,10 +1042,20 @@ export async function runAutonomousCodingTurn(
       updateTask(task.id, { status: 'verifying' });
     }
 
+    const isMatchedSafeWorkflow =
+      Boolean(input.plannerOverride) ||
+      detectProjectVerificationWorkflows(project.id).some(
+        (wf) => !wf.requiresApproval && wf.command === verifyCmd,
+      );
+
     const startedTerm = startStreamingWorkspaceCommand({
       projectId: project.id,
       command: verifyCmd,
       sessionId: input.sessionId,
+      forceApproval: !isMatchedSafeWorkflow,
+      forceApprovalReason: !isMatchedSafeWorkflow
+        ? 'AI-proposed command is not an approved workspace verification workflow and requires explicit approval.'
+        : undefined,
       onStdout: (chunk) => emit('terminal_output', { stream: 'stdout', chunk, command: verifyCmd }),
       onStderr: (chunk) => emit('terminal_output', { stream: 'stderr', chunk, command: verifyCmd }),
     });

@@ -135,34 +135,39 @@ export function resolvePlatformBinary(
 export function buildSafeSubprocessEnv(
   baseEnv: NodeJS.ProcessEnv = process.env,
 ): NodeJS.ProcessEnv {
-  return {
+  const env: NodeJS.ProcessEnv = {
     ...baseEnv,
     GEMINI_API_KEY: '',
     OPENAI_API_KEY: '',
     GITHUB_CLIENT_SECRET: '',
     SMARTCODE_SESSION_SECRET: '',
   };
+  delete env['NODE_TEST_CONTEXT'];
+  return env;
 }
 
 /**
- * Cleanly terminates a running process tree across Windows (`taskkill /PID /T /F`) and POSIX.
+ * Cleanly terminates a running process tree across Windows (`taskkill /PID /T [/F]`) and POSIX.
  */
 export function killChildProcessTree(
   child: ChildProcess,
   platform: NodeJS.Platform = process.platform,
+  opts?: { force?: boolean },
 ): boolean {
+  const force = Boolean(opts?.force);
   const pid = child.pid;
   if (!pid || !Number.isInteger(pid) || pid <= 0) {
     try {
-      return child.kill('SIGTERM');
+      return child.kill(force ? 'SIGKILL' : 'SIGTERM');
     } catch {
       return false;
     }
   }
 
   if (platform === 'win32') {
+    const args = force ? ['/PID', String(pid), '/T', '/F'] : ['/PID', String(pid), '/T'];
     try {
-      execFileSync('taskkill.exe', ['/PID', String(pid), '/T', '/F'], {
+      execFileSync('taskkill.exe', args, {
         stdio: 'ignore',
         timeout: 4000,
         windowsHide: true,
@@ -174,7 +179,7 @@ export function killChildProcessTree(
   }
 
   try {
-    return child.kill('SIGTERM');
+    return child.kill(force ? 'SIGKILL' : 'SIGTERM');
   } catch {
     return false;
   }

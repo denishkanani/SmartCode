@@ -8,8 +8,12 @@ import {
   addSessionMessage,
   assertAgentRunBelongsToProject,
   assertBackupBelongsToProject,
+  assertGitHubIssueRunBelongsToProject,
+  assertGitHubPrDraftBelongsToProject,
   assertSessionBelongsToProject,
   assertTaskBelongsToProject,
+  assertTerminalLogBelongsToProject,
+  assertTerminalSessionBelongsToProject,
   createAiSession,
   createApproval,
   createProjectRecord,
@@ -24,6 +28,7 @@ import {
   getProjectById,
   getProjectMemory,
   getProjectSettings,
+  getTerminalLogById,
   getUserCount,
   getWorkspacesDir,
   listActivity,
@@ -32,18 +37,23 @@ import {
   listApprovals,
   listBackups,
   listFileChangeHistory,
+  listGitHubIssueRuns,
+  listGitHubPrDrafts,
+  listGitHubWebhookEvents,
   listProjects,
   listRecentFileChanges,
   listSessionMessages,
   listStagedChanges,
   listTasks,
   listTerminalLogs,
+  listTerminalSessions,
   logActivity,
   recoverInterruptedStateOnStartup,
   resolveApprovalStatus,
   rotateVSCodeBridgeToken,
   updateAiSession,
   updateExecutionPolicy,
+  updateGitHubPrDraft,
   updateProjectMemory,
   updateProjectSettings,
   updateTask,
@@ -118,34 +128,96 @@ import {
 import { queryRelatedKnowledge, syncProjectKnowledgeGraph } from './server/knowledgeGraph.ts';
 import {
   cancelRunningProcess,
+  closeTerminalSession,
+  createTerminalSession,
   detectShellCapabilities,
   executeWorkspaceCommand,
+  getTerminalLogOutputPage,
+  getTerminalSessionStreamId,
   getTerminalStreamId,
   listRunningProcesses,
   markTerminalLogRejected,
+  restartTerminalSession,
   runApprovedTerminalLog,
+  shutdownAllTerminalProcesses,
   startStreamingWorkspaceCommand,
+  updateTerminalSessionCwd,
 } from './server/terminal.ts';
 import {
+  detectProjectVerificationWorkflows,
+  runVerificationWorkflow,
+} from './server/testAutomation.ts';
+import {
+  applyDebugIncidentFix,
+  createOrAnalyzeDebugIncident,
+  listDebuggingIncidents,
+  retryDebugIncident,
+  verifyDebugIncidentFix,
+} from './server/debugEngine.ts';
+import type { DebuggingResolutionStatus, DetectedErrorCategory } from './src/types/smartcode.ts';
+import {
+  abortGitMerge,
   checkoutGitBranch,
   cloneGitHubRepoToWorkspace,
   commitGitChanges,
+  compareGitRefs,
+  connectGitRemote,
+  continueGitMerge,
   createGitBranch,
-  createGitHubPullRequest,
-  createGitHubRepo,
+  deleteGitBranch,
+  discardGitChanges,
   executeApprovedGitPush,
-  fetchGitHubProfile,
-  getGitHubIssue,
+  fetchGitRemote,
+  generateAiCommitMessage,
+  getGitCommitDetail,
+  getGitFileAtRef,
+  getGitFileDiff,
   getLocalGitStatus,
   initLocalGitRepo,
-  listGitHubIssues,
-  listGitHubRepos,
+  listGitConflicts,
+  previewCloneDestination,
+  proposeAiConflictResolution,
   pullGitChanges,
+  renameGitBranch,
+  resolveGitConflictFile,
+  revertGitCommit,
+  stageGitFiles,
+  suggestCommitMessage,
+  unstageGitFiles,
 } from './server/git.ts';
 import {
+  addGitHubIssueComment,
+  compareGitHubBranches,
+  createGitHubIssue,
+  createGitHubPullRequest,
+  createGitHubRepo,
+  fetchGitHubProfile,
+  getGitHubIssue,
+  getGitHubPullRequestDetail,
+  getGitHubRepo,
+  GitHubApiError,
+  listGitHubIssues,
+  listGitHubPullRequests,
+  listGitHubRepoBranches,
+  listGitHubRepos,
+  mergeGitHubPullRequest,
+  processGitHubWebhookDelivery,
+  requestGitHubPullRequestReviewers,
+  revokeGitHubOAuthToken,
+  updateGitHubIssue,
+  updateGitHubPullRequest,
+  verifyGitHubToken,
+} from './server/github.ts';
+import {
+  prepareAiPullRequestDraft,
+  prepareAndSolveGitHubIssue,
+  verifyGitHubIssueSolution,
+} from './server/githubAi.ts';
+import {
+  REQUIRED_GITHUB_SCOPES,
   SESSION_COOKIE_NAME,
   STATE_COOKIE_NAME,
-  consumeOAuthState,
+  consumeOAuthStateWithPkce,
   createOAuthState,
   deleteGitHubSession,
   getGitHubSession,
@@ -153,6 +225,7 @@ import {
   isAllowedRequestOrigin,
   renderOAuthCallbackHtml,
   saveGitHubSession,
+  updateGitHubSessionMetadata,
 } from './server/oauthHelpers.ts';
 import {
   attachVSCodeWebSocketBridge,
@@ -216,6 +289,25 @@ const STATE_COOKIE_BASE = {
   path: '/auth/callback',
 };
 
+function getGitHubTokenUrl(): string {
+  return process.env['SMARTCODE_GITHUB_OAUTH_TOKEN_URL']?.trim() || GITHUB_TOKEN_URL;
+}
+
+function sendGitHubRouteError(res: express.Response, err: unknown, fallback = 'GitHub API request failed'): void {
+  if (err instanceof GitHubApiError) {
+    res.status(err.status).json({
+      error: err.message,
+      code: err.code,
+      rateLimitRemaining: err.rateLimitRemaining,
+      rateLimitReset: err.rateLimitReset,
+      requiredScopes: err.requiredScopes,
+      grantedScopes: err.grantedScopes,
+    });
+    return;
+  }
+  res.status(400).json({ error: err instanceof Error ? err.message : fallback });
+}
+
 export function createApp() {
   // Initialize SQLite, recover any interrupted tasks/commands from crashes, and ensure starter workspace exists
   getDb();
@@ -233,7 +325,14 @@ export function createApp() {
 
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '4mb' }));
+  app.use(
+    express.json({
+      limit: '4mb',
+      verify: (req, _res, buf) => {
+        (req as express.Request & { rawBody?: Buffer }).rawBody = buf;
+      },
+    }),
+  );
   app.use(cookieParser());
 
   // --- Health & Auth Bootstrap (public) ---
@@ -302,7 +401,8 @@ export function createApp() {
 
     res.clearCookie(STATE_COOKIE_NAME, STATE_COOKIE_BASE);
 
-    if (error || !code || !consumeOAuthState(state, stateNonce)) {
+    const stateValidation = consumeOAuthStateWithPkce(state, stateNonce);
+    if (error || !code || !stateValidation.valid) {
       res
         .status(400)
         .type('html')
@@ -311,41 +411,65 @@ export function createApp() {
     }
 
     try {
-      const tokenResp = await fetch(GITHUB_TOKEN_URL, {
+      const tokenParams = new URLSearchParams({
+        grant_type: 'authorization_code',
+        client_id: process.env['GITHUB_CLIENT_ID'] || '',
+        client_secret: process.env['GITHUB_CLIENT_SECRET'] || '',
+        code,
+        redirect_uri: getRedirectUri('/auth/callback'),
+      });
+      if (stateValidation.codeVerifier) {
+        tokenParams.set('code_verifier', stateValidation.codeVerifier);
+      }
+
+      const tokenResp = await fetch(getGitHubTokenUrl(), {
         method: 'POST',
         headers: {
           Accept: 'application/json',
           'Content-Type': 'application/x-www-form-urlencoded',
         },
-        body: new URLSearchParams({
-          grant_type: 'authorization_code',
-          client_id: process.env['GITHUB_CLIENT_ID'] || '',
-          client_secret: process.env['GITHUB_CLIENT_SECRET'] || '',
-          code,
-          redirect_uri: getRedirectUri('/auth/callback'),
-        }),
+        body: tokenParams,
       });
 
-      const tokenData = (await tokenResp.json()) as { access_token?: string; error?: string };
+      const tokenData = (await tokenResp.json()) as {
+        access_token?: string;
+        scope?: string;
+        error?: string;
+      };
       if (!tokenResp.ok || !tokenData.access_token) {
         throw new Error(tokenData.error || 'GitHub token exchange failed');
       }
 
+      const tokenScopes = tokenData.scope
+        ? tokenData.scope
+            .split(/[,\s]+/)
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : [];
+
       let login: string | undefined;
+      let accountName: string | null = null;
+      let profileScopes: string[] = [];
       try {
         const profile = await fetchGitHubProfile(tokenData.access_token);
         login = profile.login;
+        accountName = profile.name;
+        profileScopes = profile.grantedScopes;
       } catch {
         login = undefined;
       }
 
+      const grantedScopes = Array.from(new Set([...tokenScopes, ...profileScopes]));
       const sessionId = crypto.randomBytes(32).toString('hex');
-      saveGitHubSession(sessionId, tokenData.access_token, login);
+      saveGitHubSession(sessionId, tokenData.access_token, login, {
+        accountName,
+        grantedScopes,
+      });
       res.cookie(SESSION_COOKIE_NAME, sessionId, {
         ...BASE_COOKIE_OPTIONS,
         maxAge: 7 * 24 * 60 * 60 * 1000,
       });
-      logActivity(null, 'github', `Connected GitHub account${login ? ` (@${login})` : ''}`, 'success');
+      logActivity(null, 'github', `Connected GitHub account${login ? ` (@${login})` : ''} via OAuth PKCE`, 'success');
       res.type('html').send(renderOAuthCallbackHtml(true));
     } catch (err) {
       console.error('GitHub OAuth callback error:', err);
@@ -356,6 +480,34 @@ export function createApp() {
     }
   });
 
+  // --- Official GitHub Webhook Receiver (HMAC-SHA256 signature verified, replay-protected) ---
+  app.post('/api/github/webhooks', (req, res) => {
+    const reqWithRaw = req as express.Request & { rawBody?: Buffer };
+    const rawBody = reqWithRaw.rawBody ?? Buffer.from(JSON.stringify(req.body || {}), 'utf8');
+    const deliveryId = req.header('x-github-delivery') || undefined;
+    const eventType = req.header('x-github-event') || undefined;
+    const signatureHeader = req.header('x-hub-signature-256') || undefined;
+
+    const result = processGitHubWebhookDelivery({
+      deliveryId,
+      eventType,
+      signatureHeader,
+      rawBody,
+      payload: (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>,
+    });
+
+    if (!result.accepted) {
+      res.status(result.statusCode).json({ error: result.error });
+      return;
+    }
+
+    res.status(result.statusCode).json({
+      accepted: true,
+      duplicate: result.duplicate,
+      event: result.event,
+    });
+  });
+
   // --- Protected API Routes ---
   app.get('/api/github/auth/url', requireAuth, (_req, res) => {
     const clientId = process.env['GITHUB_CLIENT_ID']?.trim();
@@ -363,13 +515,14 @@ export function createApp() {
     if (!clientId || !clientSecret) {
       res.status(400).json({
         error:
-          'GitHub OAuth is not configured on this server. Add GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in Settings > Secrets.',
+          'GitHub OAuth is not configured on this server. Add GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in server environment secrets.',
         callbackUrl: getRedirectUri('/auth/callback'),
+        requiredScopes: REQUIRED_GITHUB_SCOPES,
       });
       return;
     }
 
-    const { state, nonce } = createOAuthState();
+    const { state, nonce, codeChallenge } = createOAuthState();
     res.cookie(STATE_COOKIE_NAME, nonce, {
       ...STATE_COOKIE_BASE,
       maxAge: 10 * 60 * 1000,
@@ -381,33 +534,120 @@ export function createApp() {
       response_type: 'code',
       scope: GITHUB_SCOPE,
       state,
+      code_challenge: codeChallenge,
+      code_challenge_method: 'S256',
     });
-    res.json({ url: `${GITHUB_AUTHORIZE_URL}?${params.toString()}` });
+    res.json({
+      url: `${GITHUB_AUTHORIZE_URL}?${params.toString()}`,
+      pkceSupported: true,
+      callbackUrl: getRedirectUri('/auth/callback'),
+      requiredScopes: REQUIRED_GITHUB_SCOPES,
+    });
   });
 
-  app.get('/api/github/status', requireAuth, (req, res) => {
+  app.get('/api/github/status', requireAuth, async (req, res) => {
     const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
     const session = getGitHubSession(sid);
+    const oauthConfigured = Boolean(
+      process.env['GITHUB_CLIENT_ID']?.trim() && process.env['GITHUB_CLIENT_SECRET']?.trim(),
+    );
+    const callbackUrl = getRedirectUri('/auth/callback');
+
+    if (!session) {
+      res.json({
+        connected: false,
+        accountLogin: null,
+        accountName: null,
+        grantedScopes: [],
+        requiredScopes: REQUIRED_GITHUB_SCOPES,
+        oauthConfigured,
+        pkceSupported: true,
+        tokenValid: null,
+        tokenState: oauthConfigured ? 'disconnected' : 'unconfigured',
+        callbackUrl,
+        warning: null,
+      });
+      return;
+    }
+
+    const shouldVerify = req.query['verify'] === 'true' || req.query['verify'] === '1';
+    if (!shouldVerify) {
+      res.json({
+        connected: true,
+        accountLogin: session.accountLogin || null,
+        accountName: session.accountName ?? null,
+        grantedScopes: session.grantedScopes,
+        requiredScopes: REQUIRED_GITHUB_SCOPES,
+        oauthConfigured,
+        pkceSupported: true,
+        tokenValid: null,
+        tokenState: 'connected',
+        callbackUrl,
+        warning: null,
+      });
+      return;
+    }
+
+    const verification = await verifyGitHubToken(session.accessToken);
+    if (verification.expiredOrRevoked) {
+      deleteGitHubSession(sid);
+      res.clearCookie(SESSION_COOKIE_NAME, BASE_COOKIE_OPTIONS);
+      res.json({
+        connected: false,
+        accountLogin: null,
+        accountName: null,
+        grantedScopes: [],
+        requiredScopes: REQUIRED_GITHUB_SCOPES,
+        oauthConfigured,
+        pkceSupported: true,
+        tokenValid: false,
+        tokenState: 'expired_or_revoked',
+        callbackUrl,
+        warning: verification.warning,
+      });
+      return;
+    }
+
+    if (verification.valid && sid) {
+      updateGitHubSessionMetadata(sid, {
+        accountLogin: verification.accountLogin ?? session.accountLogin,
+        accountName: verification.accountName,
+        grantedScopes:
+          verification.grantedScopes.length > 0 ? verification.grantedScopes : session.grantedScopes,
+      });
+    }
+
     res.json({
-      connected: Boolean(session),
-      accountLogin: session?.accountLogin || null,
-      oauthConfigured: Boolean(
-        process.env['GITHUB_CLIENT_ID']?.trim() && process.env['GITHUB_CLIENT_SECRET']?.trim(),
-      ),
-      callbackUrl: getRedirectUri('/auth/callback'),
+      connected: true,
+      accountLogin: verification.accountLogin ?? session.accountLogin ?? null,
+      accountName: verification.accountName ?? session.accountName ?? null,
+      grantedScopes:
+        verification.grantedScopes.length > 0 ? verification.grantedScopes : session.grantedScopes,
+      requiredScopes: REQUIRED_GITHUB_SCOPES,
+      oauthConfigured,
+      pkceSupported: true,
+      tokenValid: verification.valid,
+      tokenState: 'connected',
+      callbackUrl,
+      warning: verification.warning,
     });
   });
 
-  app.post('/api/github/disconnect', requireAuth, (req, res) => {
+  app.post('/api/github/disconnect', requireAuth, async (req, res) => {
     if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
       res.status(403).json({ error: 'Forbidden origin' });
       return;
     }
     const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+    const session = getGitHubSession(sid);
+    let remoteRevoked = false;
+    if (session) {
+      remoteRevoked = await revokeGitHubOAuthToken(session.accessToken);
+    }
     deleteGitHubSession(sid);
     res.clearCookie(SESSION_COOKIE_NAME, BASE_COOKIE_OPTIONS);
-    logActivity(null, 'github', 'Disconnected GitHub OAuth session', 'info');
-    res.json({ ok: true });
+    logActivity(null, 'github', 'Disconnected and purged GitHub OAuth session', 'info');
+    res.json({ ok: true, remoteRevoked });
   });
 
   // --- Execution Mode (LOCAL MODE vs CLOUD AI MODE) & Codex Official Status ---
@@ -2138,33 +2378,146 @@ export function createApp() {
     res.json({ runId, cancelled });
   });
 
-  // --- Terminal Agent ---
-  app.get('/api/projects/:id/terminal/logs', requireAuth, (req, res) => {
-    const projectId = String(req.params['id']);
+  // --- Terminal Agent & Sessions ---
+  app.get('/api/projects/:id/terminal/sessions', requireAuth, (req, res) => {
+    const project = getProjectById(String(req.params['id']));
+    if (!project) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    const includeClosed = req.query['includeClosed'] === '1' || req.query['includeClosed'] === 'true';
     res.json({
-      logs: listTerminalLogs(projectId),
-      running: listRunningProcesses(projectId),
+      sessions: listTerminalSessions(project.id, { includeClosed }),
       capabilities: detectShellCapabilities(),
     });
+  });
+
+  app.post('/api/projects/:id/terminal/sessions', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const { title, shell, cwd } = (req.body || {}) as {
+        title?: string;
+        shell?: string;
+        cwd?: string;
+      };
+      const session = createTerminalSession({ projectId, title, shell, cwd });
+      res.status(201).json({ session });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to create terminal session' });
+    }
+  });
+
+  app.post('/api/projects/:id/terminal/sessions/:sessionId/restart', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const sessionId = String(req.params['sessionId']);
+      const { shell, title } = (req.body || {}) as { shell?: string; title?: string };
+      const session = restartTerminalSession(projectId, sessionId, { shell, title });
+      res.json({ session });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to restart terminal session';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/terminal/sessions/:sessionId/close', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const sessionId = String(req.params['sessionId']);
+      const session = closeTerminalSession(projectId, sessionId);
+      res.json({ session });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to close terminal session';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/terminal/sessions/:sessionId/cwd', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const sessionId = String(req.params['sessionId']);
+      const cwd = String((req.body as { cwd?: string } | undefined)?.cwd || '');
+      const session = updateTerminalSessionCwd(projectId, sessionId, cwd);
+      res.json({ session });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to update working directory';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.get('/api/projects/:id/terminal/sessions/:sessionId/stream', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const sessionId = String(req.params['sessionId']);
+      assertTerminalSessionBelongsToProject(sessionId, projectId);
+      const streamId = getTerminalSessionStreamId(sessionId);
+      const headerLastId = Number(req.headers['last-event-id'] || 0);
+      const queryLastId = Number(req.query['lastEventId'] || 0);
+      const lastEventId = Math.max(
+        Number.isFinite(headerLastId) ? headerLastId : 0,
+        Number.isFinite(queryLastId) ? queryLastId : 0,
+      );
+      const attached = attachSseResponse(streamId, res, lastEventId);
+      if (!attached) {
+        res.status(404).json({ error: 'Terminal session stream not active.' });
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Forbidden terminal session stream';
+      res.status(msg.includes('isolation violation') ? 403 : 404).json({ error: msg });
+    }
+  });
+
+  app.get('/api/projects/:id/terminal/logs', requireAuth, (req, res) => {
+    const projectId = String(req.params['id']);
+    const terminalSessionId =
+      typeof req.query['terminalSessionId'] === 'string' && req.query['terminalSessionId'].trim()
+        ? req.query['terminalSessionId'].trim()
+        : undefined;
+    const limit = Math.max(1, Math.min(200, Number(req.query['limit'] || 50)));
+    res.json({
+      logs: listTerminalLogs(projectId, limit, terminalSessionId),
+      running: listRunningProcesses(projectId),
+      sessions: listTerminalSessions(projectId),
+      capabilities: detectShellCapabilities(),
+    });
+  });
+
+  app.get('/api/projects/:id/terminal/logs/:logId/output', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const logId = String(req.params['logId']);
+      const stream = req.query['stream'] === 'stderr' ? 'stderr' : 'stdout';
+      const offset = Number(req.query['offset'] || 0);
+      const limit = Number(req.query['limit'] || 64000);
+      res.json(getTerminalLogOutputPage(logId, projectId, { stream, offset, limit }));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to read terminal output page';
+      res.status(msg.includes('isolation violation') ? 403 : 404).json({ error: msg });
+    }
   });
 
   app.post('/api/projects/:id/terminal/exec', requireAuth, async (req, res) => {
     try {
       const projectId = String(req.params['id']);
-      const { command, shell, sessionId } = req.body as {
+      const { command, shell, sessionId, terminalSessionId, cwd } = req.body as {
         command?: string;
         shell?: string;
         sessionId?: string | null;
+        terminalSessionId?: string | null;
+        cwd?: string;
       };
       const result = await executeWorkspaceCommand({
         projectId,
         command: String(command || ''),
         shell,
         sessionId,
+        terminalSessionId,
+        cwd,
       });
       res.json(result);
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Command failed' });
+      const msg = err instanceof Error ? err.message : 'Command failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
     }
   });
 
@@ -2172,10 +2525,12 @@ export function createApp() {
   app.post('/api/projects/:id/terminal/start', requireAuth, (req, res) => {
     try {
       const projectId = String(req.params['id']);
-      const { command, shell, sessionId, timeoutMs } = req.body as {
+      const { command, shell, sessionId, terminalSessionId, cwd, timeoutMs } = req.body as {
         command?: string;
         shell?: string;
         sessionId?: string | null;
+        terminalSessionId?: string | null;
+        cwd?: string;
         timeoutMs?: number;
       };
       const started = startStreamingWorkspaceCommand({
@@ -2183,20 +2538,83 @@ export function createApp() {
         command: String(command || ''),
         shell,
         sessionId,
+        terminalSessionId,
+        cwd,
         timeoutMs: typeof timeoutMs === 'number' && timeoutMs >= 1000 && timeoutMs <= 600000 ? timeoutMs : undefined,
       });
       res.status(202).json({
         log: started.log,
         approval: started.approval,
+        terminalSessionId: started.terminalSessionId,
+        cwd: started.cwd,
+        classification: started.classification,
         streamUrl: started.streamUrl,
+        scopedStreamUrl: `/api/projects/${encodeURIComponent(projectId)}/terminal/logs/${encodeURIComponent(started.log.id)}/stream`,
       });
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Command failed to start' });
+      const msg = err instanceof Error ? err.message : 'Command failed to start';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.get('/api/projects/:id/terminal/logs/:logId/stream', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const logId = String(req.params['logId']);
+      const meta = getStreamChannelMetadata(getTerminalStreamId(logId));
+      if (meta && typeof meta['projectId'] === 'string' && meta['projectId'] !== projectId) {
+        res.status(403).json({ error: 'Workspace isolation violation: terminal stream belongs to another project.' });
+        return;
+      }
+      if (!meta) {
+        assertTerminalLogBelongsToProject(logId, projectId);
+      }
+      const headerLastId = Number(req.headers['last-event-id'] || 0);
+      const queryLastId = Number(req.query['lastEventId'] || 0);
+      const lastEventId = Math.max(
+        Number.isFinite(headerLastId) ? headerLastId : 0,
+        Number.isFinite(queryLastId) ? queryLastId : 0,
+      );
+      const attached = attachSseResponse(getTerminalStreamId(logId), res, lastEventId);
+      if (!attached) {
+        res.status(404).json({ error: 'Terminal stream not found or already closed.' });
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Forbidden terminal stream';
+      res.status(msg.includes('isolation violation') ? 403 : 404).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/terminal/logs/:logId/cancel', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const logId = String(req.params['logId']);
+      const ok = cancelRunningProcess(logId, projectId);
+      res.json({ cancelled: ok });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Cancel failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
     }
   });
 
   app.get('/api/terminal/:logId/stream', requireAuth, (req, res) => {
     const logId = String(req.params['logId']);
+    const scopedProjectId =
+      typeof req.query['projectId'] === 'string' && req.query['projectId'].trim()
+        ? req.query['projectId'].trim()
+        : null;
+    if (scopedProjectId) {
+      const meta = getStreamChannelMetadata(getTerminalStreamId(logId));
+      if (meta && typeof meta['projectId'] === 'string' && meta['projectId'] !== scopedProjectId) {
+        res.status(403).json({ error: 'Workspace isolation violation: terminal stream belongs to another project.' });
+        return;
+      }
+      const log = getTerminalLogById(logId);
+      if (log && log.projectId !== scopedProjectId) {
+        res.status(403).json({ error: 'Workspace isolation violation: terminal stream belongs to another project.' });
+        return;
+      }
+    }
     const headerLastId = Number(req.headers['last-event-id'] || 0);
     const queryLastId = Number(req.query['lastEventId'] || 0);
     const lastEventId = Math.max(
@@ -2211,8 +2629,153 @@ export function createApp() {
   });
 
   app.post('/api/terminal/:logId/cancel', requireAuth, (req, res) => {
-    const ok = cancelRunningProcess(String(req.params['logId']));
-    res.json({ cancelled: ok });
+    try {
+      const logId = String(req.params['logId']);
+      const scopedProjectId =
+        typeof (req.body as { projectId?: unknown } | undefined)?.projectId === 'string'
+          ? String((req.body as { projectId?: string }).projectId).trim()
+          : undefined;
+      const ok = cancelRunningProcess(logId, scopedProjectId);
+      res.json({ cancelled: ok });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Cancel failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  // --- Phase 7: Verification Workflows & Autonomous Debugging ---
+  app.get('/api/projects/:id/verification/workflows', requireAuth, (req, res) => {
+    try {
+      res.json({ workflows: detectProjectVerificationWorkflows(String(req.params['id'])) });
+    } catch (err) {
+      res.status(404).json({ error: err instanceof Error ? err.message : 'Project not found' });
+    }
+  });
+
+  app.post('/api/projects/:id/verification/run', requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const body = (req.body || {}) as {
+        workflowId?: string;
+        command?: string;
+        cwd?: string;
+        approved?: boolean;
+        terminalSessionId?: string | null;
+        sessionId?: string | null;
+        taskId?: string | null;
+        timeoutMs?: number;
+      };
+      const result = await runVerificationWorkflow(projectId, body);
+      res.json({ result });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Verification workflow failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.get('/api/projects/:id/debugging/incidents', requireAuth, (req, res) => {
+    const project = getProjectById(String(req.params['id']));
+    if (!project) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    const search = typeof req.query['search'] === 'string' ? req.query['search'] : undefined;
+    const status =
+      typeof req.query['status'] === 'string'
+        ? (req.query['status'] as DebuggingResolutionStatus | 'all')
+        : 'all';
+    const category =
+      typeof req.query['category'] === 'string'
+        ? (req.query['category'] as DetectedErrorCategory | 'all')
+        : 'all';
+    const taskId =
+      typeof req.query['taskId'] === 'string' && req.query['taskId'].trim()
+        ? req.query['taskId'].trim()
+        : undefined;
+    const limit = Math.max(1, Math.min(200, Number(req.query['limit'] || 50)));
+    res.json({
+      incidents: listDebuggingIncidents(project.id, { search, status, category, taskId, limit }),
+    });
+  });
+
+  app.post('/api/projects/:id/debugging/incidents', requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const body = (req.body || {}) as {
+        terminalLogId?: string | null;
+        command?: string;
+        stdout?: string;
+        stderr?: string;
+        exitCode?: number | null;
+        taskId?: string | null;
+        agentRunId?: string | null;
+        terminalSessionId?: string | null;
+        provider?: AiProviderId;
+        maxRetries?: number;
+      };
+      const result = await createOrAnalyzeDebugIncident({
+        projectId,
+        terminalLogId: body.terminalLogId,
+        command: body.command,
+        stdout: body.stdout,
+        stderr: body.stderr,
+        exitCode: body.exitCode,
+        taskId: body.taskId,
+        agentRunId: body.agentRunId,
+        terminalSessionId: body.terminalSessionId,
+        provider: body.provider ? normalizeProviderId(body.provider) : undefined,
+        maxRetries: body.maxRetries,
+      });
+      res.status(201).json(result);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Debugging analysis failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/debugging/incidents/:incidentId/apply', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const incidentId = String(req.params['incidentId']);
+      const forceOverwrite = Boolean((req.body as { forceOverwrite?: boolean } | undefined)?.forceOverwrite);
+      const result = applyDebugIncidentFix(incidentId, projectId, { forceOverwrite });
+      res.json(result);
+    } catch (err) {
+      if (err instanceof FileConflictError) {
+        res.status(409).json({ error: err.message, conflict: err.conflict });
+        return;
+      }
+      const msg = err instanceof Error ? err.message : 'Failed to apply debug fix';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/debugging/incidents/:incidentId/verify', requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const incidentId = String(req.params['incidentId']);
+      const body = (req.body || {}) as { command?: string; approved?: boolean };
+      const result = await verifyDebugIncidentFix(incidentId, projectId, body);
+      res.json(result);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Verification failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/debugging/incidents/:incidentId/retry', requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const incidentId = String(req.params['incidentId']);
+      const body = (req.body || {}) as { provider?: AiProviderId };
+      const result = await retryDebugIncident(incidentId, projectId, {
+        provider: body.provider ? normalizeProviderId(body.provider) : undefined,
+      });
+      res.json(result);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Retry failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
   });
 
   // --- Approvals Queue ---
@@ -2258,6 +2821,12 @@ export function createApp() {
           approval.projectId,
           String(approval.payload['command']),
           String(approval.payload['shell'] || 'bash'),
+          {
+            cwd: approval.payload['cwd'] ? String(approval.payload['cwd']) : undefined,
+            terminalSessionId: approval.payload['terminalSessionId']
+              ? String(approval.payload['terminalSessionId'])
+              : null,
+          },
         );
       } else if (approval.actionType === 'file_delete') {
         const project = getProjectById(approval.projectId);
@@ -2274,12 +2843,73 @@ export function createApp() {
           refreshProjectFolderMemory(project.id);
           executionResult = { deleted: relPath };
         }
-      } else if (approval.actionType === 'git_push') {
+      } else if (approval.actionType === 'git_push' || approval.actionType === 'git_push_force') {
+        const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+        const gh = getGitHubSession(sid);
+        const isForce = approval.actionType === 'git_push_force';
         executionResult = executeApprovedGitPush(
           approval.projectId,
           String(approval.payload['remote'] || 'origin'),
           approval.payload['branch'] ? String(approval.payload['branch']) : undefined,
+          {
+            force: isForce,
+            confirmForcePush: isForce ? approval.payload['confirmForcePush'] === true : false,
+            accessToken: gh?.accessToken,
+          },
         );
+      } else if (approval.actionType === 'git_branch_delete') {
+        executionResult = deleteGitBranch(approval.projectId, String(approval.payload['name'] || ''), {
+          confirmDelete: true,
+          force: Boolean(approval.payload['force']),
+        });
+      } else if (approval.actionType === 'github_issue_write') {
+        if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+          throw new Error('Forbidden origin for GitHub Issue action.');
+        }
+        const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+        const gh = getGitHubSession(sid);
+        if (!gh) {
+          throw new Error('GitHub account must be connected to modify GitHub issues.');
+        }
+        const op = String(approval.payload['operation'] || '');
+        const ownerRepo = String(approval.payload['ownerRepo'] || '');
+        const issueNumber = Number(approval.payload['issueNumber'] || 0);
+        if (op === 'create') {
+          executionResult = await createGitHubIssue(gh.accessToken, ownerRepo, {
+            title: String(approval.payload['title'] || ''),
+            body: String(approval.payload['body'] || ''),
+            labels: Array.isArray(approval.payload['labels'])
+              ? (approval.payload['labels'] as string[])
+              : undefined,
+            assignees: Array.isArray(approval.payload['assignees'])
+              ? (approval.payload['assignees'] as string[])
+              : undefined,
+          });
+        } else if (op === 'comment') {
+          executionResult = await addGitHubIssueComment(
+            gh.accessToken,
+            ownerRepo,
+            issueNumber,
+            String(approval.payload['body'] || ''),
+          );
+        } else if (op === 'update') {
+          executionResult = await updateGitHubIssue(gh.accessToken, ownerRepo, issueNumber, {
+            title: approval.payload['title'] ? String(approval.payload['title']) : undefined,
+            body: approval.payload['body'] !== undefined ? String(approval.payload['body']) : undefined,
+            state:
+              approval.payload['state'] === 'open' || approval.payload['state'] === 'closed'
+                ? approval.payload['state']
+                : undefined,
+            labels: Array.isArray(approval.payload['labels'])
+              ? (approval.payload['labels'] as string[])
+              : undefined,
+            assignees: Array.isArray(approval.payload['assignees'])
+              ? (approval.payload['assignees'] as string[])
+              : undefined,
+          });
+        } else {
+          throw new Error(`Unsupported GitHub issue operation "${op}".`);
+        }
       } else if (approval.actionType === 'github_pr') {
         if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
           throw new Error('Forbidden origin for GitHub Pull Request action.');
@@ -2289,7 +2919,7 @@ export function createApp() {
         if (!gh) {
           throw new Error('GitHub account must be connected to create a Pull Request.');
         }
-        executionResult = await createGitHubPullRequest(
+        const createdPr = await createGitHubPullRequest(
           gh.accessToken,
           String(approval.payload['ownerRepo']),
           {
@@ -2297,6 +2927,49 @@ export function createApp() {
             body: String(approval.payload['body'] || ''),
             head: String(approval.payload['head']),
             base: String(approval.payload['base'] || 'main'),
+            draft: Boolean(approval.payload['draft']),
+          },
+        );
+        const draftId = approval.payload['draftId'] ? String(approval.payload['draftId']) : null;
+        if (draftId) {
+          try {
+            assertGitHubPrDraftBelongsToProject(draftId, approval.projectId);
+            updateGitHubPrDraft(draftId, {
+              status: 'published',
+              prNumber: createdPr.number,
+              prUrl: createdPr.htmlUrl,
+            });
+            syncProjectKnowledgeGraph(approval.projectId);
+          } catch {
+            // non-fatal
+          }
+        }
+        executionResult = createdPr;
+      } else if (approval.actionType === 'github_pr_merge') {
+        if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+          throw new Error('Forbidden origin for GitHub Pull Request merge.');
+        }
+        const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+        const gh = getGitHubSession(sid);
+        if (!gh) {
+          throw new Error('GitHub account must be connected to merge a Pull Request.');
+        }
+        executionResult = await mergeGitHubPullRequest(
+          gh.accessToken,
+          String(approval.payload['ownerRepo'] || ''),
+          Number(approval.payload['prNumber'] || 0),
+          {
+            mergeMethod:
+              approval.payload['mergeMethod'] === 'squash' ||
+              approval.payload['mergeMethod'] === 'rebase'
+                ? approval.payload['mergeMethod']
+                : 'merge',
+            commitTitle: approval.payload['commitTitle']
+              ? String(approval.payload['commitTitle'])
+              : undefined,
+            commitMessage: approval.payload['commitMessage']
+              ? String(approval.payload['commitMessage'])
+              : undefined,
           },
         );
       }
@@ -2308,14 +2981,14 @@ export function createApp() {
     }
   });
 
-  // --- Git & GitHub Workflow ---
+  // --- Local Git Management (Phase 8 Complete) ---
   app.get('/api/projects/:id/git', requireAuth, (req, res) => {
     const project = getProjectById(String(req.params['id']));
     if (!project) {
       res.status(404).json({ error: 'Project not found' });
       return;
     }
-    res.json({ git: getLocalGitStatus(project.rootPath) });
+    res.json({ git: getLocalGitStatus(project.rootPath, project.id) });
   });
 
   app.post('/api/projects/:id/git/init', requireAuth, (req, res) => {
@@ -2326,12 +2999,145 @@ export function createApp() {
     }
   });
 
+  app.get('/api/projects/:id/git/diff', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const filePath = typeof req.query['filePath'] === 'string' ? req.query['filePath'] : undefined;
+      const staged = req.query['staged'] === 'true' || req.query['staged'] === '1';
+      const baseRef = typeof req.query['baseRef'] === 'string' ? req.query['baseRef'] : undefined;
+      const targetRef = typeof req.query['targetRef'] === 'string' ? req.query['targetRef'] : undefined;
+      const diff = getGitFileDiff(projectId, { filePath, staged, baseRef, targetRef });
+      res.json({ diff });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to inspect Git diff' });
+    }
+  });
+
+  app.get('/api/projects/:id/git/file', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const filePath = String(req.query['filePath'] || '');
+      const ref = String(req.query['ref'] || 'HEAD');
+      res.json(getGitFileAtRef(projectId, filePath, ref));
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to inspect file revision' });
+    }
+  });
+
+  app.post('/api/projects/:id/git/stage', requireAuth, (req, res) => {
+    try {
+      const { paths } = (req.body || {}) as { paths?: string[] };
+      res.json({ git: stageGitFiles(String(req.params['id']), paths) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Git stage failed' });
+    }
+  });
+
+  app.post('/api/projects/:id/git/unstage', requireAuth, (req, res) => {
+    try {
+      const { paths } = (req.body || {}) as { paths?: string[] };
+      res.json({ git: unstageGitFiles(String(req.params['id']), paths) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Git unstage failed' });
+    }
+  });
+
+  app.post('/api/projects/:id/git/discard', requireAuth, (req, res) => {
+    try {
+      const { paths, confirmDiscard } = (req.body || {}) as {
+        paths?: string[];
+        confirmDiscard?: boolean;
+      };
+      res.json({
+        git: discardGitChanges(String(req.params['id']), {
+          paths: Array.isArray(paths) ? paths : [],
+          confirmDiscard,
+        }),
+      });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Git discard failed' });
+    }
+  });
+
+  app.post('/api/projects/:id/git/commit/suggest', requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const { useAi, provider } = (req.body || {}) as {
+        useAi?: boolean;
+        provider?: AiProviderId;
+      };
+      const result = useAi
+        ? await generateAiCommitMessage(projectId, provider ? normalizeProviderId(provider) : undefined)
+        : suggestCommitMessage(projectId);
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to suggest commit message' });
+    }
+  });
+
+  app.post('/api/projects/:id/git/commit', requireAuth, (req, res) => {
+    try {
+      const { message, stageAll, selectedPaths, amend, confirmAmend } = (req.body || {}) as {
+        message?: string;
+        stageAll?: boolean;
+        selectedPaths?: string[];
+        amend?: boolean;
+        confirmAmend?: boolean;
+      };
+      const git = commitGitChanges(String(req.params['id']), String(message || ''), {
+        stageAll,
+        selectedPaths,
+        amend,
+        confirmAmend,
+      });
+      res.json({ git });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Commit failed' });
+    }
+  });
+
+  app.get('/api/projects/:id/git/commits/:hash', requireAuth, (req, res) => {
+    try {
+      const commit = getGitCommitDetail(String(req.params['id']), String(req.params['hash']));
+      res.json({ commit });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to load commit details' });
+    }
+  });
+
+  app.get('/api/projects/:id/git/compare', requireAuth, (req, res) => {
+    try {
+      const base = String(req.query['base'] || '');
+      const target = String(req.query['target'] || '');
+      res.json(compareGitRefs(String(req.params['id']), base, target));
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Branch comparison failed' });
+    }
+  });
+
+  app.post('/api/projects/:id/git/revert', requireAuth, (req, res) => {
+    try {
+      const { hash, confirmRevert } = (req.body || {}) as { hash?: string; confirmRevert?: boolean };
+      res.json({
+        git: revertGitCommit(String(req.params['id']), String(hash || ''), { confirmRevert }),
+      });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Git revert failed' });
+    }
+  });
+
   app.post('/api/projects/:id/git/branch', requireAuth, (req, res) => {
     try {
-      const { name, mode = 'create' } = req.body as { name?: string; mode?: 'create' | 'checkout' };
+      const { name, mode = 'create', confirmWithUncommitted } = (req.body || {}) as {
+        name?: string;
+        mode?: 'create' | 'checkout';
+        confirmWithUncommitted?: boolean;
+      };
       const git =
         mode === 'checkout'
-          ? checkoutGitBranch(String(req.params['id']), String(name || ''))
+          ? checkoutGitBranch(String(req.params['id']), String(name || ''), {
+              confirmWithUncommitted,
+            })
           : createGitBranch(String(req.params['id']), String(name || ''));
       res.json({ git });
     } catch (err) {
@@ -2339,19 +3145,81 @@ export function createApp() {
     }
   });
 
-  app.post('/api/projects/:id/git/commit', requireAuth, (req, res) => {
+  app.post('/api/projects/:id/git/branch/rename', requireAuth, (req, res) => {
     try {
-      const { message } = req.body as { message?: string };
-      const git = commitGitChanges(String(req.params['id']), String(message || ''));
-      res.json({ git });
+      const { oldName, newName } = (req.body || {}) as { oldName?: string; newName?: string };
+      res.json({
+        git: renameGitBranch(String(req.params['id']), String(oldName || ''), String(newName || '')),
+      });
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Commit failed' });
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Branch rename failed' });
+    }
+  });
+
+  app.post('/api/projects/:id/git/branch/delete', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const { name, force, confirmDelete, queueApproval } = (req.body || {}) as {
+        name?: string;
+        force?: boolean;
+        confirmDelete?: boolean;
+        queueApproval?: boolean;
+      };
+      if (queueApproval) {
+        const approval = createApproval({
+          projectId,
+          actionType: 'git_branch_delete',
+          title: `Approve Delete Branch "${String(name || '')}"`,
+          description: `Delete local Git branch "${String(name || '')}"${force ? ' (force)' : ''}.`,
+          payload: { name: String(name || ''), force: Boolean(force) },
+          riskLevel: force ? 'high' : 'medium',
+        });
+        res.status(202).json({ approval });
+        return;
+      }
+      res.json({
+        git: deleteGitBranch(projectId, String(name || ''), { confirmDelete, force }),
+      });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Branch delete failed' });
+    }
+  });
+
+  app.post('/api/projects/:id/git/remotes', requireAuth, (req, res) => {
+    try {
+      const { name = 'origin', url } = (req.body || {}) as { name?: string; url?: string };
+      res.json({ git: connectGitRemote(String(req.params['id']), { name, url: String(url || '') }) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to configure remote' });
+    }
+  });
+
+  app.post('/api/projects/:id/git/fetch', requireAuth, (req, res) => {
+    try {
+      const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+      const gh = getGitHubSession(sid);
+      const { remote = 'origin' } = (req.body || {}) as { remote?: string };
+      res.json(fetchGitRemote(String(req.params['id']), remote, gh?.accessToken));
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Git fetch failed' });
     }
   });
 
   app.post('/api/projects/:id/git/pull', requireAuth, (req, res) => {
     try {
-      const output = pullGitChanges(String(req.params['id']));
+      const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+      const gh = getGitHubSession(sid);
+      const { remote, branch, confirmWithUncommitted } = (req.body || {}) as {
+        remote?: string;
+        branch?: string;
+        confirmWithUncommitted?: boolean;
+      };
+      const output = pullGitChanges(String(req.params['id']), {
+        remote,
+        branch,
+        confirmWithUncommitted,
+        accessToken: gh?.accessToken,
+      });
       res.json({ output });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Pull failed' });
@@ -2361,14 +3229,27 @@ export function createApp() {
   app.post('/api/projects/:id/git/push-request', requireAuth, (req, res) => {
     try {
       const projectId = String(req.params['id']);
-      const { remote = 'origin', branch } = req.body as { remote?: string; branch?: string };
+      const { remote = 'origin', branch, force, confirmForcePush } = (req.body || {}) as {
+        remote?: string;
+        branch?: string;
+        force?: boolean;
+        confirmForcePush?: boolean;
+      };
+      if (force && confirmForcePush !== true) {
+        res.status(400).json({
+          error: 'Requesting a force push requires explicit acknowledgment (confirmForcePush: true).',
+        });
+        return;
+      }
       const approval = createApproval({
         projectId,
-        actionType: 'git_push',
-        title: `Approve Git Push (${remote}${branch ? `/${branch}` : ''})`,
-        description: 'Pushing local commits to a remote Git repository requires explicit user approval.',
-        payload: { remote, branch },
-        riskLevel: 'medium',
+        actionType: force ? 'git_push_force' : 'git_push',
+        title: `Approve Git ${force ? 'Force Push' : 'Push'} (${remote}${branch ? `/${branch}` : ''})`,
+        description: force
+          ? 'Force-pushing (--force-with-lease) can overwrite remote commit history and requires explicit high-risk approval.'
+          : 'Pushing local commits to a remote Git repository requires explicit user approval.',
+        payload: { remote, branch, force: Boolean(force), confirmForcePush: Boolean(confirmForcePush) },
+        riskLevel: force ? 'high' : 'medium',
       });
       res.status(202).json({ approval });
     } catch (err) {
@@ -2376,6 +3257,66 @@ export function createApp() {
     }
   });
 
+  app.get('/api/projects/:id/git/conflicts', requireAuth, (req, res) => {
+    try {
+      res.json({ conflicts: listGitConflicts(String(req.params['id'])) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to inspect conflicts' });
+    }
+  });
+
+  app.post('/api/projects/:id/git/conflicts/resolve', requireAuth, (req, res) => {
+    try {
+      const { filePath, strategy, content, stageAfter } = (req.body || {}) as {
+        filePath?: string;
+        strategy?: 'ours' | 'theirs' | 'custom';
+        content?: string;
+        stageAfter?: boolean;
+      };
+      const git = resolveGitConflictFile(String(req.params['id']), {
+        filePath: String(filePath || ''),
+        strategy: strategy || 'custom',
+        content,
+        stageAfter,
+      });
+      res.json({ git });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Conflict resolution failed' });
+    }
+  });
+
+  app.post('/api/projects/:id/git/conflicts/ai-propose', requireAuth, async (req, res) => {
+    try {
+      const { filePath, provider } = (req.body || {}) as { filePath?: string; provider?: AiProviderId };
+      const proposal = await proposeAiConflictResolution(
+        String(req.params['id']),
+        String(filePath || ''),
+        provider ? normalizeProviderId(provider) : undefined,
+      );
+      res.json({ proposal });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'AI conflict preview failed' });
+    }
+  });
+
+  app.post('/api/projects/:id/git/merge/abort', requireAuth, (req, res) => {
+    try {
+      res.json({ git: abortGitMerge(String(req.params['id'])) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to abort merge' });
+    }
+  });
+
+  app.post('/api/projects/:id/git/merge/continue', requireAuth, (req, res) => {
+    try {
+      const { message } = (req.body || {}) as { message?: string };
+      res.json({ git: continueGitMerge(String(req.params['id']), message) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to complete merge' });
+    }
+  });
+
+  // --- GitHub Repositories, Issues, PRs, AI Solvers & Webhooks ---
   app.get('/api/github/repos', requireAuth, async (req, res) => {
     try {
       const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
@@ -2384,10 +3325,58 @@ export function createApp() {
         res.status(401).json({ error: 'GitHub account is not connected.' });
         return;
       }
-      const repos = await listGitHubRepos(gh.accessToken);
+      const sort =
+        req.query['sort'] === 'created' ||
+        req.query['sort'] === 'pushed' ||
+        req.query['sort'] === 'full_name'
+          ? req.query['sort']
+          : 'updated';
+      const visibility =
+        req.query['visibility'] === 'public' || req.query['visibility'] === 'private'
+          ? req.query['visibility']
+          : 'all';
+      const query = typeof req.query['query'] === 'string' ? req.query['query'] : undefined;
+      const repos = await listGitHubRepos(gh.accessToken, { sort, visibility, query });
       res.json({ repos });
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to list repos' });
+      sendGitHubRouteError(res, err, 'Failed to list repos');
+    }
+  });
+
+  app.get('/api/github/repo', requireAuth, async (req, res) => {
+    try {
+      const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+      const gh = getGitHubSession(sid);
+      if (!gh) {
+        res.status(401).json({ error: 'GitHub account is not connected.' });
+        return;
+      }
+      const repoName = String(req.query['repo'] || '');
+      const [repo, branches] = await Promise.all([
+        getGitHubRepo(gh.accessToken, repoName),
+        listGitHubRepoBranches(gh.accessToken, repoName),
+      ]);
+      res.json({ repo, branches });
+    } catch (err) {
+      sendGitHubRouteError(res, err, 'Failed to load repository details');
+    }
+  });
+
+  app.get('/api/github/compare', requireAuth, async (req, res) => {
+    try {
+      const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+      const gh = getGitHubSession(sid);
+      if (!gh) {
+        res.status(401).json({ error: 'GitHub account is not connected.' });
+        return;
+      }
+      const repo = String(req.query['repo'] || '');
+      const base = String(req.query['base'] || 'main');
+      const head = String(req.query['head'] || '');
+      const comparison = await compareGitHubBranches(gh.accessToken, repo, base, head);
+      res.json({ comparison });
+    } catch (err) {
+      sendGitHubRouteError(res, err, 'Failed to compare GitHub branches');
     }
   });
 
@@ -2415,7 +3404,16 @@ export function createApp() {
       });
       res.status(201).json({ repo });
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to create repo' });
+      sendGitHubRouteError(res, err, 'Failed to create repo');
+    }
+  });
+
+  app.post('/api/github/clone/preview', requireAuth, (req, res) => {
+    try {
+      const { repo, targetDirName } = (req.body || {}) as { repo?: string; targetDirName?: string };
+      res.json({ preview: previewCloneDestination(String(repo || ''), { customDirName: targetDirName }) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid clone repository' });
     }
   });
 
@@ -2425,7 +3423,11 @@ export function createApp() {
         res.status(403).json({ error: 'Forbidden origin' });
         return;
       }
-      const { repo, projectName } = req.body as { repo?: string; projectName?: string };
+      const { repo, projectName, targetDirName } = req.body as {
+        repo?: string;
+        projectName?: string;
+        targetDirName?: string;
+      };
       if (!repo || typeof repo !== 'string') {
         res.status(400).json({ error: 'GitHub repository (owner/repo or https://github.com/owner/repo) is required.' });
         return;
@@ -2436,6 +3438,7 @@ export function createApp() {
         repoInput: repo,
         accessToken: gh?.accessToken,
         projectName,
+        targetDirName,
       });
       res.status(201).json({ project });
     } catch (err) {
@@ -2452,11 +3455,349 @@ export function createApp() {
         return;
       }
       const repo = String(req.query['repo'] || '');
-      const issues = await listGitHubIssues(gh.accessToken, repo);
+      const state =
+        req.query['state'] === 'closed' || req.query['state'] === 'all' ? req.query['state'] : 'open';
+      const labels = typeof req.query['labels'] === 'string' ? req.query['labels'] : undefined;
+      const query = typeof req.query['query'] === 'string' ? req.query['query'] : undefined;
+      const issues = await listGitHubIssues(gh.accessToken, repo, { state, labels, query });
       res.json({ issues });
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to load issues' });
+      sendGitHubRouteError(res, err, 'Failed to load issues');
     }
+  });
+
+  app.get('/api/github/issues/:number', requireAuth, async (req, res) => {
+    try {
+      const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+      const gh = getGitHubSession(sid);
+      if (!gh) {
+        res.status(401).json({ error: 'GitHub account is not connected.' });
+        return;
+      }
+      const repo = String(req.query['repo'] || '');
+      const issueNumber = Number(req.params['number']);
+      const issue = await getGitHubIssue(gh.accessToken, repo, issueNumber);
+      res.json({ issue });
+    } catch (err) {
+      sendGitHubRouteError(res, err, 'Failed to load issue details');
+    }
+  });
+
+  app.post('/api/github/issues/create', requireAuth, async (req, res) => {
+    try {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+        res.status(403).json({ error: 'Forbidden origin' });
+        return;
+      }
+      const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+      const gh = getGitHubSession(sid);
+      if (!gh) {
+        res.status(401).json({ error: 'GitHub account is not connected.' });
+        return;
+      }
+      const { ownerRepo, title, body, labels, assignees, confirmed } = (req.body || {}) as {
+        ownerRepo?: string;
+        title?: string;
+        body?: string;
+        labels?: string[];
+        assignees?: string[];
+        confirmed?: boolean;
+      };
+      if (confirmed !== true) {
+        res.status(400).json({ error: 'Creating a GitHub issue requires explicit user confirmation (confirmed: true).' });
+        return;
+      }
+      const issue = await createGitHubIssue(gh.accessToken, String(ownerRepo || ''), {
+        title: String(title || ''),
+        body,
+        labels,
+        assignees,
+      });
+      res.status(201).json({ issue });
+    } catch (err) {
+      sendGitHubRouteError(res, err, 'Failed to create issue');
+    }
+  });
+
+  app.patch('/api/github/issues/:number', requireAuth, async (req, res) => {
+    try {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+        res.status(403).json({ error: 'Forbidden origin' });
+        return;
+      }
+      const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+      const gh = getGitHubSession(sid);
+      if (!gh) {
+        res.status(401).json({ error: 'GitHub account is not connected.' });
+        return;
+      }
+      const { ownerRepo, title, body, state, labels, assignees, confirmed } = (req.body || {}) as {
+        ownerRepo?: string;
+        title?: string;
+        body?: string;
+        state?: 'open' | 'closed';
+        labels?: string[];
+        assignees?: string[];
+        confirmed?: boolean;
+      };
+      if (confirmed !== true) {
+        res.status(400).json({ error: 'Modifying a GitHub issue requires explicit user confirmation (confirmed: true).' });
+        return;
+      }
+      const issue = await updateGitHubIssue(
+        gh.accessToken,
+        String(ownerRepo || ''),
+        Number(req.params['number']),
+        { title, body, state, labels, assignees },
+      );
+      res.json({ issue });
+    } catch (err) {
+      sendGitHubRouteError(res, err, 'Failed to update issue');
+    }
+  });
+
+  app.post('/api/github/issues/:number/comments', requireAuth, async (req, res) => {
+    try {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+        res.status(403).json({ error: 'Forbidden origin' });
+        return;
+      }
+      const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+      const gh = getGitHubSession(sid);
+      if (!gh) {
+        res.status(401).json({ error: 'GitHub account is not connected.' });
+        return;
+      }
+      const { ownerRepo, body, confirmed } = (req.body || {}) as {
+        ownerRepo?: string;
+        body?: string;
+        confirmed?: boolean;
+      };
+      if (confirmed !== true) {
+        res.status(400).json({ error: 'Posting a comment on GitHub requires explicit user confirmation (confirmed: true).' });
+        return;
+      }
+      const comment = await addGitHubIssueComment(
+        gh.accessToken,
+        String(ownerRepo || ''),
+        Number(req.params['number']),
+        String(body || ''),
+      );
+      res.status(201).json({ comment });
+    } catch (err) {
+      sendGitHubRouteError(res, err, 'Failed to post issue comment');
+    }
+  });
+
+  app.post('/api/projects/:id/github/issues/write-request', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const { operation, ownerRepo, issueNumber, title, body, state, labels, assignees } =
+        (req.body || {}) as {
+          operation?: 'create' | 'comment' | 'update';
+          ownerRepo?: string;
+          issueNumber?: number;
+          title?: string;
+          body?: string;
+          state?: 'open' | 'closed';
+          labels?: string[];
+          assignees?: string[];
+        };
+      if (!operation || !ownerRepo) {
+        res.status(400).json({ error: 'operation and ownerRepo are required.' });
+        return;
+      }
+      const approval = createApproval({
+        projectId,
+        actionType: 'github_issue_write',
+        title: `GitHub Issue ${operation}${issueNumber ? ` #${issueNumber}` : ''}: ${ownerRepo}`,
+        description: `Queued explicit approval for GitHub issue ${operation} on ${ownerRepo}.`,
+        payload: { operation, ownerRepo, issueNumber, title, body, state, labels, assignees },
+        riskLevel: state === 'closed' ? 'high' : 'medium',
+      });
+      res.status(202).json({ approval });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to queue issue write' });
+    }
+  });
+
+  app.get('/api/github/pulls', requireAuth, async (req, res) => {
+    try {
+      const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+      const gh = getGitHubSession(sid);
+      if (!gh) {
+        res.status(401).json({ error: 'GitHub account is not connected.' });
+        return;
+      }
+      const repo = String(req.query['repo'] || '');
+      const state =
+        req.query['state'] === 'closed' || req.query['state'] === 'all' ? req.query['state'] : 'open';
+      const query = typeof req.query['query'] === 'string' ? req.query['query'] : undefined;
+      const pulls = await listGitHubPullRequests(gh.accessToken, repo, { state, query });
+      res.json({ pulls });
+    } catch (err) {
+      sendGitHubRouteError(res, err, 'Failed to load Pull Requests');
+    }
+  });
+
+  app.get('/api/github/pulls/:number', requireAuth, async (req, res) => {
+    try {
+      const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+      const gh = getGitHubSession(sid);
+      if (!gh) {
+        res.status(401).json({ error: 'GitHub account is not connected.' });
+        return;
+      }
+      const repo = String(req.query['repo'] || '');
+      const pull = await getGitHubPullRequestDetail(
+        gh.accessToken,
+        repo,
+        Number(req.params['number']),
+      );
+      res.json({ pull });
+    } catch (err) {
+      sendGitHubRouteError(res, err, 'Failed to load Pull Request details');
+    }
+  });
+
+  app.patch('/api/github/pulls/:number', requireAuth, async (req, res) => {
+    try {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+        res.status(403).json({ error: 'Forbidden origin' });
+        return;
+      }
+      const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+      const gh = getGitHubSession(sid);
+      if (!gh) {
+        res.status(401).json({ error: 'GitHub account is not connected.' });
+        return;
+      }
+      const { ownerRepo, title, body, state, base, confirmed } = (req.body || {}) as {
+        ownerRepo?: string;
+        title?: string;
+        body?: string;
+        state?: 'open' | 'closed';
+        base?: string;
+        confirmed?: boolean;
+      };
+      if (confirmed !== true) {
+        res.status(400).json({ error: 'Updating a GitHub PR requires explicit user confirmation (confirmed: true).' });
+        return;
+      }
+      const pull = await updateGitHubPullRequest(
+        gh.accessToken,
+        String(ownerRepo || ''),
+        Number(req.params['number']),
+        { title, body, state, base },
+      );
+      res.json({ pull });
+    } catch (err) {
+      sendGitHubRouteError(res, err, 'Failed to update Pull Request');
+    }
+  });
+
+  app.post('/api/github/pulls/:number/comments', requireAuth, async (req, res) => {
+    try {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+        res.status(403).json({ error: 'Forbidden origin' });
+        return;
+      }
+      const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+      const gh = getGitHubSession(sid);
+      if (!gh) {
+        res.status(401).json({ error: 'GitHub account is not connected.' });
+        return;
+      }
+      const { ownerRepo, body, confirmed } = (req.body || {}) as {
+        ownerRepo?: string;
+        body?: string;
+        confirmed?: boolean;
+      };
+      if (confirmed !== true) {
+        res.status(400).json({ error: 'Commenting on a PR requires explicit user confirmation (confirmed: true).' });
+        return;
+      }
+      const comment = await addGitHubIssueComment(
+        gh.accessToken,
+        String(ownerRepo || ''),
+        Number(req.params['number']),
+        String(body || ''),
+      );
+      res.status(201).json({ comment });
+    } catch (err) {
+      sendGitHubRouteError(res, err, 'Failed to post PR comment');
+    }
+  });
+
+  app.post('/api/github/pulls/:number/reviewers', requireAuth, async (req, res) => {
+    try {
+      if (req.headers.origin && !isAllowedRequestOrigin(req.headers.origin)) {
+        res.status(403).json({ error: 'Forbidden origin' });
+        return;
+      }
+      const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
+      const gh = getGitHubSession(sid);
+      if (!gh) {
+        res.status(401).json({ error: 'GitHub account is not connected.' });
+        return;
+      }
+      const { ownerRepo, reviewers, confirmed } = (req.body || {}) as {
+        ownerRepo?: string;
+        reviewers?: string[];
+        confirmed?: boolean;
+      };
+      if (confirmed !== true) {
+        res.status(400).json({ error: 'Requesting PR reviewers requires explicit user confirmation (confirmed: true).' });
+        return;
+      }
+      const result = await requestGitHubPullRequestReviewers(
+        gh.accessToken,
+        String(ownerRepo || ''),
+        Number(req.params['number']),
+        Array.isArray(reviewers) ? reviewers : [],
+      );
+      res.json(result);
+    } catch (err) {
+      sendGitHubRouteError(res, err, 'Failed to request PR reviewers');
+    }
+  });
+
+  app.post('/api/projects/:id/github/pr-merge-request', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const { ownerRepo, prNumber, mergeMethod = 'merge', commitTitle, commitMessage } =
+        (req.body || {}) as {
+          ownerRepo?: string;
+          prNumber?: number;
+          mergeMethod?: 'merge' | 'squash' | 'rebase';
+          commitTitle?: string;
+          commitMessage?: string;
+        };
+      if (!ownerRepo || !prNumber) {
+        res.status(400).json({ error: 'ownerRepo and prNumber are required.' });
+        return;
+      }
+      const approval = createApproval({
+        projectId,
+        actionType: 'github_pr_merge',
+        title: `Merge Pull Request #${prNumber} (${ownerRepo})`,
+        description: `Merge GitHub PR #${prNumber} using "${mergeMethod}" strategy (requires explicit high-risk approval).`,
+        payload: { ownerRepo, prNumber, mergeMethod, commitTitle, commitMessage },
+        riskLevel: 'high',
+      });
+      res.status(202).json({ approval });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'PR merge request failed' });
+    }
+  });
+
+  app.get('/api/projects/:id/github/issue-runs', requireAuth, (req, res) => {
+    const project = getProjectById(String(req.params['id']));
+    if (!project) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    res.json({ runs: listGitHubIssueRuns(project.id) });
   });
 
   app.post('/api/projects/:id/github/fix-issue', requireAuth, async (req, res) => {
@@ -2475,64 +3816,141 @@ export function createApp() {
       const sid = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
       const gh = getGitHubSession(sid);
       if (!gh) {
-        res.status(401).json({ error: 'Connect GitHub via OAuth to fetch and fix real GitHub issues.' });
+        res.status(401).json({ error: 'Connect GitHub via OAuth to fetch and solve real GitHub issues.' });
         return;
       }
-      const issue = await getGitHubIssue(gh.accessToken, String(ownerRepo || ''), Number(issueNumber));
-      const project = getProjectById(projectId);
-      if (!project) {
-        res.status(404).json({ error: 'Project not found' });
-        return;
-      }
-      const cleanProvider = normalizeProviderId(provider);
-      const activeSessionId =
-        sessionId ||
-        project.activeSessionId ||
-        createAiSession(project.id, `Fix GitHub Issue #${issue.number}`, cleanProvider).id;
-
-      const prompt = `Fix GitHub Issue #${issue.number}: ${issue.title}\n\nRepository: ${ownerRepo}\nLabels: ${issue.labels.join(', ') || 'none'}\n\nIssue Details:\n${issue.body || '(No description)'}\n\nAnalyze the issue, inspect workspace files, implement a fix, and run tests to verify.`;
-      const outcome = await runAutonomousCodingTurn({
-        projectId: project.id,
-        sessionId: activeSessionId,
-        prompt,
-        provider: cleanProvider,
-        applyChanges: true,
-        stageChanges: true,
-        runVerification: true,
+      const result = await prepareAndSolveGitHubIssue({
+        projectId,
+        accessToken: gh.accessToken,
+        ownerRepo: String(ownerRepo || ''),
+        issueNumber: Number(issueNumber),
+        provider: normalizeProviderId(provider),
+        sessionId: sessionId || null,
       });
+      res.json(result);
+    } catch (err) {
+      sendGitHubRouteError(res, err, 'Issue analysis workflow failed');
+    }
+  });
 
-      const git = getLocalGitStatus(project.rootPath);
-      const prApproval = createApproval({
-        projectId: project.id,
-        sessionId: activeSessionId,
+  app.post('/api/projects/:id/github/issue-runs/:runId/verify', requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const runId = String(req.params['runId']);
+      const { workflowId, command, approved } = (req.body || {}) as {
+        workflowId?: string;
+        command?: string;
+        approved?: boolean;
+      };
+      assertGitHubIssueRunBelongsToProject(runId, projectId);
+      const result = await verifyGitHubIssueSolution({
+        projectId,
+        issueRunId: runId,
+        workflowId,
+        command,
+        approved,
+      });
+      res.json(result);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Issue solution verification failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.get('/api/projects/:id/github/pr-drafts', requireAuth, (req, res) => {
+    const project = getProjectById(String(req.params['id']));
+    if (!project) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    res.json({ drafts: listGitHubPrDrafts(project.id) });
+  });
+
+  app.post('/api/projects/:id/github/pr-draft', requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const { ownerRepo, headBranch, baseBranch, linkedIssueNumbers, customNotes, provider } =
+        (req.body || {}) as {
+          ownerRepo?: string;
+          headBranch?: string;
+          baseBranch?: string;
+          linkedIssueNumbers?: number[];
+          customNotes?: string;
+          provider?: AiProviderId;
+        };
+      const draft = await prepareAiPullRequestDraft({
+        projectId,
+        ownerRepo: String(ownerRepo || ''),
+        headBranch,
+        baseBranch,
+        linkedIssueNumbers,
+        customNotes,
+        provider: provider ? normalizeProviderId(provider) : undefined,
+      });
+      res.status(201).json({ draft });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to prepare PR draft' });
+    }
+  });
+
+  app.patch('/api/projects/:id/github/pr-drafts/:draftId', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const draftId = String(req.params['draftId']);
+      assertGitHubPrDraftBelongsToProject(draftId, projectId);
+      const { title, description, baseBranch } = (req.body || {}) as {
+        title?: string;
+        description?: string;
+        baseBranch?: string;
+      };
+      const draft = updateGitHubPrDraft(draftId, { title, description, baseBranch });
+      res.json({ draft });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to update PR draft';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/github/pr-drafts/:draftId/request-publish', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const draftId = String(req.params['draftId']);
+      const draft = assertGitHubPrDraftBelongsToProject(draftId, projectId);
+      const { isDraft } = (req.body || {}) as { isDraft?: boolean };
+      updateGitHubPrDraft(draftId, { status: 'approval_pending' });
+      const approval = createApproval({
+        projectId,
         actionType: 'github_pr',
-        title: `Create Pull Request for Issue #${issue.number}`,
-        description: `Prepare PR "${issue.title}" on ${ownerRepo} (requires explicit approval before publishing).`,
+        title: `Publish GitHub PR: ${draft.title}`,
+        description: `Publish Pull Request from "${draft.headBranch}" into "${draft.baseBranch}" on ${draft.ownerRepo}.`,
         payload: {
-          ownerRepo,
-          title: `Fix #${issue.number}: ${issue.title}`,
-          body: `Closes #${issue.number}\n\n${outcome.analysis}\n\nVerified: ${outcome.verified}`,
-          head: git.branch || 'main',
-          base: 'main',
+          draftId: draft.id,
+          ownerRepo: draft.ownerRepo,
+          title: draft.title,
+          body: draft.description,
+          head: draft.headBranch,
+          base: draft.baseBranch,
+          draft: Boolean(isDraft),
         },
         riskLevel: 'medium',
       });
-
-      res.json({ issue, outcome, prApproval });
+      res.status(202).json({ approval, draft: assertGitHubPrDraftBelongsToProject(draftId, projectId) });
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Issue fix workflow failed' });
+      const msg = err instanceof Error ? err.message : 'Failed to queue PR publish approval';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
     }
   });
 
   app.post('/api/projects/:id/github/pr-request', requireAuth, (req, res) => {
     try {
       const projectId = String(req.params['id']);
-      const { ownerRepo, title, body, head, base = 'main' } = req.body as {
+      const { ownerRepo, title, body, head, base = 'main', draft } = req.body as {
         ownerRepo?: string;
         title?: string;
         body?: string;
         head?: string;
         base?: string;
+        draft?: boolean;
       };
       if (!ownerRepo || !title || !head) {
         res.status(400).json({ error: 'ownerRepo, title, and head branch are required.' });
@@ -2543,13 +3961,26 @@ export function createApp() {
         actionType: 'github_pr',
         title: `Create GitHub PR: ${title}`,
         description: `Publish Pull Request from ${head} into ${base} on ${ownerRepo}.`,
-        payload: { ownerRepo, title, body: body || '', head, base },
+        payload: { ownerRepo, title, body: body || '', head, base, draft: Boolean(draft) },
         riskLevel: 'medium',
       });
       res.status(202).json({ approval });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'PR request failed' });
     }
+  });
+
+  app.get('/api/projects/:id/github/webhooks', requireAuth, (req, res) => {
+    const project = getProjectById(String(req.params['id']));
+    if (!project) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    res.json({
+      events: listGitHubWebhookEvents(project.id),
+      webhookSecretConfigured: Boolean(process.env['GITHUB_WEBHOOK_SECRET']?.trim()),
+      webhookEndpoint: `${getRedirectUri('')}/api/github/webhooks`,
+    });
   });
 
   // --- VS Code Bridge ---
@@ -2658,6 +4089,21 @@ async function startServer() {
   server.listen(port, host, () => {
     console.log(`SmartCode core server listening on http://${host}:${port}`);
   });
+
+  const handleShutdown = () => {
+    try {
+      shutdownAllTerminalProcesses();
+    } catch {
+      // ignore
+    }
+    server.close(() => {
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(0), 2000).unref?.();
+  };
+
+  process.once('SIGINT', handleShutdown);
+  process.once('SIGTERM', handleShutdown);
 }
 
 // Only bind port when run directly (not when imported in tests)

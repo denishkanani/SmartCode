@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Plus, RotateCcw } from 'lucide-react';
+import { Bug, Plus, RotateCcw, TerminalSquare } from 'lucide-react';
 import { apiRequest, formatRelativeTime } from '../lib/api';
-import type { ProjectRecord, TaskRecord } from '../types/smartcode';
+import type {
+  DebuggingIncidentRecord,
+  ProjectRecord,
+  TaskRecord,
+  TerminalLogRecord,
+} from '../types/smartcode';
 
 interface TasksViewProps {
   project: ProjectRecord | null;
@@ -19,6 +24,8 @@ const FILTERS: Array<{ id: 'all' | 'active' | TaskRecord['status']; label: strin
 
 export function TasksView({ project, onRefreshDashboard }: TasksViewProps) {
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
+  const [incidents, setIncidents] = useState<DebuggingIncidentRecord[]>([]);
+  const [recentTerminalLogs, setRecentTerminalLogs] = useState<TerminalLogRecord[]>([]);
   const [filter, setFilter] = useState<'all' | 'active' | TaskRecord['status']>('all');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -28,8 +35,18 @@ export function TasksView({ project, onRefreshDashboard }: TasksViewProps) {
   const loadTasks = useCallback(async () => {
     if (!project) return;
     try {
-      const res = await apiRequest<{ tasks: TaskRecord[] }>(`/api/projects/${project.id}/tasks`);
-      setTasks(res.tasks);
+      const [taskRes, dbgRes, termRes] = await Promise.all([
+        apiRequest<{ tasks: TaskRecord[] }>(`/api/projects/${project.id}/tasks`),
+        apiRequest<{ incidents: DebuggingIncidentRecord[] }>(
+          `/api/projects/${project.id}/debugging/incidents?limit=25`,
+        ).catch(() => ({ incidents: [] })),
+        apiRequest<{ logs: TerminalLogRecord[] }>(
+          `/api/projects/${project.id}/terminal/logs?limit=12`,
+        ).catch(() => ({ logs: [] })),
+      ]);
+      setTasks(taskRes.tasks);
+      setIncidents(dbgRes.incidents);
+      setRecentTerminalLogs(termRes.logs);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load tasks');
     }
@@ -100,7 +117,8 @@ export function TasksView({ project, onRefreshDashboard }: TasksViewProps) {
       <section className="p-5 bg-[#111827] border border-slate-800/80 rounded-xl">
         <h1 className="text-base font-semibold text-white">Task Manager</h1>
         <p className="text-xs text-slate-400 mt-0.5">
-          Tasks created manually or decomposed by the AI Coding Engine persist in local SQLite.
+          Tasks created manually or decomposed by the AI Coding Engine persist in local SQLite with
+          linked debugging incidents and terminal verification state.
         </p>
 
         <form onSubmit={handleAddTask} className="mt-4 grid grid-cols-1 md:grid-cols-12 gap-2.5">
@@ -173,94 +191,162 @@ export function TasksView({ project, onRefreshDashboard }: TasksViewProps) {
           {filtered.length === 0 ? (
             <div className="p-6 text-xs text-slate-400">No tasks match the selected filter.</div>
           ) : (
-            filtered.map((task) => (
-              <div key={task.id} className="p-5 flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-medium text-white">{task.title}</div>
-                  {task.description && (
-                    <p className="text-xs text-slate-400 mt-1">{task.description}</p>
-                  )}
-                  <div className="mt-2 text-[11px] text-slate-500 flex flex-wrap items-center gap-2">
-                    <span
-                      className={
-                        task.status === 'completed'
-                          ? 'text-emerald-400 font-medium'
-                          : task.status === 'failed' ||
-                              task.status === 'interrupted' ||
-                              task.status === 'cancelled'
-                            ? 'text-rose-400 font-medium'
-                            : task.status === 'waiting_for_review' ||
-                                task.status === 'waiting_for_authorization'
-                              ? 'text-amber-400 font-medium'
-                              : 'text-slate-300'
-                      }
-                    >
-                      {task.status.replace(/_/g, ' ')}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span className="capitalize">{task.priority} priority</span>
-                    {task.filesTouched.length > 0 && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-mono text-slate-400">
-                          {task.filesTouched.join(', ')}
-                        </span>
-                      </>
+            filtered.map((task) => {
+              const linkedIncidents = incidents.filter((inc) => inc.taskId === task.id);
+              return (
+                <div key={task.id} className="p-5 flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-medium text-white">{task.title}</div>
+                    {task.description && (
+                      <p className="text-xs text-slate-400 mt-1">{task.description}</p>
                     )}
-                    <span aria-hidden="true">·</span>
-                    <span className="font-mono tabular-nums">{formatRelativeTime(task.updatedAt)}</span>
-                  </div>
-                  {task.verificationOutput && (
-                    <pre className="mt-2.5 p-2.5 text-[11px] font-mono bg-[#0B0F17] border border-slate-800 rounded-lg text-slate-300 whitespace-pre-wrap">
-                      {task.verificationOutput}
-                    </pre>
-                  )}
-                </div>
+                    <div className="mt-2 text-[11px] text-slate-500 flex flex-wrap items-center gap-2">
+                      <span
+                        className={
+                          task.status === 'completed'
+                            ? 'text-emerald-400 font-medium'
+                            : task.status === 'failed' ||
+                                task.status === 'interrupted' ||
+                                task.status === 'cancelled'
+                              ? 'text-rose-400 font-medium'
+                              : task.status === 'waiting_for_review' ||
+                                  task.status === 'waiting_for_authorization'
+                                ? 'text-amber-400 font-medium'
+                                : 'text-slate-300'
+                        }
+                      >
+                        {task.status.replace(/_/g, ' ')}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="capitalize">{task.priority} priority</span>
+                      {task.filesTouched.length > 0 && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono text-slate-400">
+                            {task.filesTouched.join(', ')}
+                          </span>
+                        </>
+                      )}
+                      <span aria-hidden="true">·</span>
+                      <span className="font-mono tabular-nums">{formatRelativeTime(task.updatedAt)}</span>
+                    </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <label htmlFor={`task-status-${task.id}`} className="sr-only">
-                    Status for {task.title}
-                  </label>
-                  <select
-                    id={`task-status-${task.id}`}
-                    value={task.status}
-                    onChange={(e) =>
-                      void handleStatusChange(task.id, e.target.value as TaskRecord['status'])
-                    }
-                    className="px-2.5 py-1.5 text-xs bg-[#0B0F17] border border-slate-700/80 rounded-lg text-slate-200"
-                  >
-                    <option value="pending">Pending</option>
-                    <option value="queued">Queued</option>
-                    <option value="analyzing">Analyzing</option>
-                    <option value="waiting_for_authorization">Waiting for Authorization</option>
-                    <option value="running">Running</option>
-                    <option value="in_progress">In Progress</option>
-                    <option value="waiting_for_review">Waiting for Review</option>
-                    <option value="applying_changes">Applying Changes</option>
-                    <option value="verifying">Verifying</option>
-                    <option value="completed">Completed</option>
-                    <option value="failed">Failed</option>
-                    <option value="cancelled">Cancelled</option>
-                    <option value="interrupted">Interrupted</option>
-                  </select>
-                  {(task.status === 'failed' ||
-                    task.status === 'interrupted' ||
-                    task.status === 'cancelled') && (
-                    <button
-                      type="button"
-                      onClick={() => void handleStatusChange(task.id, 'in_progress')}
-                      className="px-2.5 py-1.5 text-xs font-medium text-amber-200 bg-amber-950/50 hover:bg-amber-900/60 border border-amber-800/60 rounded-lg flex items-center gap-1 whitespace-nowrap"
+                    {task.verificationOutput && (
+                      <pre className="mt-2.5 p-2.5 text-[11px] font-mono bg-[#0B0F17] border border-slate-800 rounded-lg text-slate-300 whitespace-pre-wrap">
+                        {task.verificationOutput}
+                      </pre>
+                    )}
+
+                    {linkedIncidents.length > 0 && (
+                      <div className="mt-3 space-y-1.5">
+                        {linkedIncidents.map((inc) => (
+                          <div
+                            key={inc.id}
+                            className="p-2.5 text-[11px] bg-[#0B0F17] border border-slate-800 rounded-lg flex flex-wrap items-center justify-between gap-2"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <Bug
+                                className={`w-3.5 h-3.5 shrink-0 ${
+                                  inc.resolutionStatus === 'resolved'
+                                    ? 'text-emerald-400'
+                                    : inc.resolutionStatus === 'retry_limit_reached' ||
+                                        inc.resolutionStatus === 'failed'
+                                      ? 'text-rose-400'
+                                      : 'text-amber-400'
+                                }`}
+                              />
+                              <span className="font-mono text-slate-200 truncate">
+                                {inc.errorCategory}: {inc.commandExecuted}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2 font-mono text-slate-400 shrink-0">
+                              <span>
+                                {inc.resolutionStatus.replace(/_/g, ' ')} ({inc.attemptCount}/
+                                {inc.maxRetries})
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <label htmlFor={`task-status-${task.id}`} className="sr-only">
+                      Status for {task.title}
+                    </label>
+                    <select
+                      id={`task-status-${task.id}`}
+                      value={task.status}
+                      onChange={(e) =>
+                        void handleStatusChange(task.id, e.target.value as TaskRecord['status'])
+                      }
+                      className="px-2.5 py-1.5 text-xs bg-[#0B0F17] border border-slate-700/80 rounded-lg text-slate-200"
                     >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Recover</span>
-                    </button>
-                  )}
+                      <option value="pending">Pending</option>
+                      <option value="queued">Queued</option>
+                      <option value="analyzing">Analyzing</option>
+                      <option value="waiting_for_authorization">Waiting for Authorization</option>
+                      <option value="running">Running</option>
+                      <option value="in_progress">In Progress</option>
+                      <option value="waiting_for_review">Waiting for Review</option>
+                      <option value="applying_changes">Applying Changes</option>
+                      <option value="verifying">Verifying</option>
+                      <option value="completed">Completed</option>
+                      <option value="failed">Failed</option>
+                      <option value="cancelled">Cancelled</option>
+                      <option value="interrupted">Interrupted</option>
+                    </select>
+                    {(task.status === 'failed' ||
+                      task.status === 'interrupted' ||
+                      task.status === 'cancelled') && (
+                      <button
+                        type="button"
+                        onClick={() => void handleStatusChange(task.id, 'in_progress')}
+                        className="px-2.5 py-1.5 text-xs font-medium text-amber-200 bg-amber-950/50 hover:bg-amber-900/60 border border-amber-800/60 rounded-lg flex items-center gap-1 whitespace-nowrap"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Recover</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </section>
+
+      {/* Recent Terminal & Debugging Timeline */}
+      {(incidents.length > 0 || recentTerminalLogs.length > 0) && (
+        <section className="p-5 bg-[#111827] border border-slate-800/80 rounded-xl space-y-3">
+          <div className="flex items-center gap-2 text-xs font-semibold text-white">
+            <TerminalSquare className="w-4 h-4 text-[#3B82F6]" />
+            <span>Recent Terminal Verification & Debugging Activity</span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            {recentTerminalLogs.slice(0, 4).map((log) => (
+              <div
+                key={log.id}
+                className="p-3 bg-[#0B0F17] border border-slate-800 rounded-lg flex items-center justify-between gap-2"
+              >
+                <span className="font-mono text-slate-200 truncate">{log.command}</span>
+                <span
+                  className={`font-mono text-[11px] shrink-0 ${
+                    log.status === 'completed'
+                      ? 'text-emerald-400'
+                      : log.status === 'failed'
+                        ? 'text-rose-400'
+                        : 'text-amber-400'
+                  }`}
+                >
+                  {log.status} {log.exitCode !== null ? `(${log.exitCode})` : ''}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

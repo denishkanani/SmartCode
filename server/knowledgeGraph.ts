@@ -1,7 +1,10 @@
+import { execFileSync } from 'node:child_process';
 import {
   getDb,
   getProjectById,
   listAiSessions,
+  listGitHubIssueRuns,
+  listGitHubPrDrafts,
   listTasks,
   newId,
   nowIso,
@@ -9,6 +12,7 @@ import {
 import { analyzeProjectContext } from './contextEngine.ts';
 import { isSensitiveSecretFile } from './fileIndex.ts';
 import { listMemoryEntries, sanitizeMemoryText } from './memoryEngine.ts';
+import { resolvePlatformBinary } from './windowsCompat.ts';
 import type {
   KnowledgeEdgeRecord,
   KnowledgeNodeRecord,
@@ -451,6 +455,135 @@ export function syncProjectKnowledgeGraph(projectId: string): {
           fromNodeId: mNode.id,
           toNodeId: sessionNodeMap.get(sid)!.id,
           relation: 'discussed_in',
+        });
+      }
+    }
+  }
+
+  // 5. Phase 8 Git & GitHub Workflow Nodes (branches, recent commits, issues, PR drafts)
+  try {
+    const db = getDb();
+    const gitBranchesRaw = execFileSync(
+      resolvePlatformBinary('git'),
+      ['branch', '--format=%(refname:short)'],
+      { cwd: project.rootPath, encoding: 'utf8', timeout: 4000, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] },
+    ).trim();
+    const branchNodeMap = new Map<string, KnowledgeNodeRecord>();
+    for (const b of gitBranchesRaw.split(/\r?\n/).filter(Boolean).slice(0, 20)) {
+      const bNode = upsertKnowledgeNode({
+        projectId,
+        nodeType: 'branch',
+        label: b,
+        externalRef: `branch:${b}`,
+        summary: `Git branch ${b}`,
+      });
+      branchNodeMap.set(b, bNode);
+      upsertKnowledgeEdge({
+        projectId,
+        fromNodeId: projectNode.id,
+        toNodeId: bNode.id,
+        relation: 'has_branch',
+      });
+    }
+
+    const logRaw = execFileSync(
+      resolvePlatformBinary('git'),
+      ['log', '-n', '10', '--pretty=format:%h|%s|%aI'],
+      { cwd: project.rootPath, encoding: 'utf8', timeout: 4000, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] },
+    ).trim();
+    for (const line of logRaw.split(/\r?\n/).filter(Boolean)) {
+      const [hash, msg, dt] = line.split('|');
+      if (!hash) continue;
+      const cNode = upsertKnowledgeNode({
+        projectId,
+        nodeType: 'commit',
+        label: `${hash}: ${(msg || '').slice(0, 70)}`,
+        externalRef: `commit:${hash}`,
+        summary: msg || hash,
+        metadata: { hash, date: dt || '' },
+      });
+      upsertKnowledgeEdge({
+        projectId,
+        fromNodeId: projectNode.id,
+        toNodeId: cNode.id,
+        relation: 'has_commit',
+      });
+    }
+    void db;
+  } catch {
+    // Workspace may not have a Git repo initialized yet
+  }
+
+  for (const ir of listGitHubIssueRuns(projectId, 20)) {
+    const issueNode = upsertKnowledgeNode({
+      projectId,
+      nodeType: 'issue',
+      label: `Issue #${ir.issueNumber}: ${ir.issueTitle.slice(0, 80)}`,
+      externalRef: `issue:${ir.ownerRepo}#${ir.issueNumber}`,
+      summary: `[${ir.status}] ${ir.analysis.slice(0, 250) || ir.issueTitle}`,
+      metadata: {
+        ownerRepo: ir.ownerRepo,
+        issueNumber: ir.issueNumber,
+        status: ir.status,
+        verificationPassed: ir.verificationPassed,
+      },
+    });
+    upsertKnowledgeEdge({
+      projectId,
+      fromNodeId: projectNode.id,
+      toNodeId: issueNode.id,
+      relation: 'tracks_issue',
+    });
+    if (ir.taskId && taskNodeMap.has(ir.taskId)) {
+      upsertKnowledgeEdge({
+        projectId,
+        fromNodeId: issueNode.id,
+        toNodeId: taskNodeMap.get(ir.taskId)!.id,
+        relation: 'tracked_by_task',
+      });
+    }
+    for (const f of ir.affectedFiles.slice(0, 10)) {
+      const fn = ensureFileAndModule(f);
+      if (fn) {
+        upsertKnowledgeEdge({
+          projectId,
+          fromNodeId: issueNode.id,
+          toNodeId: fn.id,
+          relation: 'touches_file',
+        });
+      }
+    }
+  }
+
+  for (const prd of listGitHubPrDrafts(projectId, 20)) {
+    const prNode = upsertKnowledgeNode({
+      projectId,
+      nodeType: 'pull_request',
+      label: prd.prNumber ? `PR #${prd.prNumber}: ${prd.title.slice(0, 70)}` : `PR Draft: ${prd.title.slice(0, 70)}`,
+      externalRef: prd.prNumber ? `pr:${prd.ownerRepo}#${prd.prNumber}` : `prdraft:${prd.id}`,
+      summary: `[${prd.status}] ${prd.headBranch} -> ${prd.baseBranch}`,
+      metadata: {
+        ownerRepo: prd.ownerRepo,
+        headBranch: prd.headBranch,
+        baseBranch: prd.baseBranch,
+        status: prd.status,
+        prNumber: prd.prNumber,
+      },
+    });
+    upsertKnowledgeEdge({
+      projectId,
+      fromNodeId: projectNode.id,
+      toNodeId: prNode.id,
+      relation: 'tracks_pr',
+    });
+    for (const f of prd.changedFiles.slice(0, 10)) {
+      const fn = ensureFileAndModule(f);
+      if (fn) {
+        upsertKnowledgeEdge({
+          projectId,
+          fromNodeId: prNode.id,
+          toNodeId: fn.id,
+          relation: 'changes_file',
         });
       }
     }

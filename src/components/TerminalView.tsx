@@ -1,8 +1,35 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Play, Square, ShieldAlert, Check, X, Activity } from 'lucide-react';
+import {
+  Activity,
+  Bug,
+  Check,
+  FolderOpen,
+  History,
+  Play,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  ShieldAlert,
+  Square,
+  TerminalSquare,
+  Trash2,
+  Wrench,
+  X,
+} from 'lucide-react';
 import { apiRequest, formatRelativeTime } from '../lib/api';
 import { streamSseEndpoint, type SseConnectionState } from '../lib/sse';
-import type { ApprovalRecord, ProjectRecord, TerminalLogRecord } from '../types/smartcode';
+import type {
+  ApprovalRecord,
+  CommandClassification,
+  DebuggingIncidentRecord,
+  DetectedVerificationWorkflow,
+  ProjectRecord,
+  StagedChangeRecord,
+  TerminalLogRecord,
+  TerminalSessionRecord,
+  VerificationRunResult,
+} from '../types/smartcode';
 
 interface TerminalViewProps {
   project: ProjectRecord | null;
@@ -18,11 +45,19 @@ interface ShellCapabilities {
 
 interface LiveTerminalStream {
   logId: string;
+  terminalSessionId: string | null;
   command: string;
   shell: string;
+  cwd: string;
+  pid: number | null;
+  classification: CommandClassification;
   status: TerminalLogRecord['status'];
   stdout: string;
   stderr: string;
+  stdoutTruncated: boolean;
+  stderrTruncated: boolean;
+  stdoutTotalBytes: number;
+  stderrTotalBytes: number;
   exitCode: number | null;
   startedAtMs: number;
   durationMs: number;
@@ -35,33 +70,111 @@ function formatDurationMs(ms: number | null | undefined): string {
   return `${(ms / 1000).toFixed(2)}s`;
 }
 
+function formatClassificationBadge(c: CommandClassification | undefined): {
+  label: string;
+  cls: string;
+} {
+  if (c === 'high_risk') {
+    return {
+      label: 'high risk',
+      cls: 'text-rose-300 bg-rose-950/60 border-rose-800/70',
+    };
+  }
+  if (c === 'review_required') {
+    return {
+      label: 'review required',
+      cls: 'text-amber-300 bg-amber-950/60 border-amber-800/70',
+    };
+  }
+  return {
+    label: 'safe',
+    cls: 'text-emerald-300 bg-emerald-950/50 border-emerald-800/60',
+  };
+}
+
 export function TerminalView({ project, onRefreshDashboard }: TerminalViewProps) {
+  const [sessions, setSessions] = useState<TerminalSessionRecord[]>([]);
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
+  const [cwdInput, setCwdInput] = useState('');
+
   const [logs, setLogs] = useState<TerminalLogRecord[]>([]);
   const [runningProcesses, setRunningProcesses] = useState<
-    Array<{ logId: string; command: string; startedAt: string }>
+    Array<{ logId: string; command: string; startedAt: string; pid?: number | null; cwd?: string }>
   >([]);
   const [capabilities, setCapabilities] = useState<ShellCapabilities | null>(null);
   const [approvals, setApprovals] = useState<ApprovalRecord[]>([]);
+  const [workflows, setWorkflows] = useState<DetectedVerificationWorkflow[]>([]);
+
+  const [incidents, setIncidents] = useState<DebuggingIncidentRecord[]>([]);
+  const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
+  const [stagedChanges, setStagedChanges] = useState<StagedChangeRecord[]>([]);
+  const [historySearch, setHistorySearch] = useState('');
+  const [historyFilter, setHistoryFilter] = useState<string>('all');
 
   const [command, setCommand] = useState('');
   const [shell, setShell] = useState('');
   const [executing, setExecuting] = useState(false);
+  const [runningVerificationId, setRunningVerificationId] = useState<string | null>(null);
+  const [diagnosingId, setDiagnosingId] = useState<string | null>(null);
+  const [busyIncidentAction, setBusyIncidentAction] = useState<string | null>(null);
+
   const [liveStream, setLiveStream] = useState<LiveTerminalStream | null>(null);
+  const [extraStdout, setExtraStdout] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const streamAbortRef = useRef<AbortController | null>(null);
+
+  const activeSession = sessions.find((s) => s.id === activeSessionId) || sessions[0] || null;
+  const selectedIncident =
+    incidents.find((inc) => inc.id === selectedIncidentId) || incidents[0] || null;
 
   const loadTerminalState = useCallback(async () => {
     if (!project) return;
     try {
-      const [termRes, aprRes] = await Promise.all([
+      const searchQ = historySearch.trim() ? `&search=${encodeURIComponent(historySearch.trim())}` : '';
+      const statusQ = historyFilter !== 'all' ? `&status=${encodeURIComponent(historyFilter)}` : '';
+
+      const [sessRes, termRes, aprRes, wfRes, dbgRes, stgRes] = await Promise.all([
+        apiRequest<{ sessions: TerminalSessionRecord[]; capabilities: ShellCapabilities }>(
+          `/api/projects/${project.id}/terminal/sessions`,
+        ),
         apiRequest<{
           logs: TerminalLogRecord[];
-          running: Array<{ logId: string; command: string; startedAt: string }>;
+          running: Array<{ logId: string; command: string; startedAt: string; pid?: number | null; cwd?: string }>;
           capabilities: ShellCapabilities;
-        }>(`/api/projects/${project.id}/terminal/logs`),
+        }>(`/api/projects/${project.id}/terminal/logs?limit=40`),
         apiRequest<{ approvals: ApprovalRecord[] }>(`/api/projects/${project.id}/approvals`),
+        apiRequest<{ workflows: DetectedVerificationWorkflow[] }>(
+          `/api/projects/${project.id}/verification/workflows`,
+        ).catch(() => ({ workflows: [] })),
+        apiRequest<{ incidents: DebuggingIncidentRecord[] }>(
+          `/api/projects/${project.id}/debugging/incidents?limit=40${searchQ}${statusQ}`,
+        ).catch(() => ({ incidents: [] })),
+        apiRequest<{ changes: StagedChangeRecord[] }>(
+          `/api/projects/${project.id}/staged-changes`,
+        ).catch(() => ({ changes: [] })),
       ]);
+
+      let nextSessions = sessRes.sessions;
+      if (nextSessions.length === 0) {
+        const created = await apiRequest<{ session: TerminalSessionRecord }>(
+          `/api/projects/${project.id}/terminal/sessions`,
+          {
+            method: 'POST',
+            body: { title: 'Terminal 1' },
+          },
+        );
+        nextSessions = [created.session];
+      }
+
+      setSessions(nextSessions);
+      setActiveSessionId((prev) => {
+        const chosen = nextSessions.find((s) => s.id === prev) || nextSessions[0]!;
+        setCwdInput(chosen.cwd);
+        return chosen.id;
+      });
+
       setLogs(termRes.logs);
       setRunningProcesses(termRes.running);
       setCapabilities(termRes.capabilities);
@@ -71,10 +184,13 @@ export function TerminalView({ project, onRefreshDashboard }: TerminalViewProps)
       setApprovals(
         aprRes.approvals.filter((a) => a.actionType === 'terminal_command' && a.status === 'pending'),
       );
+      setWorkflows(wfRes.workflows);
+      setIncidents(dbgRes.incidents);
+      setStagedChanges(stgRes.changes);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load terminal logs');
+      setError(err instanceof Error ? err.message : 'Unable to load terminal workspace state');
     }
-  }, [project, shell]);
+  }, [project, shell, historySearch, historyFilter]);
 
   useEffect(() => {
     void loadTerminalState();
@@ -86,7 +202,6 @@ export function TerminalView({ project, onRefreshDashboard }: TerminalViewProps)
     };
   }, []);
 
-  // Tick elapsed execution duration smoothly while a process is actively running
   useEffect(() => {
     if (!liveStream || liveStream.status !== 'running') return;
     const timer = setInterval(() => {
@@ -99,11 +214,214 @@ export function TerminalView({ project, onRefreshDashboard }: TerminalViewProps)
     return () => clearInterval(timer);
   }, [liveStream?.logId, liveStream?.status]);
 
+  const handleSelectSession = (session: TerminalSessionRecord) => {
+    setActiveSessionId(session.id);
+    setShell(session.shell);
+    setCwdInput(session.cwd);
+    setNotice(null);
+  };
+
+  const handleCreateSession = async () => {
+    if (!project) return;
+    setError(null);
+    try {
+      const res = await apiRequest<{ session: TerminalSessionRecord }>(
+        `/api/projects/${project.id}/terminal/sessions`,
+        {
+          method: 'POST',
+          body: { shell: shell || capabilities?.defaultShell },
+        },
+      );
+      setSessions((prev) => [...prev, res.session]);
+      handleSelectSession(res.session);
+      setNotice(`Opened terminal session "${res.session.title}".`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to create terminal session');
+    }
+  };
+
+  const handleRestartSession = async (sessionId: string) => {
+    if (!project) return;
+    setError(null);
+    try {
+      const res = await apiRequest<{ session: TerminalSessionRecord }>(
+        `/api/projects/${project.id}/terminal/sessions/${sessionId}/restart`,
+        { method: 'POST', body: { shell: shell || undefined } },
+      );
+      setNotice(`Restarted "${res.session.title}".`);
+      await loadTerminalState();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to restart session');
+    }
+  };
+
+  const handleCloseSession = async (sessionId: string) => {
+    if (!project) return;
+    setError(null);
+    try {
+      await apiRequest(`/api/projects/${project.id}/terminal/sessions/${sessionId}/close`, {
+        method: 'POST',
+      });
+      await loadTerminalState();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to close session');
+    }
+  };
+
+  const handleUpdateCwd = async () => {
+    if (!project || !activeSession || !cwdInput.trim()) return;
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await apiRequest<{ session: TerminalSessionRecord }>(
+        `/api/projects/${project.id}/terminal/sessions/${activeSession.id}/cwd`,
+        { method: 'POST', body: { cwd: cwdInput.trim() } },
+      );
+      setCwdInput(res.session.cwd);
+      setNotice(`Working directory updated to ${res.session.cwd}`);
+      await loadTerminalState();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to change working directory');
+    }
+  };
+
+  const streamCommandExecution = async (
+    started: {
+      log: TerminalLogRecord;
+      approval?: ApprovalRecord;
+      terminalSessionId?: string | null;
+      cwd?: string;
+      classification?: CommandClassification;
+      streamUrl: string;
+      scopedStreamUrl?: string;
+    },
+    abortSignal: AbortSignal,
+  ) => {
+    setExtraStdout('');
+
+    if (started.approval || started.log.status === 'pending_approval') {
+      setLiveStream({
+        logId: started.log.id,
+        terminalSessionId: started.terminalSessionId ?? activeSession?.id ?? null,
+        command: started.log.command,
+        shell: started.log.shell,
+        cwd: started.cwd || started.log.cwd || project!.rootPath,
+        pid: null,
+        classification: started.classification || started.log.classification || 'review_required',
+        status: 'pending_approval',
+        stdout: '',
+        stderr: started.log.stderr,
+        stdoutTruncated: false,
+        stderrTruncated: false,
+        stdoutTotalBytes: 0,
+        stderrTotalBytes: started.log.stderr.length,
+        exitCode: null,
+        startedAtMs: Date.now(),
+        durationMs: 0,
+        connState: 'closed',
+      });
+      await loadTerminalState();
+      onRefreshDashboard();
+      return;
+    }
+
+    const startedAtMs = Date.now();
+    setLiveStream({
+      logId: started.log.id,
+      terminalSessionId: started.terminalSessionId ?? activeSession?.id ?? null,
+      command: started.log.command,
+      shell: started.log.shell,
+      cwd: started.cwd || started.log.cwd || project!.rootPath,
+      pid: started.log.pid ?? null,
+      classification: started.classification || started.log.classification || 'safe',
+      status: 'running',
+      stdout: '',
+      stderr: '',
+      stdoutTruncated: false,
+      stderrTruncated: false,
+      stdoutTotalBytes: 0,
+      stderrTotalBytes: 0,
+      exitCode: null,
+      startedAtMs,
+      durationMs: 0,
+      connState: 'connecting',
+    });
+
+    await streamSseEndpoint({
+      url: started.scopedStreamUrl || started.streamUrl,
+      signal: abortSignal,
+      terminalEvents: ['exit', 'cancelled'],
+      onConnectionStateChange: (connState) => {
+        setLiveStream((prev) => (prev ? { ...prev, connState } : prev));
+      },
+      onEvent: (evt) => {
+        if (evt.event === 'command_started') {
+          const pid = typeof evt.data['pid'] === 'number' ? evt.data['pid'] : null;
+          setLiveStream((prev) => (prev ? { ...prev, pid } : prev));
+        } else if (evt.event === 'stdout') {
+          const chunk = typeof evt.data['chunk'] === 'string' ? evt.data['chunk'] : '';
+          const elapsedMs = typeof evt.data['elapsedMs'] === 'number' ? evt.data['elapsedMs'] : undefined;
+          const truncated = Boolean(evt.data['truncated']);
+          const totalBytes = typeof evt.data['totalBytes'] === 'number' ? evt.data['totalBytes'] : undefined;
+          setLiveStream((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  stdout: prev.stdout.length < 128000 ? prev.stdout + chunk : prev.stdout,
+                  stdoutTruncated: prev.stdoutTruncated || truncated,
+                  stdoutTotalBytes: totalBytes ?? prev.stdoutTotalBytes + chunk.length,
+                  durationMs: elapsedMs ?? Math.max(0, Date.now() - prev.startedAtMs),
+                }
+              : prev,
+          );
+        } else if (evt.event === 'stderr') {
+          const chunk = typeof evt.data['chunk'] === 'string' ? evt.data['chunk'] : '';
+          const elapsedMs = typeof evt.data['elapsedMs'] === 'number' ? evt.data['elapsedMs'] : undefined;
+          const truncated = Boolean(evt.data['truncated']);
+          const totalBytes = typeof evt.data['totalBytes'] === 'number' ? evt.data['totalBytes'] : undefined;
+          setLiveStream((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  stderr: prev.stderr.length < 128000 ? prev.stderr + chunk : prev.stderr,
+                  stderrTruncated: prev.stderrTruncated || truncated,
+                  stderrTotalBytes: totalBytes ?? prev.stderrTotalBytes + chunk.length,
+                  durationMs: elapsedMs ?? Math.max(0, Date.now() - prev.startedAtMs),
+                }
+              : prev,
+          );
+        } else if (evt.event === 'exit') {
+          const status = String(evt.data['status'] || 'completed') as TerminalLogRecord['status'];
+          const exitCode = typeof evt.data['exitCode'] === 'number' ? evt.data['exitCode'] : null;
+          const durationMs =
+            typeof evt.data['durationMs'] === 'number'
+              ? evt.data['durationMs']
+              : Math.max(0, Date.now() - startedAtMs);
+          setLiveStream((prev) =>
+            prev ? { ...prev, status, exitCode, durationMs, connState: 'closed' } : prev,
+          );
+        } else if (evt.event === 'cancelled') {
+          const durationMs =
+            typeof evt.data['durationMs'] === 'number'
+              ? evt.data['durationMs']
+              : Math.max(0, Date.now() - startedAtMs);
+          setLiveStream((prev) =>
+            prev ? { ...prev, status: 'cancelled', exitCode: null, durationMs, connState: 'closed' } : prev,
+          );
+        }
+      },
+    });
+
+    await loadTerminalState();
+    onRefreshDashboard();
+  };
+
   const handleRunCommand = async (e: FormEvent) => {
     e.preventDefault();
     if (!project || !command.trim()) return;
     setExecuting(true);
     setError(null);
+    setNotice(null);
 
     streamAbortRef.current?.abort();
     const abortCtrl = new AbortController();
@@ -113,105 +431,22 @@ export function TerminalView({ project, onRefreshDashboard }: TerminalViewProps)
       const started = await apiRequest<{
         log: TerminalLogRecord;
         approval?: ApprovalRecord;
+        terminalSessionId?: string | null;
+        cwd?: string;
+        classification?: CommandClassification;
         streamUrl: string;
+        scopedStreamUrl?: string;
       }>(`/api/projects/${project.id}/terminal/start`, {
         method: 'POST',
-        body: { command: command.trim(), shell },
+        body: {
+          command: command.trim(),
+          shell: shell || activeSession?.shell,
+          terminalSessionId: activeSession?.id ?? null,
+          cwd: activeSession?.cwd,
+        },
       });
-
       setCommand('');
-
-      if (started.approval || started.log.status === 'pending_approval') {
-        setLiveStream({
-          logId: started.log.id,
-          command: started.log.command,
-          shell: started.log.shell,
-          status: 'pending_approval',
-          stdout: '',
-          stderr: started.log.stderr,
-          exitCode: null,
-          startedAtMs: Date.now(),
-          durationMs: 0,
-          connState: 'closed',
-        });
-        await loadTerminalState();
-        onRefreshDashboard();
-        return;
-      }
-
-      const startedAtMs = Date.now();
-      setLiveStream({
-        logId: started.log.id,
-        command: started.log.command,
-        shell: started.log.shell,
-        status: 'running',
-        stdout: '',
-        stderr: '',
-        exitCode: null,
-        startedAtMs,
-        durationMs: 0,
-        connState: 'connecting',
-      });
-
-      await streamSseEndpoint({
-        url: started.streamUrl,
-        signal: abortCtrl.signal,
-        terminalEvents: ['exit', 'cancelled'],
-        onConnectionStateChange: (connState) => {
-          setLiveStream((prev) => (prev ? { ...prev, connState } : prev));
-        },
-        onEvent: (evt) => {
-          if (evt.event === 'stdout') {
-            const chunk = typeof evt.data['chunk'] === 'string' ? evt.data['chunk'] : '';
-            const elapsedMs = typeof evt.data['elapsedMs'] === 'number' ? evt.data['elapsedMs'] : undefined;
-            setLiveStream((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    stdout: prev.stdout.length < 128000 ? prev.stdout + chunk : prev.stdout,
-                    durationMs: elapsedMs ?? Math.max(0, Date.now() - prev.startedAtMs),
-                  }
-                : prev,
-            );
-          } else if (evt.event === 'stderr') {
-            const chunk = typeof evt.data['chunk'] === 'string' ? evt.data['chunk'] : '';
-            const elapsedMs = typeof evt.data['elapsedMs'] === 'number' ? evt.data['elapsedMs'] : undefined;
-            setLiveStream((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    stderr: prev.stderr.length < 128000 ? prev.stderr + chunk : prev.stderr,
-                    durationMs: elapsedMs ?? Math.max(0, Date.now() - prev.startedAtMs),
-                  }
-                : prev,
-            );
-          } else if (evt.event === 'exit') {
-            const status = String(evt.data['status'] || 'completed') as TerminalLogRecord['status'];
-            const exitCode =
-              typeof evt.data['exitCode'] === 'number' ? evt.data['exitCode'] : null;
-            const durationMs =
-              typeof evt.data['durationMs'] === 'number'
-                ? evt.data['durationMs']
-                : Math.max(0, Date.now() - startedAtMs);
-            setLiveStream((prev) =>
-              prev ? { ...prev, status, exitCode, durationMs, connState: 'closed' } : prev,
-            );
-          } else if (evt.event === 'cancelled') {
-            const durationMs =
-              typeof evt.data['durationMs'] === 'number'
-                ? evt.data['durationMs']
-                : Math.max(0, Date.now() - startedAtMs);
-            setLiveStream((prev) =>
-              prev
-                ? { ...prev, status: 'cancelled', exitCode: null, durationMs, connState: 'closed' }
-                : prev,
-            );
-          }
-        },
-      });
-
-      await loadTerminalState();
-      onRefreshDashboard();
+      await streamCommandExecution(started, abortCtrl.signal);
     } catch (err) {
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
         setError(err instanceof Error ? err.message : 'Command execution failed');
@@ -221,13 +456,105 @@ export function TerminalView({ project, onRefreshDashboard }: TerminalViewProps)
     }
   };
 
+  const handleRunWorkflow = async (wf: DetectedVerificationWorkflow) => {
+    if (!project) return;
+    setRunningVerificationId(wf.id);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await apiRequest<{ result: VerificationRunResult }>(
+        `/api/projects/${project.id}/verification/run`,
+        {
+          method: 'POST',
+          body: {
+            workflowId: wf.id,
+            terminalSessionId: activeSession?.id ?? null,
+          },
+        },
+      );
+      const r = res.result;
+      setLiveStream({
+        logId: r.log.id,
+        terminalSessionId: activeSession?.id ?? null,
+        command: r.command,
+        shell: r.log.shell,
+        cwd: r.cwd,
+        pid: null,
+        classification: r.log.classification || wf.classification,
+        status: r.status,
+        stdout: r.output,
+        stderr: r.stderr,
+        stdoutTruncated: Boolean(r.log.stdoutTruncated),
+        stderrTruncated: Boolean(r.log.stderrTruncated),
+        stdoutTotalBytes: r.log.stdoutTotalBytes || r.output.length,
+        stderrTotalBytes: r.log.stderrTotalBytes || r.stderr.length,
+        exitCode: r.exitCode,
+        startedAtMs: Date.now() - r.durationMs,
+        durationMs: r.durationMs,
+        connState: 'closed',
+      });
+      setNotice(
+        r.approval
+          ? `Verification "${wf.label}" queued for approval.`
+          : r.passed
+            ? `Verification "${wf.label}" passed (exit 0 in ${formatDurationMs(r.durationMs)}).`
+            : `Verification "${wf.label}" failed (exit ${r.exitCode ?? -1}) — ready to diagnose.`,
+      );
+      await loadTerminalState();
+      onRefreshDashboard();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Verification failed');
+    } finally {
+      setRunningVerificationId(null);
+    }
+  };
+
+  const handleLoadMoreStdout = async (logId: string, currentLen: number) => {
+    if (!project) return;
+    try {
+      const page = await apiRequest<{ content: string; hasMore: boolean; totalBytes: number }>(
+        `/api/projects/${project.id}/terminal/logs/${logId}/output?stream=stdout&offset=${currentLen}&limit=64000`,
+      );
+      setExtraStdout((prev) => prev + page.content);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load additional output');
+    }
+  };
+
   const handleResolveApproval = async (id: string, decision: 'approved' | 'rejected') => {
     setError(null);
+    setNotice(null);
     try {
-      await apiRequest(`/api/approvals/${id}/resolve`, {
+      const res = await apiRequest<{
+        approval: ApprovalRecord;
+        executionResult: TerminalLogRecord | null;
+      }>(`/api/approvals/${id}/resolve`, {
         method: 'POST',
         body: { decision },
       });
+      if (decision === 'approved' && res.executionResult) {
+        const execLog = res.executionResult;
+        setLiveStream({
+          logId: execLog.id,
+          terminalSessionId: execLog.terminalSessionId ?? null,
+          command: execLog.command,
+          shell: execLog.shell,
+          cwd: execLog.cwd || project!.rootPath,
+          pid: null,
+          classification: execLog.classification || 'review_required',
+          status: execLog.status,
+          stdout: execLog.stdout,
+          stderr: execLog.stderr,
+          stdoutTruncated: Boolean(execLog.stdoutTruncated),
+          stderrTruncated: Boolean(execLog.stderrTruncated),
+          stdoutTotalBytes: execLog.stdoutTotalBytes || execLog.stdout.length,
+          stderrTotalBytes: execLog.stderrTotalBytes || execLog.stderr.length,
+          exitCode: execLog.exitCode,
+          startedAtMs: Date.now() - (execLog.durationMs || 0),
+          durationMs: execLog.durationMs || 0,
+          connState: 'closed',
+        });
+      }
       await loadTerminalState();
       onRefreshDashboard();
     } catch (err) {
@@ -236,33 +563,183 @@ export function TerminalView({ project, onRefreshDashboard }: TerminalViewProps)
   };
 
   const handleCancelProcess = async (logId: string) => {
+    if (!project) return;
     try {
-      await apiRequest(`/api/terminal/${logId}/cancel`, { method: 'POST' });
+      await apiRequest(`/api/projects/${project.id}/terminal/logs/${logId}/cancel`, {
+        method: 'POST',
+      });
       await loadTerminalState();
+      onRefreshDashboard();
     } catch {
       // ignore
+    }
+  };
+
+  const handleDiagnoseFailure = async (opts: {
+    terminalLogId?: string;
+    command: string;
+    stdout: string;
+    stderr: string;
+    exitCode: number | null;
+  }) => {
+    if (!project) return;
+    setDiagnosingId(opts.terminalLogId || opts.command);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await apiRequest<{ incident: DebuggingIncidentRecord }>(
+        `/api/projects/${project.id}/debugging/incidents`,
+        {
+          method: 'POST',
+          body: {
+            terminalLogId: opts.terminalLogId ?? null,
+            command: opts.command,
+            stdout: opts.stdout,
+            stderr: opts.stderr,
+            exitCode: opts.exitCode,
+            terminalSessionId: activeSession?.id ?? null,
+          },
+        },
+      );
+      setSelectedIncidentId(res.incident.id);
+      setNotice(
+        `Diagnosed failure (${res.incident.errorCategory}). Review root cause and any staged patches below.`,
+      );
+      await loadTerminalState();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Debugging diagnosis failed');
+    } finally {
+      setDiagnosingId(null);
+    }
+  };
+
+  const handleAcceptStaged = async (changeId: string) => {
+    if (!project) return;
+    setBusyIncidentAction(changeId);
+    setError(null);
+    try {
+      await apiRequest(`/api/projects/${project.id}/staged-changes/${changeId}/accept`, {
+        method: 'POST',
+        body: {},
+      });
+      await loadTerminalState();
+      setNotice('Applied staged repair patch with automatic backup.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to apply staged patch');
+    } finally {
+      setBusyIncidentAction(null);
+    }
+  };
+
+  const handleRejectStaged = async (changeId: string) => {
+    if (!project) return;
+    setBusyIncidentAction(changeId);
+    setError(null);
+    try {
+      await apiRequest(`/api/projects/${project.id}/staged-changes/${changeId}/reject`, {
+        method: 'POST',
+        body: {},
+      });
+      await loadTerminalState();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to reject staged patch');
+    } finally {
+      setBusyIncidentAction(null);
+    }
+  };
+
+  const handleApplyIncidentFixes = async (incidentId: string) => {
+    if (!project) return;
+    setBusyIncidentAction(`apply:${incidentId}`);
+    setError(null);
+    try {
+      const res = await apiRequest<{ incident: DebuggingIncidentRecord; appliedPaths: string[] }>(
+        `/api/projects/${project.id}/debugging/incidents/${incidentId}/apply`,
+        { method: 'POST', body: {} },
+      );
+      setNotice(
+        res.appliedPaths.length > 0
+          ? `Applied staged patches (${res.appliedPaths.join(', ')}) after backup.`
+          : 'No pending staged patches to apply.',
+      );
+      await loadTerminalState();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to apply incident fix');
+    } finally {
+      setBusyIncidentAction(null);
+    }
+  };
+
+  const handleVerifyIncident = async (incidentId: string) => {
+    if (!project) return;
+    setBusyIncidentAction(`verify:${incidentId}`);
+    setError(null);
+    try {
+      const res = await apiRequest<{
+        incident: DebuggingIncidentRecord;
+        retryLimitReached: boolean;
+      }>(`/api/projects/${project.id}/debugging/incidents/${incidentId}/verify`, {
+        method: 'POST',
+        body: {},
+      });
+      setNotice(
+        res.incident.resolutionStatus === 'resolved'
+          ? 'Verification passed (exit 0) — incident resolved and saved to Project Memory.'
+          : res.retryLimitReached
+            ? 'Retry limit reached. Inspect diagnostic details manually before further retries.'
+            : `Verification status: ${res.incident.resolutionStatus.replace(/_/g, ' ')}.`,
+      );
+      await loadTerminalState();
+      onRefreshDashboard();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Verification failed');
+    } finally {
+      setBusyIncidentAction(null);
+    }
+  };
+
+  const handleRetryIncident = async (incidentId: string) => {
+    if (!project) return;
+    setBusyIncidentAction(`retry:${incidentId}`);
+    setError(null);
+    try {
+      const res = await apiRequest<{ incident: DebuggingIncidentRecord }>(
+        `/api/projects/${project.id}/debugging/incidents/${incidentId}/retry`,
+        { method: 'POST', body: {} },
+      );
+      setSelectedIncidentId(res.incident.id);
+      setNotice(`Created refreshed diagnostic pass (${res.incident.id}).`);
+      await loadTerminalState();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Retry failed');
+    } finally {
+      setBusyIncidentAction(null);
     }
   };
 
   if (!project) {
     return (
       <div className="p-8 bg-[#111827] border border-slate-800/80 rounded-xl text-sm text-slate-400">
-        Select a project to use the Terminal Agent.
+        Select a project to use the Terminal Agent & Autonomous Debugger.
       </div>
     );
   }
 
+  const incidentStagedChanges = selectedIncident
+    ? stagedChanges.filter((c) => selectedIncident.stagedChangeIds.includes(c.id))
+    : [];
+
   return (
     <div className="space-y-6">
-      {/* Command Bar */}
+      {/* Terminal Sessions Tabs + Command Bar */}
       <section className="p-5 bg-[#111827] border border-slate-800/80 rounded-xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-base font-semibold text-white">Terminal Agent (Live SSE)</h1>
+            <h1 className="text-base font-semibold text-white">Terminal & Autonomous Debugging</h1>
             <p className="text-xs text-slate-400 mt-0.5">
-              Scoped to <span className="font-mono text-slate-300">{project.rootPath}</span> · Host:{' '}
+              Workspace <span className="font-mono text-slate-300">{project.rootPath}</span> · Host:{' '}
               <span className="font-mono">{capabilities?.platform || 'detecting'}</span>
-              {capabilities?.windowsTerminalAvailable ? ' · Windows Terminal available' : ''}
+              {capabilities?.windowsTerminalAvailable ? ' · Windows Terminal detected' : ''}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -283,8 +760,91 @@ export function TerminalView({ project, onRefreshDashboard }: TerminalViewProps)
                 ),
               )}
             </select>
+            <button
+              type="button"
+              onClick={() => void handleCreateSession()}
+              className="px-2.5 py-1.5 text-xs font-medium text-slate-200 bg-[#0B0F17] hover:bg-slate-800 border border-slate-700/80 rounded-lg flex items-center gap-1"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>New Session</span>
+            </button>
           </div>
         </div>
+
+        {/* Multi-Session Tab Strip */}
+        <div className="flex flex-wrap items-center gap-2 pb-1 border-b border-slate-800/80">
+          {sessions.map((sess) => {
+            const isActive = activeSession?.id === sess.id;
+            return (
+              <div
+                key={sess.id}
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border ${
+                  isActive
+                    ? 'bg-[#1E293B] border-[#3B82F6]/60 text-white'
+                    : 'bg-[#0B0F17] border-slate-800 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => handleSelectSession(sess)}
+                  className="flex items-center gap-1.5 font-medium"
+                >
+                  <TerminalSquare className="w-3.5 h-3.5 text-[#3B82F6]" />
+                  <span>{sess.title}</span>
+                  <span className="text-[10px] font-mono text-slate-400">({sess.shell})</span>
+                  {sess.status === 'running' && (
+                    <span className="text-[10px] text-amber-400">running</span>
+                  )}
+                  {sess.status === 'crashed' && (
+                    <span className="text-[10px] text-rose-400">crashed</span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  title="Restart session"
+                  onClick={() => void handleRestartSession(sess.id)}
+                  className="p-0.5 text-slate-400 hover:text-white"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                </button>
+                {sessions.length > 1 && (
+                  <button
+                    type="button"
+                    title="Close session"
+                    onClick={() => void handleCloseSession(sess.id)}
+                    className="p-0.5 text-slate-400 hover:text-rose-400"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Working Directory Selector */}
+        {activeSession && (
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-xs">
+            <div className="flex items-center gap-1.5 text-slate-400 shrink-0">
+              <FolderOpen className="w-3.5 h-3.5 text-slate-400" />
+              <span>Working dir:</span>
+            </div>
+            <input
+              aria-label="Session working directory"
+              type="text"
+              value={cwdInput}
+              onChange={(e) => setCwdInput(e.target.value)}
+              className="flex-1 px-2.5 py-1.5 text-xs font-mono bg-[#0B0F17] border border-slate-800 rounded-md text-slate-300"
+            />
+            <button
+              type="button"
+              onClick={() => void handleUpdateCwd()}
+              className="px-3 py-1.5 text-xs text-slate-200 bg-[#0B0F17] hover:bg-slate-800 border border-slate-700/80 rounded-md shrink-0"
+            >
+              Set CWD
+            </button>
+          </div>
+        )}
 
         <form onSubmit={handleRunCommand} className="flex flex-col sm:flex-row gap-2">
           <label htmlFor="terminal-command-input" className="sr-only">
@@ -295,7 +855,7 @@ export function TerminalView({ project, onRefreshDashboard }: TerminalViewProps)
             type="text"
             value={command}
             onChange={(e) => setCommand(e.target.value)}
-            placeholder="Run a workspace command (e.g., node --test tests/*.test.mjs)"
+            placeholder="Run a command in the active session (e.g., node --test tests/*.test.mjs)"
             className="flex-1 px-3.5 py-2.5 text-xs font-mono bg-[#0B0F17] border border-slate-700/80 rounded-lg text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-[#3B82F6]"
           />
           <button
@@ -308,21 +868,32 @@ export function TerminalView({ project, onRefreshDashboard }: TerminalViewProps)
           </button>
         </form>
 
-        {/* Quick safe command shortcuts */}
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-slate-500">Quick run:</span>
-          {['node --test tests/*.test.mjs', 'git status', 'ls -la'].map((cmd) => (
-            <button
-              key={cmd}
-              type="button"
-              onClick={() => setCommand(cmd)}
-              className="px-2.5 py-1 font-mono text-[11px] text-slate-300 bg-[#0B0F17] hover:bg-slate-800 border border-slate-800 rounded-md transition-colors"
-            >
-              {cmd}
-            </button>
-          ))}
-        </div>
+        {/* Detected Project Verification Workflows */}
+        {workflows.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-xs pt-1">
+            <span className="text-slate-500">Detected checks:</span>
+            {workflows.map((wf) => (
+              <button
+                key={wf.id}
+                type="button"
+                disabled={runningVerificationId === wf.id}
+                onClick={() => void handleRunWorkflow(wf)}
+                title={`${wf.command} (from ${wf.sourceManifest})`}
+                className="px-2.5 py-1 font-mono text-[11px] text-slate-200 bg-[#0B0F17] hover:bg-slate-800 border border-slate-800 rounded-md flex items-center gap-1.5 transition-colors disabled:opacity-50"
+              >
+                <Play className="w-3 h-3 text-emerald-400" />
+                <span>{runningVerificationId === wf.id ? 'Running...' : wf.command}</span>
+                <span className="text-[10px] text-slate-500">({wf.sourceManifest})</span>
+              </button>
+            ))}
+          </div>
+        )}
 
+        {notice && (
+          <div className="p-3 text-xs text-emerald-300 bg-emerald-950/30 border border-emerald-800/60 rounded-lg">
+            {notice}
+          </div>
+        )}
         {error && (
           <div role="alert" className="p-3 text-xs text-rose-300 bg-rose-950/40 border border-rose-800/60 rounded-lg">
             {error}
@@ -337,7 +908,7 @@ export function TerminalView({ project, onRefreshDashboard }: TerminalViewProps)
           className="p-5 bg-[#111827] border border-slate-800/80 rounded-xl space-y-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs font-mono min-w-0">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-mono min-w-0">
               <Activity
                 className={`w-3.5 h-3.5 shrink-0 ${
                   liveStream.status === 'running'
@@ -351,9 +922,19 @@ export function TerminalView({ project, onRefreshDashboard }: TerminalViewProps)
               />
               <span className="text-slate-500">{liveStream.shell}</span>
               <span className="text-white font-semibold truncate">{liveStream.command}</span>
+              <span
+                className={`px-1.5 py-0.5 text-[10px] rounded border ${
+                  formatClassificationBadge(liveStream.classification).cls
+                }`}
+              >
+                {formatClassificationBadge(liveStream.classification).label}
+              </span>
+              {liveStream.pid && (
+                <span className="text-[11px] text-slate-500">PID {liveStream.pid}</span>
+              )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 text-xs font-mono tabular-nums shrink-0">
+            <div className="flex flex-wrap items-center gap-2.5 text-xs font-mono tabular-nums shrink-0">
               <span
                 className={
                   liveStream.status === 'completed'
@@ -377,18 +958,78 @@ export function TerminalView({ project, onRefreshDashboard }: TerminalViewProps)
                   className="px-2.5 py-1 text-xs font-sans font-medium text-rose-200 bg-rose-950/50 hover:bg-rose-900/60 border border-rose-800/60 rounded flex items-center gap-1"
                 >
                   <Square className="w-3 h-3" />
-                  <span>Cancel</span>
+                  <span>Stop</span>
+                </button>
+              )}
+
+              {liveStream.status === 'failed' && (
+                <button
+                  type="button"
+                  disabled={diagnosingId === liveStream.logId}
+                  onClick={() =>
+                    void handleDiagnoseFailure({
+                      terminalLogId: liveStream.logId,
+                      command: liveStream.command,
+                      stdout: liveStream.stdout,
+                      stderr: liveStream.stderr,
+                      exitCode: liveStream.exitCode,
+                    })
+                  }
+                  className="px-2.5 py-1 text-xs font-sans font-medium text-amber-100 bg-amber-950/60 hover:bg-amber-900/70 border border-amber-700/60 rounded flex items-center gap-1 disabled:opacity-50"
+                >
+                  <Bug className="w-3 h-3" />
+                  <span>
+                    {diagnosingId === liveStream.logId ? 'Analyzing...' : 'Diagnose Failure'}
+                  </span>
+                </button>
+              )}
+
+              {liveStream.status !== 'running' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLiveStream(null);
+                    setExtraStdout('');
+                  }}
+                  className="px-2 py-1 text-xs font-sans text-slate-400 hover:text-white bg-[#0B0F17] border border-slate-800 rounded flex items-center gap-1"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  <span>Clear</span>
                 </button>
               )}
             </div>
           </div>
 
-          {liveStream.stdout && (
+          <div className="text-[11px] font-mono text-slate-500">cwd: {liveStream.cwd}</div>
+
+          {(liveStream.stdout || extraStdout) && (
             <div>
-              <div className="text-[11px] font-mono text-slate-500 mb-1">stdout</div>
+              <div className="flex items-center justify-between text-[11px] font-mono text-slate-500 mb-1">
+                <span>stdout</span>
+                {liveStream.stdoutTruncated && (
+                  <span className="text-amber-400">
+                    Output truncated at 128KB inline ({liveStream.stdoutTotalBytes.toLocaleString()} bytes total)
+                  </span>
+                )}
+              </div>
               <pre className="p-3 text-xs font-mono bg-[#0B0F17] border border-slate-800 rounded-lg text-slate-200 whitespace-pre-wrap overflow-x-auto max-h-64">
-                {liveStream.stdout}
+                {liveStream.stdout + extraStdout}
               </pre>
+              {liveStream.stdoutTruncated &&
+                liveStream.stdout.length + extraStdout.length < liveStream.stdoutTotalBytes && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void handleLoadMoreStdout(
+                        liveStream.logId,
+                        liveStream.stdout.length + extraStdout.length,
+                      )
+                    }
+                    className="mt-1.5 px-2.5 py-1 text-[11px] text-[#60A5FA] bg-[#0B0F17] hover:bg-slate-800 border border-slate-800 rounded"
+                  >
+                    Load more output (paged)
+                  </button>
+                )}
             </div>
           )}
 
@@ -415,7 +1056,7 @@ export function TerminalView({ project, onRefreshDashboard }: TerminalViewProps)
         </section>
       )}
 
-      {/* Pending Dangerous Command Approvals */}
+      {/* Pending Command Approvals */}
       {approvals.length > 0 && (
         <section className="p-5 bg-amber-950/25 border border-amber-800/60 rounded-xl space-y-3">
           <div className="flex items-center gap-2 text-sm font-semibold text-amber-200">
@@ -425,11 +1066,23 @@ export function TerminalView({ project, onRefreshDashboard }: TerminalViewProps)
           <div className="divide-y divide-amber-900/50">
             {approvals.map((apr) => (
               <div key={apr.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <code className="text-xs text-amber-100">
-                    {String(apr.payload['command'] || apr.title)}
-                  </code>
-                  <p className="text-xs text-amber-300/80 mt-0.5">{apr.description}</p>
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <code className="text-xs text-amber-100 break-all">
+                      {String(apr.payload['command'] || apr.title)}
+                    </code>
+                    {Boolean(apr.payload['classification']) && (
+                      <span className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-amber-900/60 border border-amber-700/70 text-amber-200">
+                        {String(apr.payload['classification'])}
+                      </span>
+                    )}
+                  </div>
+                  {Boolean(apr.payload['cwd']) && (
+                    <div className="text-[11px] font-mono text-amber-200/70">
+                      Working directory: {String(apr.payload['cwd'])}
+                    </div>
+                  )}
+                  <p className="text-xs text-amber-300/80">{apr.description}</p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <button
@@ -461,19 +1114,298 @@ export function TerminalView({ project, onRefreshDashboard }: TerminalViewProps)
           <h2 className="text-xs font-semibold text-white">Active Processes</h2>
           {runningProcesses.map((proc) => (
             <div key={proc.logId} className="flex items-center justify-between gap-3 text-xs">
-              <code className="text-slate-200">{proc.command}</code>
+              <div className="flex items-center gap-2 min-w-0">
+                {proc.pid && <span className="font-mono text-slate-500">PID {proc.pid}</span>}
+                <code className="text-slate-200 truncate">{proc.command}</code>
+              </div>
               <button
                 type="button"
                 onClick={() => void handleCancelProcess(proc.logId)}
-                className="px-2.5 py-1 text-xs text-rose-300 bg-rose-950/40 hover:bg-rose-950/70 border border-rose-800/60 rounded flex items-center gap-1"
+                className="px-2.5 py-1 text-xs text-rose-300 bg-rose-950/40 hover:bg-rose-950/70 border border-rose-800/60 rounded flex items-center gap-1 shrink-0"
               >
                 <Square className="w-3 h-3" />
-                <span>Cancel</span>
+                <span>Stop</span>
               </button>
             </div>
           ))}
         </section>
       )}
+
+      {/* Autonomous Debugging Panel + Searchable Debugging History */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* History List */}
+        <div className="lg:col-span-5 bg-[#111827] border border-slate-800/80 rounded-xl overflow-hidden flex flex-col">
+          <div className="p-4 border-b border-slate-800/80 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                <History className="w-4 h-4 text-[#3B82F6]" />
+                <span>Debugging History</span>
+              </div>
+              <span className="text-xs font-mono text-slate-500">{incidents.length}</span>
+            </div>
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2" />
+                <input
+                  type="text"
+                  value={historySearch}
+                  onChange={(e) => setHistorySearch(e.target.value)}
+                  placeholder="Search errors, commands..."
+                  className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-[#0B0F17] border border-slate-800 rounded-md text-slate-200 placeholder:text-slate-600"
+                />
+              </div>
+              <select
+                aria-label="Filter debugging history status"
+                value={historyFilter}
+                onChange={(e) => setHistoryFilter(e.target.value)}
+                className="px-2 py-1.5 text-xs bg-[#0B0F17] border border-slate-800 rounded-md text-slate-300"
+              >
+                <option value="all">All</option>
+                <option value="resolved">Resolved</option>
+                <option value="partially_resolved">Partial</option>
+                <option value="staged">Staged</option>
+                <option value="unresolved">Unresolved</option>
+                <option value="retry_limit_reached">Retry Limit</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="divide-y divide-slate-800/70 max-h-96 overflow-y-auto">
+            {incidents.length === 0 ? (
+              <div className="p-5 text-xs text-slate-400">
+                No debugging incidents recorded yet. Failed terminal commands can be diagnosed with 1
+                click.
+              </div>
+            ) : (
+              incidents.map((inc) => (
+                <button
+                  key={inc.id}
+                  type="button"
+                  onClick={() => setSelectedIncidentId(inc.id)}
+                  className={`w-full text-left p-3.5 space-y-1 transition-colors ${
+                    selectedIncident?.id === inc.id ? 'bg-[#1E293B]/70' : 'hover:bg-slate-800/40'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-mono text-slate-200 truncate">{inc.errorCategory}</span>
+                    <span
+                      className={`text-[11px] font-mono shrink-0 ${
+                        inc.resolutionStatus === 'resolved'
+                          ? 'text-emerald-400'
+                          : inc.resolutionStatus === 'retry_limit_reached' ||
+                              inc.resolutionStatus === 'failed'
+                            ? 'text-rose-400'
+                            : 'text-amber-400'
+                      }`}
+                    >
+                      {inc.resolutionStatus.replace(/_/g, ' ')}
+                    </span>
+                  </div>
+                  <div className="text-[11px] font-mono text-slate-400 truncate">
+                    {inc.commandExecuted}
+                  </div>
+                  <div className="text-[10px] text-slate-500 font-mono">
+                    Attempts {inc.attemptCount}/{inc.maxRetries} · {formatRelativeTime(inc.updatedAt)}
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Selected Incident Inspector */}
+        <div className="lg:col-span-7 bg-[#111827] border border-slate-800/80 rounded-xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-semibold text-white">
+              <Wrench className="w-4 h-4 text-[#3B82F6]" />
+              <span>Autonomous Debugging Workbench</span>
+            </div>
+            {selectedIncident && (
+              <span className="text-xs font-mono text-slate-400">
+                {selectedIncident.id} · Attempts {selectedIncident.attemptCount}/
+                {selectedIncident.maxRetries}
+              </span>
+            )}
+          </div>
+
+          {!selectedIncident ? (
+            <div className="p-4 text-xs text-slate-400 bg-[#0B0F17] border border-slate-800 rounded-lg">
+              Select a debugging incident from history or click &ldquo;Diagnose Failure&rdquo; on any
+              failed command below.
+            </div>
+          ) : (
+            <div className="space-y-4 text-xs">
+              <div className="p-3 bg-[#0B0F17] border border-slate-800 rounded-lg space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono font-semibold text-white">
+                    {selectedIncident.errorCategory} — {selectedIncident.commandExecuted}
+                  </span>
+                  <span
+                    className={`font-mono text-[11px] ${
+                      selectedIncident.resolutionStatus === 'resolved'
+                        ? 'text-emerald-400'
+                        : selectedIncident.resolutionStatus === 'retry_limit_reached'
+                          ? 'text-rose-400'
+                          : 'text-amber-400'
+                    }`}
+                  >
+                    {selectedIncident.resolutionStatus.replace(/_/g, ' ')}
+                  </span>
+                </div>
+                {selectedIncident.errorDetails.slice(0, 3).map((errItem) => (
+                  <div key={errItem.id} className="text-[11px] font-mono text-rose-300 space-y-0.5">
+                    <div>
+                      {errItem.filePath
+                        ? `${errItem.filePath}${errItem.line ? `:${errItem.line}` : ''}${
+                            errItem.column ? `:${errItem.column}` : ''
+                          } — `
+                        : ''}
+                      {errItem.message}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div>
+                <div className="text-[11px] uppercase tracking-wide text-slate-500 mb-1">
+                  Root Cause Analysis
+                </div>
+                <pre className="p-3 text-xs font-mono bg-[#0B0F17] border border-slate-800 rounded-lg text-slate-200 whitespace-pre-wrap max-h-44 overflow-y-auto">
+                  {selectedIncident.rootCauseAnalysis || 'No root-cause summary captured.'}
+                </pre>
+              </div>
+
+              {selectedIncident.repairPlan.length > 0 && (
+                <div>
+                  <div className="text-[11px] uppercase tracking-wide text-slate-500 mb-1">
+                    Repair Plan
+                  </div>
+                  <ul className="list-disc list-inside space-y-1 text-slate-300">
+                    {selectedIncident.repairPlan.map((step, idx) => (
+                      <li key={idx}>{step}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {/* Staged Diffs for this Debugging Incident */}
+              {incidentStagedChanges.length > 0 && (
+                <div className="space-y-2">
+                  <div className="text-[11px] uppercase tracking-wide text-slate-500">
+                    Proposed Repair Diffs ({incidentStagedChanges.length})
+                  </div>
+                  {incidentStagedChanges.map((chg) => (
+                    <div
+                      key={chg.id}
+                      className="p-3 bg-[#0B0F17] border border-slate-800 rounded-lg space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-slate-200">{chg.path}</span>
+                        <span className="text-[11px] font-mono text-slate-400">{chg.status}</span>
+                      </div>
+                      <pre className="p-2 text-[11px] font-mono bg-slate-950 rounded max-h-40 overflow-auto">
+                        {chg.diff.slice(0, 60).map((line, i) => (
+                          <div
+                            key={i}
+                            className={
+                              line.type === 'added'
+                                ? 'text-emerald-300 bg-emerald-950/30'
+                                : line.type === 'removed'
+                                  ? 'text-rose-300 bg-rose-950/30'
+                                  : 'text-slate-400'
+                            }
+                          >
+                            {line.type === 'added' ? '+ ' : line.type === 'removed' ? '- ' : '  '}
+                            {line.content}
+                          </div>
+                        ))}
+                      </pre>
+                      {chg.status === 'pending' && (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={busyIncidentAction === chg.id}
+                            onClick={() => void handleAcceptStaged(chg.id)}
+                            className="px-2.5 py-1 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-600 rounded flex items-center gap-1"
+                          >
+                            <Check className="w-3 h-3" />
+                            <span>Accept Patch</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busyIncidentAction === chg.id}
+                            onClick={() => void handleRejectStaged(chg.id)}
+                            className="px-2.5 py-1 text-xs font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 rounded flex items-center gap-1"
+                          >
+                            <X className="w-3 h-3" />
+                            <span>Reject</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Action Controls */}
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {incidentStagedChanges.some((s) => s.status === 'pending') && (
+                  <button
+                    type="button"
+                    disabled={busyIncidentAction === `apply:${selectedIncident.id}`}
+                    onClick={() => void handleApplyIncidentFixes(selectedIncident.id)}
+                    className="px-3 py-1.5 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-600 rounded-lg flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Apply All Patches (with Backup)</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  disabled={
+                    busyIncidentAction === `verify:${selectedIncident.id}` ||
+                    selectedIncident.attemptCount >= selectedIncident.maxRetries
+                  }
+                  onClick={() => void handleVerifyIncident(selectedIncident.id)}
+                  className="px-3 py-1.5 text-xs font-medium text-white bg-[#2563EB] hover:bg-[#3B82F6] rounded-lg flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <Play className="w-3.5 h-3.5" />
+                  <span>
+                    {busyIncidentAction === `verify:${selectedIncident.id}`
+                      ? 'Verifying...'
+                      : `Verify Fix (${selectedIncident.verificationCommand || 'run check'})`}
+                  </span>
+                </button>
+
+                {selectedIncident.resolutionStatus !== 'resolved' &&
+                  selectedIncident.attemptCount < selectedIncident.maxRetries && (
+                    <button
+                      type="button"
+                      disabled={busyIncidentAction === `retry:${selectedIncident.id}`}
+                      onClick={() => void handleRetryIncident(selectedIncident.id)}
+                      className="px-3 py-1.5 text-xs font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-lg flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Retry Diagnosis</span>
+                    </button>
+                  )}
+              </div>
+
+              {selectedIncident.verificationResult && (
+                <div>
+                  <div className="text-[11px] uppercase tracking-wide text-slate-500 mb-1">
+                    Latest Verification Output (exit {selectedIncident.verificationExitCode ?? 'n/a'})
+                  </div>
+                  <pre className="p-2.5 text-[11px] font-mono bg-[#0B0F17] border border-slate-800 rounded-lg text-slate-300 whitespace-pre-wrap max-h-36 overflow-y-auto">
+                    {selectedIncident.verificationResult}
+                  </pre>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* Command Output & History */}
       <section className="bg-[#111827] border border-slate-800/80 rounded-xl overflow-hidden">
@@ -494,9 +1426,18 @@ export function TerminalView({ project, onRefreshDashboard }: TerminalViewProps)
             logs.map((log) => (
               <div key={log.id} className="p-4 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-2 font-mono">
+                  <div className="flex flex-wrap items-center gap-2 font-mono">
                     <span className="text-slate-500">{log.shell}</span>
                     <span className="text-white font-medium">{log.command}</span>
+                    {log.classification && (
+                      <span
+                        className={`px-1.5 py-0.5 text-[10px] rounded border ${
+                          formatClassificationBadge(log.classification).cls
+                        }`}
+                      >
+                        {formatClassificationBadge(log.classification).label}
+                      </span>
+                    )}
                   </div>
                   <div className="flex items-center gap-2 text-[11px] font-mono tabular-nums">
                     <span
@@ -515,6 +1456,25 @@ export function TerminalView({ project, onRefreshDashboard }: TerminalViewProps)
                       <span className="text-slate-400">· {formatDurationMs(log.durationMs)}</span>
                     )}
                     <span className="text-slate-500">· {formatRelativeTime(log.startedAt)}</span>
+                    {log.status === 'failed' && (
+                      <button
+                        type="button"
+                        disabled={diagnosingId === log.id}
+                        onClick={() =>
+                          void handleDiagnoseFailure({
+                            terminalLogId: log.id,
+                            command: log.command,
+                            stdout: log.stdout,
+                            stderr: log.stderr,
+                            exitCode: log.exitCode,
+                          })
+                        }
+                        className="px-2 py-0.5 text-[11px] font-sans text-amber-200 bg-amber-950/60 hover:bg-amber-900/70 border border-amber-800/60 rounded flex items-center gap-1"
+                      >
+                        <Bug className="w-3 h-3" />
+                        <span>Diagnose</span>
+                      </button>
+                    )}
                   </div>
                 </div>
 

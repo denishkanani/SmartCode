@@ -12,10 +12,18 @@ import type {
   AiSessionRecord,
   ApprovalRecord,
   BackupRecord,
+  CommandClassification,
+  DebuggingIncidentRecord,
+  DebuggingResolutionStatus,
+  DetectedErrorCategory,
+  DetectedErrorItem,
   ErrorHistoryEntry,
   ExecutionMode,
   ExecutionPolicy,
   FileChangeHistoryRecord,
+  GitHubIssueRunRecord,
+  GitHubPrDraftRecord,
+  GitHubWebhookEventRecord,
   MemoryDecision,
   MemoryIssue,
   ProjectMemoryRecord,
@@ -27,7 +35,10 @@ import type {
   SmartCodeUser,
   StagedChangeRecord,
   TaskRecord,
+  TerminalApprovalPolicy,
   TerminalLogRecord,
+  TerminalSessionRecord,
+  TerminalSessionStatus,
 } from '../src/types/smartcode.ts';
 
 export function getDataDir(): string {
@@ -447,6 +458,132 @@ function initSchema(db: DatabaseSync): void {
       ON session_messages(session_id, created_at ASC);
     CREATE INDEX IF NOT EXISTS idx_tasks_project_session
       ON tasks(project_id, session_id);
+
+    -- Phase 7: Terminal Sessions & Autonomous Debugging History
+    CREATE TABLE IF NOT EXISTS terminal_sessions (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      shell TEXT NOT NULL,
+      cwd TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'ready',
+      pid INTEGER,
+      active_log_id TEXT,
+      last_exit_code INTEGER,
+      last_command TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      closed_at TEXT,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_terminal_sessions_project_updated
+      ON terminal_sessions(project_id, updated_at DESC);
+
+    CREATE TABLE IF NOT EXISTS debugging_incidents (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      task_id TEXT,
+      terminal_session_id TEXT,
+      terminal_log_id TEXT,
+      agent_run_id TEXT,
+      command_executed TEXT NOT NULL,
+      error_category TEXT NOT NULL,
+      error_details_json TEXT NOT NULL DEFAULT '[]',
+      root_cause_analysis TEXT NOT NULL DEFAULT '',
+      repair_plan_json TEXT NOT NULL DEFAULT '[]',
+      proposed_solution TEXT NOT NULL DEFAULT '',
+      staged_change_ids_json TEXT NOT NULL DEFAULT '[]',
+      applied_changes_json TEXT NOT NULL DEFAULT '[]',
+      verification_command TEXT,
+      verification_result TEXT,
+      verification_exit_code INTEGER,
+      attempt_count INTEGER NOT NULL DEFAULT 0,
+      max_retries INTEGER NOT NULL DEFAULT 2,
+      resolution_status TEXT NOT NULL DEFAULT 'unresolved',
+      memory_entry_id TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      resolved_at TEXT,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_debugging_incidents_project_updated
+      ON debugging_incidents(project_id, resolution_status, updated_at DESC);
+
+    -- Phase 8: GitHub Issue Solver Runs, PR Drafts, Webhooks, and Encrypted OAuth Sessions
+    CREATE TABLE IF NOT EXISTS github_issue_runs (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      owner_repo TEXT NOT NULL,
+      issue_number INTEGER NOT NULL,
+      issue_title TEXT NOT NULL,
+      issue_url TEXT NOT NULL DEFAULT '',
+      task_id TEXT,
+      status TEXT NOT NULL DEFAULT 'analyzing',
+      analysis TEXT NOT NULL DEFAULT '',
+      plan_json TEXT NOT NULL DEFAULT '[]',
+      affected_files_json TEXT NOT NULL DEFAULT '[]',
+      staged_change_ids_json TEXT NOT NULL DEFAULT '[]',
+      verification_command TEXT,
+      verification_passed INTEGER NOT NULL DEFAULT 0,
+      verification_output TEXT,
+      pr_number INTEGER,
+      pr_url TEXT,
+      memory_entry_id TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_github_issue_runs_project
+      ON github_issue_runs(project_id, updated_at DESC);
+
+    CREATE TABLE IF NOT EXISTS github_pr_drafts (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      owner_repo TEXT NOT NULL,
+      head_branch TEXT NOT NULL,
+      base_branch TEXT NOT NULL,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      changed_files_json TEXT NOT NULL DEFAULT '[]',
+      verification_summary TEXT NOT NULL DEFAULT '',
+      risks_json TEXT NOT NULL DEFAULT '[]',
+      linked_issues_json TEXT NOT NULL DEFAULT '[]',
+      status TEXT NOT NULL DEFAULT 'draft',
+      pr_number INTEGER,
+      pr_url TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_github_pr_drafts_project
+      ON github_pr_drafts(project_id, updated_at DESC);
+
+    CREATE TABLE IF NOT EXISTS github_webhook_events (
+      id TEXT PRIMARY KEY,
+      delivery_id TEXT NOT NULL UNIQUE,
+      project_id TEXT,
+      event_type TEXT NOT NULL,
+      repo_full_name TEXT NOT NULL DEFAULT '',
+      action TEXT,
+      summary TEXT NOT NULL DEFAULT '',
+      payload_summary_json TEXT NOT NULL DEFAULT '{}',
+      verified_signature INTEGER NOT NULL DEFAULT 0,
+      received_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_github_webhook_events_received
+      ON github_webhook_events(received_at DESC);
+
+    CREATE TABLE IF NOT EXISTS oauth_github_sessions (
+      session_id TEXT PRIMARY KEY,
+      encrypted_token TEXT NOT NULL,
+      account_login TEXT,
+      account_name TEXT,
+      granted_scopes_json TEXT NOT NULL DEFAULT '[]',
+      expires_at INTEGER NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
   `);
 
   // Safe idempotent column migrations for existing Phase 1-5 SQLite databases
@@ -487,9 +624,52 @@ function initSchema(db: DatabaseSync): void {
     db.exec("ALTER TABLE ai_sessions ADD COLUMN related_files_json TEXT NOT NULL DEFAULT '[]'");
   }
 
+  // Phase 7 idempotent column migrations on terminal_logs & project_settings
+  const termLogCols = (
+    db.prepare('PRAGMA table_info(terminal_logs)').all() as Array<Record<string, unknown>>
+  ).map((c) => String(c['name']));
+  if (!termLogCols.includes('terminal_session_id')) {
+    db.exec('ALTER TABLE terminal_logs ADD COLUMN terminal_session_id TEXT');
+  }
+  if (!termLogCols.includes('cwd')) {
+    db.exec("ALTER TABLE terminal_logs ADD COLUMN cwd TEXT NOT NULL DEFAULT ''");
+  }
+  if (!termLogCols.includes('pid')) {
+    db.exec('ALTER TABLE terminal_logs ADD COLUMN pid INTEGER');
+  }
+  if (!termLogCols.includes('duration_ms')) {
+    db.exec('ALTER TABLE terminal_logs ADD COLUMN duration_ms INTEGER');
+  }
+  if (!termLogCols.includes('stdout_truncated')) {
+    db.exec('ALTER TABLE terminal_logs ADD COLUMN stdout_truncated INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!termLogCols.includes('stderr_truncated')) {
+    db.exec('ALTER TABLE terminal_logs ADD COLUMN stderr_truncated INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!termLogCols.includes('stdout_total_bytes')) {
+    db.exec('ALTER TABLE terminal_logs ADD COLUMN stdout_total_bytes INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!termLogCols.includes('stderr_total_bytes')) {
+    db.exec('ALTER TABLE terminal_logs ADD COLUMN stderr_total_bytes INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!termLogCols.includes('classification')) {
+    db.exec("ALTER TABLE terminal_logs ADD COLUMN classification TEXT NOT NULL DEFAULT 'safe'");
+  }
+
+  const projSettingCols = (
+    db.prepare('PRAGMA table_info(project_settings)').all() as Array<Record<string, unknown>>
+  ).map((c) => String(c['name']));
+  if (!projSettingCols.includes('terminal_approval_policy')) {
+    db.exec("ALTER TABLE project_settings ADD COLUMN terminal_approval_policy TEXT NOT NULL DEFAULT 'standard'");
+  }
+
   db.exec(`
     CREATE INDEX IF NOT EXISTS idx_ai_sessions_project_pinned_updated
       ON ai_sessions(project_id, archived, pinned DESC, updated_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_terminal_logs_project_started
+      ON terminal_logs(project_id, started_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_terminal_logs_session
+      ON terminal_logs(terminal_session_id, started_at DESC);
   `);
 
   // Idempotent FTS backfill for existing session_messages on upgraded databases
@@ -1440,44 +1620,428 @@ export function resolveApprovalStatus(
   return getApprovalById(id)!;
 }
 
-export function listTerminalLogs(projectId: string, limit = 50): TerminalLogRecord[] {
+function mapTerminalLogRow(row: Record<string, unknown>): TerminalLogRecord {
+  const startedAt = String(row['started_at']);
+  const finishedAt = row['finished_at'] ? String(row['finished_at']) : null;
+  const startMs = Date.parse(startedAt);
+  const endMs = finishedAt ? Date.parse(finishedAt) : NaN;
+  const dbDuration =
+    row['duration_ms'] !== null && row['duration_ms'] !== undefined
+      ? Number(row['duration_ms'])
+      : null;
+  const durationMs =
+    dbDuration !== null && Number.isFinite(dbDuration)
+      ? dbDuration
+      : Number.isFinite(startMs) && Number.isFinite(endMs)
+        ? Math.max(0, endMs - startMs)
+        : null;
+
+  const rawClass = String(row['classification'] || 'safe');
+  const classification: CommandClassification =
+    rawClass === 'high_risk' || rawClass === 'review_required' ? rawClass : 'safe';
+
+  return {
+    id: String(row['id']),
+    projectId: String(row['project_id']),
+    terminalSessionId: row['terminal_session_id'] ? String(row['terminal_session_id']) : null,
+    cwd: row['cwd'] ? String(row['cwd']) : '',
+    pid: row['pid'] !== null && row['pid'] !== undefined ? Number(row['pid']) : null,
+    command: String(row['command']),
+    shell: String(row['shell']),
+    classification,
+    status: String(row['status']) as TerminalLogRecord['status'],
+    requiresApproval: Boolean(row['requires_approval']),
+    exitCode: row['exit_code'] !== null && row['exit_code'] !== undefined ? Number(row['exit_code']) : null,
+    stdout: String(row['stdout'] ?? ''),
+    stderr: String(row['stderr'] ?? ''),
+    stdoutTruncated: Boolean(row['stdout_truncated']),
+    stderrTruncated: Boolean(row['stderr_truncated']),
+    stdoutTotalBytes: Number(row['stdout_total_bytes'] ?? 0),
+    stderrTotalBytes: Number(row['stderr_total_bytes'] ?? 0),
+    startedAt,
+    finishedAt,
+    durationMs,
+  };
+}
+
+export function listTerminalLogs(
+  projectId: string,
+  limit = 50,
+  terminalSessionId?: string,
+): TerminalLogRecord[] {
   const db = getDb();
+  const safeLimit = Math.max(1, Math.min(200, limit));
+  const rows = terminalSessionId
+    ? (db
+        .prepare(
+          'SELECT * FROM terminal_logs WHERE project_id = ? AND terminal_session_id = ? ORDER BY started_at DESC LIMIT ?',
+        )
+        .all(projectId, terminalSessionId, safeLimit) as Record<string, unknown>[])
+    : (db
+        .prepare('SELECT * FROM terminal_logs WHERE project_id = ? ORDER BY started_at DESC LIMIT ?')
+        .all(projectId, safeLimit) as Record<string, unknown>[]);
+
+  return rows.map(mapTerminalLogRow);
+}
+
+export function getTerminalLogById(logId: string): TerminalLogRecord | null {
+  const db = getDb();
+  const row = db
+    .prepare('SELECT * FROM terminal_logs WHERE id = ?')
+    .get(logId) as Record<string, unknown> | undefined;
+  return row ? mapTerminalLogRow(row) : null;
+}
+
+export function assertTerminalLogBelongsToProject(
+  logId: string,
+  projectId: string,
+): TerminalLogRecord {
+  const log = getTerminalLogById(logId);
+  if (!log || log.projectId !== projectId) {
+    throw new Error('Workspace isolation violation: terminal log does not belong to the requested project.');
+  }
+  return log;
+}
+
+function mapTerminalSessionRow(row: Record<string, unknown>): TerminalSessionRecord {
+  const rawStatus = String(row['status'] || 'ready');
+  const status: TerminalSessionStatus =
+    rawStatus === 'running' || rawStatus === 'closed' || rawStatus === 'crashed'
+      ? rawStatus
+      : 'ready';
+  return {
+    id: String(row['id']),
+    projectId: String(row['project_id']),
+    title: String(row['title']),
+    shell: String(row['shell']),
+    cwd: String(row['cwd']),
+    status,
+    pid: row['pid'] !== null && row['pid'] !== undefined ? Number(row['pid']) : null,
+    activeLogId: row['active_log_id'] ? String(row['active_log_id']) : null,
+    lastExitCode:
+      row['last_exit_code'] !== null && row['last_exit_code'] !== undefined
+        ? Number(row['last_exit_code'])
+        : null,
+    lastCommand: row['last_command'] ? String(row['last_command']) : null,
+    createdAt: String(row['created_at']),
+    updatedAt: String(row['updated_at']),
+    closedAt: row['closed_at'] ? String(row['closed_at']) : null,
+  };
+}
+
+export function createTerminalSessionRecord(input: {
+  projectId: string;
+  title: string;
+  shell: string;
+  cwd: string;
+}): TerminalSessionRecord {
+  const db = getDb();
+  const id = newId('tsess');
+  const ts = nowIso();
+  db.prepare(
+    `INSERT INTO terminal_sessions
+      (id, project_id, title, shell, cwd, status, pid, active_log_id, last_exit_code, last_command, created_at, updated_at, closed_at)
+     VALUES (?, ?, ?, ?, ?, 'ready', NULL, NULL, NULL, NULL, ?, ?, NULL)`,
+  ).run(id, input.projectId, input.title.trim() || 'Terminal', input.shell, input.cwd, ts, ts);
+  return getTerminalSessionById(id)!;
+}
+
+export function getTerminalSessionById(sessionId: string): TerminalSessionRecord | null {
+  const db = getDb();
+  const row = db
+    .prepare('SELECT * FROM terminal_sessions WHERE id = ?')
+    .get(sessionId) as Record<string, unknown> | undefined;
+  return row ? mapTerminalSessionRow(row) : null;
+}
+
+export function assertTerminalSessionBelongsToProject(
+  sessionId: string,
+  projectId: string,
+): TerminalSessionRecord {
+  const session = getTerminalSessionById(sessionId);
+  if (!session || session.projectId !== projectId) {
+    throw new Error('Workspace isolation violation: terminal session does not belong to the requested project.');
+  }
+  return session;
+}
+
+export function listTerminalSessions(
+  projectId: string,
+  opts?: { includeClosed?: boolean; limit?: number },
+): TerminalSessionRecord[] {
+  const db = getDb();
+  const limit = Math.max(1, Math.min(100, opts?.limit ?? 50));
+  const rows = opts?.includeClosed
+    ? (db
+        .prepare('SELECT * FROM terminal_sessions WHERE project_id = ? ORDER BY created_at ASC LIMIT ?')
+        .all(projectId, limit) as Record<string, unknown>[])
+    : (db
+        .prepare(
+          `SELECT * FROM terminal_sessions WHERE project_id = ? AND status != 'closed' ORDER BY created_at ASC LIMIT ?`,
+        )
+        .all(projectId, limit) as Record<string, unknown>[]);
+  return rows.map(mapTerminalSessionRow);
+}
+
+export function updateTerminalSessionRecord(
+  sessionId: string,
+  patch: Partial<
+    Pick<
+      TerminalSessionRecord,
+      'title' | 'shell' | 'cwd' | 'status' | 'pid' | 'activeLogId' | 'lastExitCode' | 'lastCommand' | 'closedAt'
+    >
+  >,
+): TerminalSessionRecord {
+  const existing = getTerminalSessionById(sessionId);
+  if (!existing) throw new Error('Terminal session not found');
+  const next: TerminalSessionRecord = {
+    ...existing,
+    ...patch,
+    updatedAt: nowIso(),
+  };
+  const db = getDb();
+  db.prepare(
+    `UPDATE terminal_sessions
+     SET title = ?, shell = ?, cwd = ?, status = ?, pid = ?, active_log_id = ?,
+         last_exit_code = ?, last_command = ?, updated_at = ?, closed_at = ?
+     WHERE id = ?`,
+  ).run(
+    next.title,
+    next.shell,
+    next.cwd,
+    next.status,
+    next.pid,
+    next.activeLogId,
+    next.lastExitCode,
+    next.lastCommand,
+    next.updatedAt,
+    next.closedAt,
+    sessionId,
+  );
+  return next;
+}
+
+function mapDebuggingIncidentRow(row: Record<string, unknown>): DebuggingIncidentRecord {
+  return {
+    id: String(row['id']),
+    projectId: String(row['project_id']),
+    taskId: row['task_id'] ? String(row['task_id']) : null,
+    terminalSessionId: row['terminal_session_id'] ? String(row['terminal_session_id']) : null,
+    terminalLogId: row['terminal_log_id'] ? String(row['terminal_log_id']) : null,
+    agentRunId: row['agent_run_id'] ? String(row['agent_run_id']) : null,
+    commandExecuted: String(row['command_executed']),
+    errorCategory: String(row['error_category']) as DetectedErrorCategory,
+    errorDetails: safeJsonParse<DetectedErrorItem[]>(row['error_details_json'], []),
+    rootCauseAnalysis: String(row['root_cause_analysis'] ?? ''),
+    repairPlan: safeJsonParse<string[]>(row['repair_plan_json'], []),
+    proposedSolution: String(row['proposed_solution'] ?? ''),
+    stagedChangeIds: safeJsonParse<string[]>(row['staged_change_ids_json'], []),
+    appliedChanges: safeJsonParse<string[]>(row['applied_changes_json'], []),
+    verificationCommand: row['verification_command'] ? String(row['verification_command']) : null,
+    verificationResult: row['verification_result'] ? String(row['verification_result']) : null,
+    verificationExitCode:
+      row['verification_exit_code'] !== null && row['verification_exit_code'] !== undefined
+        ? Number(row['verification_exit_code'])
+        : null,
+    attemptCount: Number(row['attempt_count'] ?? 0),
+    maxRetries: Number(row['max_retries'] ?? 2),
+    resolutionStatus: String(row['resolution_status']) as DebuggingResolutionStatus,
+    memoryEntryId: row['memory_entry_id'] ? String(row['memory_entry_id']) : null,
+    createdAt: String(row['created_at']),
+    updatedAt: String(row['updated_at']),
+    resolvedAt: row['resolved_at'] ? String(row['resolved_at']) : null,
+  };
+}
+
+export function createDebuggingIncident(input: {
+  projectId: string;
+  taskId?: string | null;
+  terminalSessionId?: string | null;
+  terminalLogId?: string | null;
+  agentRunId?: string | null;
+  commandExecuted: string;
+  errorCategory: DetectedErrorCategory;
+  errorDetails: DetectedErrorItem[];
+  rootCauseAnalysis?: string;
+  repairPlan?: string[];
+  proposedSolution?: string;
+  verificationCommand?: string | null;
+  maxRetries?: number;
+  resolutionStatus?: DebuggingResolutionStatus;
+}): DebuggingIncidentRecord {
+  const db = getDb();
+  const id = newId('dbg');
+  const ts = nowIso();
+  const maxRetries = Math.max(1, Math.min(5, Math.round(input.maxRetries ?? 2)));
+  const status: DebuggingResolutionStatus = input.resolutionStatus || 'unresolved';
+
+  db.prepare(
+    `INSERT INTO debugging_incidents
+      (id, project_id, task_id, terminal_session_id, terminal_log_id, agent_run_id,
+       command_executed, error_category, error_details_json, root_cause_analysis,
+       repair_plan_json, proposed_solution, staged_change_ids_json, applied_changes_json,
+       verification_command, verification_result, verification_exit_code,
+       attempt_count, max_retries, resolution_status, memory_entry_id, created_at, updated_at, resolved_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', '[]', ?, NULL, NULL, 0, ?, ?, NULL, ?, ?, NULL)`,
+  ).run(
+    id,
+    input.projectId,
+    input.taskId ?? null,
+    input.terminalSessionId ?? null,
+    input.terminalLogId ?? null,
+    input.agentRunId ?? null,
+    input.commandExecuted.slice(0, 1000),
+    input.errorCategory,
+    JSON.stringify(input.errorDetails || []),
+    (input.rootCauseAnalysis || '').slice(0, 8000),
+    JSON.stringify(input.repairPlan || []),
+    (input.proposedSolution || '').slice(0, 8000),
+    input.verificationCommand ?? null,
+    maxRetries,
+    status,
+    ts,
+    ts,
+  );
+  return getDebuggingIncidentById(id)!;
+}
+
+export function getDebuggingIncidentById(incidentId: string): DebuggingIncidentRecord | null {
+  const db = getDb();
+  const row = db
+    .prepare('SELECT * FROM debugging_incidents WHERE id = ?')
+    .get(incidentId) as Record<string, unknown> | undefined;
+  return row ? mapDebuggingIncidentRow(row) : null;
+}
+
+export function assertDebuggingIncidentBelongsToProject(
+  incidentId: string,
+  projectId: string,
+): DebuggingIncidentRecord {
+  const incident = getDebuggingIncidentById(incidentId);
+  if (!incident || incident.projectId !== projectId) {
+    throw new Error('Workspace isolation violation: debugging incident does not belong to the requested project.');
+  }
+  return incident;
+}
+
+export function updateDebuggingIncident(
+  incidentId: string,
+  patch: Partial<
+    Pick<
+      DebuggingIncidentRecord,
+      | 'taskId'
+      | 'agentRunId'
+      | 'errorCategory'
+      | 'errorDetails'
+      | 'rootCauseAnalysis'
+      | 'repairPlan'
+      | 'proposedSolution'
+      | 'stagedChangeIds'
+      | 'appliedChanges'
+      | 'verificationCommand'
+      | 'verificationResult'
+      | 'verificationExitCode'
+      | 'attemptCount'
+      | 'maxRetries'
+      | 'resolutionStatus'
+      | 'memoryEntryId'
+      | 'resolvedAt'
+    >
+  >,
+): DebuggingIncidentRecord {
+  const existing = getDebuggingIncidentById(incidentId);
+  if (!existing) throw new Error('Debugging incident not found');
+  const next: DebuggingIncidentRecord = {
+    ...existing,
+    ...patch,
+    updatedAt: nowIso(),
+  };
+  const db = getDb();
+  db.prepare(
+    `UPDATE debugging_incidents
+     SET task_id = ?, agent_run_id = ?, error_category = ?, error_details_json = ?,
+         root_cause_analysis = ?, repair_plan_json = ?, proposed_solution = ?,
+         staged_change_ids_json = ?, applied_changes_json = ?, verification_command = ?,
+         verification_result = ?, verification_exit_code = ?, attempt_count = ?,
+         max_retries = ?, resolution_status = ?, memory_entry_id = ?, updated_at = ?, resolved_at = ?
+     WHERE id = ?`,
+  ).run(
+    next.taskId,
+    next.agentRunId,
+    next.errorCategory,
+    JSON.stringify(next.errorDetails),
+    next.rootCauseAnalysis,
+    JSON.stringify(next.repairPlan),
+    next.proposedSolution,
+    JSON.stringify(next.stagedChangeIds),
+    JSON.stringify(next.appliedChanges),
+    next.verificationCommand,
+    next.verificationResult,
+    next.verificationExitCode,
+    next.attemptCount,
+    next.maxRetries,
+    next.resolutionStatus,
+    next.memoryEntryId,
+    next.updatedAt,
+    next.resolvedAt,
+    incidentId,
+  );
+  return next;
+}
+
+export function listDebuggingIncidents(
+  projectId: string,
+  opts?: {
+    search?: string;
+    status?: DebuggingResolutionStatus | 'all';
+    category?: DetectedErrorCategory | 'all';
+    taskId?: string;
+    limit?: number;
+  },
+): DebuggingIncidentRecord[] {
+  const db = getDb();
+  const limit = Math.max(1, Math.min(200, opts?.limit ?? 50));
+  const clauses: string[] = ['project_id = ?'];
+  const params: Array<string | number> = [projectId];
+
+  if (opts?.status && opts.status !== 'all') {
+    clauses.push('resolution_status = ?');
+    params.push(opts.status);
+  }
+  if (opts?.category && opts.category !== 'all') {
+    clauses.push('error_category = ?');
+    params.push(opts.category);
+  }
+  if (opts?.taskId) {
+    clauses.push('task_id = ?');
+    params.push(opts.taskId);
+  }
+  if (opts?.search && opts.search.trim()) {
+    const q = `%${opts.search.trim().toLowerCase()}%`;
+    clauses.push(
+      '(LOWER(command_executed) LIKE ? OR LOWER(error_category) LIKE ? OR LOWER(error_details_json) LIKE ? OR LOWER(root_cause_analysis) LIKE ? OR LOWER(proposed_solution) LIKE ?)',
+    );
+    params.push(q, q, q, q, q);
+  }
+
+  params.push(limit);
   const rows = db
-    .prepare('SELECT * FROM terminal_logs WHERE project_id = ? ORDER BY started_at DESC LIMIT ?')
-    .all(projectId, limit) as Record<string, unknown>[];
-
-  return rows.map((row) => {
-    const startedAt = String(row['started_at']);
-    const finishedAt = row['finished_at'] ? String(row['finished_at']) : null;
-    const startMs = Date.parse(startedAt);
-    const endMs = finishedAt ? Date.parse(finishedAt) : NaN;
-    const durationMs =
-      Number.isFinite(startMs) && Number.isFinite(endMs) ? Math.max(0, endMs - startMs) : null;
-
-    return {
-      id: String(row['id']),
-      projectId: String(row['project_id']),
-      command: String(row['command']),
-      shell: String(row['shell']),
-      status: String(row['status']) as TerminalLogRecord['status'],
-      requiresApproval: Boolean(row['requires_approval']),
-      exitCode: row['exit_code'] !== null && row['exit_code'] !== undefined ? Number(row['exit_code']) : null,
-      stdout: String(row['stdout'] ?? ''),
-      stderr: String(row['stderr'] ?? ''),
-      startedAt,
-      finishedAt,
-      durationMs,
-    };
-  });
+    .prepare(
+      `SELECT * FROM debugging_incidents WHERE ${clauses.join(' AND ')} ORDER BY updated_at DESC LIMIT ?`,
+    )
+    .all(...params) as Record<string, unknown>[];
+  return rows.map(mapDebuggingIncidentRow);
 }
 
 /**
  * Recovers interrupted state after an unexpected application crash or forced termination:
  * - Marks any orphaned 'running' terminal commands as 'failed' with a clear recovery note.
+ * - Marks any orphaned 'running' terminal sessions as 'crashed' (clear PID/activeLogId).
  * - Marks any orphaned 'in_progress' or 'verifying' tasks as 'interrupted' so the user can safely resume.
  */
 export function recoverInterruptedStateOnStartup(): {
   recoveredCommands: number;
+  recoveredSessions: number;
   recoveredTasks: number;
   recoveredRuns: number;
 } {
@@ -1494,9 +2058,23 @@ export function recoverInterruptedStateOnStartup(): {
       ? `${prevStderr}\n[Recovered on startup: process interrupted by previous app shutdown/crash]`
       : '[Recovered on startup: process interrupted by previous app shutdown/crash]';
     db.prepare(
-      `UPDATE terminal_logs SET status = 'failed', exit_code = -1, stderr = ?, finished_at = ? WHERE id = ?`,
+      `UPDATE terminal_logs SET status = 'failed', exit_code = -1, pid = NULL, stderr = ?, finished_at = ? WHERE id = ?`,
     ).run(note, ts, String(row['id']));
   }
+
+  const runningSessions = db
+    .prepare(`SELECT id FROM terminal_sessions WHERE status = 'running'`)
+    .all() as Array<Record<string, unknown>>;
+
+  for (const row of runningSessions) {
+    db.prepare(
+      `UPDATE terminal_sessions SET status = 'crashed', pid = NULL, active_log_id = NULL, last_exit_code = -1, updated_at = ? WHERE id = ?`,
+    ).run(ts, String(row['id']));
+  }
+
+  db.prepare(
+    `UPDATE debugging_incidents SET resolution_status = 'unresolved', updated_at = ? WHERE resolution_status = 'analyzing'`,
+  ).run(ts);
 
   const runningTasks = db
     .prepare(
@@ -1531,17 +2109,18 @@ export function recoverInterruptedStateOnStartup(): {
     ).run(ts, ts, String(row['id']));
   }
 
-  if (runningCmds.length > 0 || runningTasks.length > 0 || orphanedRuns.length > 0) {
+  if (runningCmds.length > 0 || runningSessions.length > 0 || runningTasks.length > 0 || orphanedRuns.length > 0) {
     logActivity(
       null,
       'recovery',
-      `Startup crash recovery marked ${runningTasks.length} interrupted task(s), ${orphanedRuns.length} interrupted AI run(s), and ${runningCmds.length} orphaned command(s) for safe resumption.`,
+      `Startup crash recovery marked ${runningTasks.length} interrupted task(s), ${orphanedRuns.length} interrupted AI run(s), ${runningSessions.length} crashed terminal session(s), and ${runningCmds.length} orphaned command(s) for safe resumption.`,
       'warning',
     );
   }
 
   return {
     recoveredCommands: runningCmds.length,
+    recoveredSessions: runningSessions.length,
     recoveredTasks: runningTasks.length,
     recoveredRuns: orphanedRuns.length,
   };
@@ -1580,9 +2159,14 @@ export function getProjectSettings(projectId: string): ProjectSettingsRecord {
       defaultProvider: 'gemini',
       defaultShell: process.platform === 'win32' ? 'powershell.exe' : 'bash',
       maxIndexFiles: 12000,
+      terminalApprovalPolicy: 'standard',
       updatedAt: ts,
     };
   }
+
+  const rawPolicy = String(row['terminal_approval_policy'] || 'standard');
+  const terminalApprovalPolicy: TerminalApprovalPolicy =
+    rawPolicy === 'auto_safe' || rawPolicy === 'strict_review_all' ? rawPolicy : 'standard';
 
   return {
     projectId: String(row['project_id']),
@@ -1596,6 +2180,7 @@ export function getProjectSettings(projectId: string): ProjectSettingsRecord {
     defaultShell:
       String(row['default_shell'] || (process.platform === 'win32' ? 'powershell.exe' : 'bash')),
     maxIndexFiles: Number(row['max_index_files'] || 12000),
+    terminalApprovalPolicy,
     updatedAt: String(row['updated_at']),
   };
 }
@@ -1608,6 +2193,13 @@ export function updateProjectSettings(
   if (!project) throw new Error('Project not found');
 
   const current = getProjectSettings(projectId);
+  const nextPolicy: TerminalApprovalPolicy =
+    patch.terminalApprovalPolicy === 'auto_safe' ||
+    patch.terminalApprovalPolicy === 'standard' ||
+    patch.terminalApprovalPolicy === 'strict_review_all'
+      ? patch.terminalApprovalPolicy
+      : current.terminalApprovalPolicy || 'standard';
+
   const next: ProjectSettingsRecord = {
     projectId,
     excludedPatterns: Array.isArray(patch.excludedPatterns)
@@ -1633,14 +2225,15 @@ export function updateProjectSettings(
       typeof patch.maxIndexFiles === 'number' && Number.isFinite(patch.maxIndexFiles)
         ? Math.max(500, Math.min(50000, Math.round(patch.maxIndexFiles)))
         : current.maxIndexFiles,
+    terminalApprovalPolicy: nextPolicy,
     updatedAt: nowIso(),
   };
 
   const db = getDb();
   db.prepare(
     `INSERT INTO project_settings
-      (project_id, excluded_patterns_json, auto_sync_vscode, review_changes_before_apply, default_provider, default_shell, max_index_files, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      (project_id, excluded_patterns_json, auto_sync_vscode, review_changes_before_apply, default_provider, default_shell, max_index_files, terminal_approval_policy, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(project_id) DO UPDATE SET
       excluded_patterns_json = excluded.excluded_patterns_json,
       auto_sync_vscode = excluded.auto_sync_vscode,
@@ -1648,6 +2241,7 @@ export function updateProjectSettings(
       default_provider = excluded.default_provider,
       default_shell = excluded.default_shell,
       max_index_files = excluded.max_index_files,
+      terminal_approval_policy = excluded.terminal_approval_policy,
       updated_at = excluded.updated_at`,
   ).run(
     next.projectId,
@@ -1657,6 +2251,7 @@ export function updateProjectSettings(
     next.defaultProvider,
     next.defaultShell,
     next.maxIndexFiles,
+    nextPolicy,
     next.updatedAt,
   );
 
@@ -2049,6 +2644,370 @@ export function listAgentRuns(projectId: string, limit = 25): AgentRunRecord[] {
     .prepare('SELECT * FROM agent_runs WHERE project_id = ? ORDER BY started_at DESC LIMIT ?')
     .all(projectId, safeLimit) as Record<string, unknown>[];
   return rows.map(mapAgentRunRow);
+}
+
+// --- Phase 8: GitHub Issue Solver Runs, PR Drafts & Webhooks ---
+
+function mapGitHubIssueRunRow(row: Record<string, unknown>): GitHubIssueRunRecord {
+  return {
+    id: String(row['id']),
+    projectId: String(row['project_id']),
+    ownerRepo: String(row['owner_repo']),
+    issueNumber: Number(row['issue_number']),
+    issueTitle: String(row['issue_title']),
+    issueUrl: String(row['issue_url'] ?? ''),
+    taskId: row['task_id'] ? String(row['task_id']) : null,
+    status: String(row['status']) as GitHubIssueRunRecord['status'],
+    analysis: String(row['analysis'] ?? ''),
+    plan: safeJsonParse<string[]>(row['plan_json'], []),
+    affectedFiles: safeJsonParse<string[]>(row['affected_files_json'], []),
+    stagedChangeIds: safeJsonParse<string[]>(row['staged_change_ids_json'], []),
+    verificationCommand: row['verification_command'] ? String(row['verification_command']) : null,
+    verificationPassed: Number(row['verification_passed'] ?? 0) === 1,
+    verificationOutput: row['verification_output'] ? String(row['verification_output']) : null,
+    prNumber: row['pr_number'] !== null && row['pr_number'] !== undefined ? Number(row['pr_number']) : null,
+    prUrl: row['pr_url'] ? String(row['pr_url']) : null,
+    memoryEntryId: row['memory_entry_id'] ? String(row['memory_entry_id']) : null,
+    createdAt: String(row['created_at']),
+    updatedAt: String(row['updated_at']),
+  };
+}
+
+export function createGitHubIssueRun(input: {
+  projectId: string;
+  ownerRepo: string;
+  issueNumber: number;
+  issueTitle: string;
+  issueUrl?: string;
+  taskId?: string | null;
+  status?: GitHubIssueRunRecord['status'];
+  analysis?: string;
+  plan?: string[];
+  affectedFiles?: string[];
+  stagedChangeIds?: string[];
+  verificationCommand?: string | null;
+}): GitHubIssueRunRecord {
+  const db = getDb();
+  const id = newId('ghiss');
+  const ts = nowIso();
+  db.prepare(
+    `INSERT INTO github_issue_runs
+      (id, project_id, owner_repo, issue_number, issue_title, issue_url, task_id, status, analysis, plan_json, affected_files_json, staged_change_ids_json, verification_command, verification_passed, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+  ).run(
+    id,
+    input.projectId,
+    input.ownerRepo,
+    input.issueNumber,
+    input.issueTitle,
+    input.issueUrl || '',
+    input.taskId ?? null,
+    input.status ?? 'analyzing',
+    input.analysis || '',
+    JSON.stringify(input.plan || []),
+    JSON.stringify(input.affectedFiles || []),
+    JSON.stringify(input.stagedChangeIds || []),
+    input.verificationCommand ?? null,
+    ts,
+    ts,
+  );
+  return getGitHubIssueRunById(id)!;
+}
+
+export function getGitHubIssueRunById(runId: string): GitHubIssueRunRecord | null {
+  const row = getDb()
+    .prepare('SELECT * FROM github_issue_runs WHERE id = ?')
+    .get(runId) as Record<string, unknown> | undefined;
+  return row ? mapGitHubIssueRunRow(row) : null;
+}
+
+export function assertGitHubIssueRunBelongsToProject(
+  runId: string,
+  projectId: string,
+): GitHubIssueRunRecord {
+  const run = getGitHubIssueRunById(runId);
+  if (!run) throw new Error('GitHub issue workflow run not found.');
+  if (run.projectId !== projectId) {
+    throw new Error('Workspace isolation violation: GitHub issue workflow belongs to another project.');
+  }
+  return run;
+}
+
+export function updateGitHubIssueRun(
+  runId: string,
+  patch: Partial<
+    Pick<
+      GitHubIssueRunRecord,
+      | 'status'
+      | 'analysis'
+      | 'plan'
+      | 'affectedFiles'
+      | 'stagedChangeIds'
+      | 'verificationCommand'
+      | 'verificationPassed'
+      | 'verificationOutput'
+      | 'prNumber'
+      | 'prUrl'
+      | 'memoryEntryId'
+      | 'taskId'
+    >
+  >,
+): GitHubIssueRunRecord {
+  const existing = getGitHubIssueRunById(runId);
+  if (!existing) throw new Error('GitHub issue workflow run not found.');
+  const ts = nowIso();
+  const next: GitHubIssueRunRecord = {
+    ...existing,
+    ...patch,
+    updatedAt: ts,
+  };
+  getDb()
+    .prepare(
+      `UPDATE github_issue_runs
+       SET task_id = ?, status = ?, analysis = ?, plan_json = ?, affected_files_json = ?,
+           staged_change_ids_json = ?, verification_command = ?, verification_passed = ?,
+           verification_output = ?, pr_number = ?, pr_url = ?, memory_entry_id = ?, updated_at = ?
+       WHERE id = ?`,
+    )
+    .run(
+      next.taskId,
+      next.status,
+      next.analysis,
+      JSON.stringify(next.plan),
+      JSON.stringify(next.affectedFiles),
+      JSON.stringify(next.stagedChangeIds),
+      next.verificationCommand,
+      next.verificationPassed ? 1 : 0,
+      next.verificationOutput,
+      next.prNumber,
+      next.prUrl,
+      next.memoryEntryId,
+      ts,
+      runId,
+    );
+  return next;
+}
+
+export function listGitHubIssueRuns(projectId: string, limit = 30): GitHubIssueRunRecord[] {
+  const safeLimit = Math.max(1, Math.min(100, limit));
+  const rows = getDb()
+    .prepare('SELECT * FROM github_issue_runs WHERE project_id = ? ORDER BY updated_at DESC LIMIT ?')
+    .all(projectId, safeLimit) as Record<string, unknown>[];
+  return rows.map(mapGitHubIssueRunRow);
+}
+
+function mapGitHubPrDraftRow(row: Record<string, unknown>): GitHubPrDraftRecord {
+  return {
+    id: String(row['id']),
+    projectId: String(row['project_id']),
+    ownerRepo: String(row['owner_repo']),
+    headBranch: String(row['head_branch']),
+    baseBranch: String(row['base_branch']),
+    title: String(row['title']),
+    description: String(row['description'] ?? ''),
+    changedFiles: safeJsonParse<string[]>(row['changed_files_json'], []),
+    verificationSummary: String(row['verification_summary'] ?? ''),
+    risks: safeJsonParse<string[]>(row['risks_json'], []),
+    linkedIssues: safeJsonParse<number[]>(row['linked_issues_json'], []),
+    status: String(row['status']) as GitHubPrDraftRecord['status'],
+    prNumber: row['pr_number'] !== null && row['pr_number'] !== undefined ? Number(row['pr_number']) : null,
+    prUrl: row['pr_url'] ? String(row['pr_url']) : null,
+    createdAt: String(row['created_at']),
+    updatedAt: String(row['updated_at']),
+  };
+}
+
+export function createGitHubPrDraft(input: {
+  projectId: string;
+  ownerRepo: string;
+  headBranch: string;
+  baseBranch: string;
+  title: string;
+  description: string;
+  changedFiles?: string[];
+  verificationSummary?: string;
+  risks?: string[];
+  linkedIssues?: number[];
+}): GitHubPrDraftRecord {
+  const id = newId('ghprd');
+  const ts = nowIso();
+  getDb()
+    .prepare(
+      `INSERT INTO github_pr_drafts
+        (id, project_id, owner_repo, head_branch, base_branch, title, description, changed_files_json, verification_summary, risks_json, linked_issues_json, status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?)`,
+    )
+    .run(
+      id,
+      input.projectId,
+      input.ownerRepo,
+      input.headBranch,
+      input.baseBranch,
+      input.title,
+      input.description,
+      JSON.stringify(input.changedFiles || []),
+      input.verificationSummary || '',
+      JSON.stringify(input.risks || []),
+      JSON.stringify(input.linkedIssues || []),
+      ts,
+      ts,
+    );
+  return getGitHubPrDraftById(id)!;
+}
+
+export function getGitHubPrDraftById(draftId: string): GitHubPrDraftRecord | null {
+  const row = getDb()
+    .prepare('SELECT * FROM github_pr_drafts WHERE id = ?')
+    .get(draftId) as Record<string, unknown> | undefined;
+  return row ? mapGitHubPrDraftRow(row) : null;
+}
+
+export function assertGitHubPrDraftBelongsToProject(
+  draftId: string,
+  projectId: string,
+): GitHubPrDraftRecord {
+  const draft = getGitHubPrDraftById(draftId);
+  if (!draft) throw new Error('PR draft not found.');
+  if (draft.projectId !== projectId) {
+    throw new Error('Workspace isolation violation: PR draft belongs to another project.');
+  }
+  return draft;
+}
+
+export function updateGitHubPrDraft(
+  draftId: string,
+  patch: Partial<
+    Pick<
+      GitHubPrDraftRecord,
+      'title' | 'description' | 'baseBranch' | 'status' | 'prNumber' | 'prUrl'
+    >
+  >,
+): GitHubPrDraftRecord {
+  const existing = getGitHubPrDraftById(draftId);
+  if (!existing) throw new Error('PR draft not found.');
+  const ts = nowIso();
+  const next: GitHubPrDraftRecord = {
+    ...existing,
+    ...patch,
+    updatedAt: ts,
+  };
+  getDb()
+    .prepare(
+      `UPDATE github_pr_drafts
+       SET title = ?, description = ?, base_branch = ?, status = ?, pr_number = ?, pr_url = ?, updated_at = ?
+       WHERE id = ?`,
+    )
+    .run(
+      next.title,
+      next.description,
+      next.baseBranch,
+      next.status,
+      next.prNumber,
+      next.prUrl,
+      ts,
+      draftId,
+    );
+  return next;
+}
+
+export function listGitHubPrDrafts(projectId: string, limit = 25): GitHubPrDraftRecord[] {
+  const safeLimit = Math.max(1, Math.min(100, limit));
+  const rows = getDb()
+    .prepare('SELECT * FROM github_pr_drafts WHERE project_id = ? ORDER BY updated_at DESC LIMIT ?')
+    .all(projectId, safeLimit) as Record<string, unknown>[];
+  return rows.map(mapGitHubPrDraftRow);
+}
+
+export function recordGitHubWebhookEvent(input: {
+  deliveryId: string;
+  projectId: string | null;
+  eventType: string;
+  repoFullName: string;
+  action: string | null;
+  summary: string;
+  payloadSummary: Record<string, unknown>;
+  verifiedSignature: boolean;
+}): { duplicate: boolean; event: GitHubWebhookEventRecord } {
+  const db = getDb();
+  const existing = db
+    .prepare('SELECT * FROM github_webhook_events WHERE delivery_id = ?')
+    .get(input.deliveryId) as Record<string, unknown> | undefined;
+  if (existing) {
+    return {
+      duplicate: true,
+      event: {
+        id: String(existing['id']),
+        deliveryId: String(existing['delivery_id']),
+        projectId: existing['project_id'] ? String(existing['project_id']) : null,
+        eventType: String(existing['event_type']),
+        repoFullName: String(existing['repo_full_name']),
+        action: existing['action'] ? String(existing['action']) : null,
+        summary: String(existing['summary']),
+        verifiedSignature: Number(existing['verified_signature']) === 1,
+        receivedAt: String(existing['received_at']),
+      },
+    };
+  }
+  const id = newId('ghwh');
+  const receivedAt = nowIso();
+  db.prepare(
+    `INSERT INTO github_webhook_events
+      (id, delivery_id, project_id, event_type, repo_full_name, action, summary, payload_summary_json, verified_signature, received_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    id,
+    input.deliveryId,
+    input.projectId,
+    input.eventType,
+    input.repoFullName,
+    input.action,
+    input.summary,
+    JSON.stringify(input.payloadSummary),
+    input.verifiedSignature ? 1 : 0,
+    receivedAt,
+  );
+  return {
+    duplicate: false,
+    event: {
+      id,
+      deliveryId: input.deliveryId,
+      projectId: input.projectId,
+      eventType: input.eventType,
+      repoFullName: input.repoFullName,
+      action: input.action,
+      summary: input.summary,
+      verifiedSignature: input.verifiedSignature,
+      receivedAt,
+    },
+  };
+}
+
+export function listGitHubWebhookEvents(
+  projectId?: string | null,
+  limit = 30,
+): GitHubWebhookEventRecord[] {
+  const db = getDb();
+  const safeLimit = Math.max(1, Math.min(100, limit));
+  const rows = projectId
+    ? (db
+        .prepare(
+          'SELECT * FROM github_webhook_events WHERE project_id = ? ORDER BY received_at DESC LIMIT ?',
+        )
+        .all(projectId, safeLimit) as Record<string, unknown>[])
+    : (db
+        .prepare('SELECT * FROM github_webhook_events ORDER BY received_at DESC LIMIT ?')
+        .all(safeLimit) as Record<string, unknown>[]);
+  return rows.map((row) => ({
+    id: String(row['id']),
+    deliveryId: String(row['delivery_id']),
+    projectId: row['project_id'] ? String(row['project_id']) : null,
+    eventType: String(row['event_type']),
+    repoFullName: String(row['repo_full_name']),
+    action: row['action'] ? String(row['action']) : null,
+    summary: String(row['summary']),
+    verifiedSignature: Number(row['verified_signature']) === 1,
+    receivedAt: String(row['received_at']),
+  }));
 }
 
 export function getUserCount(): number {

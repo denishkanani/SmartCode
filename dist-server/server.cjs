@@ -35,8 +35,8 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 // node_modules/dotenv/lib/main.js
 var require_main = __commonJS({
   "node_modules/dotenv/lib/main.js"(exports2, module2) {
-    var fs13 = require("fs");
-    var path16 = require("path");
+    var fs15 = require("fs");
+    var path19 = require("path");
     var os2 = require("os");
     var crypto9 = require("crypto");
     var TIPS = [
@@ -167,7 +167,7 @@ var require_main = __commonJS({
       if (options && options.path && options.path.length > 0) {
         if (Array.isArray(options.path)) {
           for (const filepath of options.path) {
-            if (fs13.existsSync(filepath)) {
+            if (fs15.existsSync(filepath)) {
               possibleVaultPath = filepath.endsWith(".vault") ? filepath : `${filepath}.vault`;
             }
           }
@@ -175,15 +175,15 @@ var require_main = __commonJS({
           possibleVaultPath = options.path.endsWith(".vault") ? options.path : `${options.path}.vault`;
         }
       } else {
-        possibleVaultPath = path16.resolve(process.cwd(), ".env.vault");
+        possibleVaultPath = path19.resolve(process.cwd(), ".env.vault");
       }
-      if (fs13.existsSync(possibleVaultPath)) {
+      if (fs15.existsSync(possibleVaultPath)) {
         return possibleVaultPath;
       }
       return null;
     }
     function _resolveHome(envPath) {
-      return envPath[0] === "~" ? path16.join(os2.homedir(), envPath.slice(1)) : envPath;
+      return envPath[0] === "~" ? path19.join(os2.homedir(), envPath.slice(1)) : envPath;
     }
     function _configVault(options) {
       const debug = parseBoolean(process.env.DOTENV_CONFIG_DEBUG || options && options.debug);
@@ -200,7 +200,7 @@ var require_main = __commonJS({
       return { parsed };
     }
     function configDotenv(options) {
-      const dotenvPath = path16.resolve(process.cwd(), ".env");
+      const dotenvPath = path19.resolve(process.cwd(), ".env");
       let encoding = "utf8";
       let processEnv = process.env;
       if (options && options.processEnv != null) {
@@ -228,13 +228,13 @@ var require_main = __commonJS({
       }
       let lastError2;
       const parsedAll = {};
-      for (const path17 of optionPaths) {
+      for (const path20 of optionPaths) {
         try {
-          const parsed = DotenvModule.parse(fs13.readFileSync(path17, { encoding }));
+          const parsed = DotenvModule.parse(fs15.readFileSync(path20, { encoding }));
           DotenvModule.populate(parsedAll, parsed, options);
         } catch (e2) {
           if (debug) {
-            _debug(`failed to load ${path17} ${e2.message}`);
+            _debug(`failed to load ${path20} ${e2.message}`);
           }
           lastError2 = e2;
         }
@@ -247,7 +247,7 @@ var require_main = __commonJS({
         const shortPaths = [];
         for (const filePath of optionPaths) {
           try {
-            const relative = path16.relative(process.cwd(), filePath);
+            const relative = path19.relative(process.cwd(), filePath);
             shortPaths.push(relative);
           } catch (e2) {
             if (debug) {
@@ -1657,8 +1657,8 @@ var require_node = __commonJS({
           }
           break;
         case "FILE":
-          var fs13 = require("fs");
-          stream2 = new fs13.SyncWriteStream(fd2, { autoClose: false });
+          var fs15 = require("fs");
+          stream2 = new fs15.SyncWriteStream(fd2, { autoClose: false });
           stream2._type = "fs";
           break;
         case "PIPE":
@@ -14460,11 +14460,11 @@ var require_mime_types = __commonJS({
       }
       return exts[0];
     }
-    function lookup(path16) {
-      if (!path16 || typeof path16 !== "string") {
+    function lookup(path19) {
+      if (!path19 || typeof path19 !== "string") {
         return false;
       }
-      var extension3 = extname("x." + path16).toLowerCase().substr(1);
+      var extension3 = extname("x." + path19).toLowerCase().substr(1);
       if (!extension3) {
         return false;
       }
@@ -18865,7 +18865,7 @@ var require_path_to_regexp = __commonJS({
   "node_modules/path-to-regexp/index.js"(exports2, module2) {
     module2.exports = pathToRegexp;
     var MATCHING_GROUP_REGEXP = /\\.|\((?:\?<(.*?)>)?(?!\?)/g;
-    function pathToRegexp(path16, keys, options) {
+    function pathToRegexp(path19, keys, options) {
       options = options || {};
       keys = keys || [];
       var strict = options.strict;
@@ -18879,8 +18879,8 @@ var require_path_to_regexp = __commonJS({
       var pos = 0;
       var backtrack = "";
       var m2;
-      if (path16 instanceof RegExp) {
-        while (m2 = MATCHING_GROUP_REGEXP.exec(path16.source)) {
+      if (path19 instanceof RegExp) {
+        while (m2 = MATCHING_GROUP_REGEXP.exec(path19.source)) {
           if (m2[0][0] === "\\") continue;
           keys.push({
             name: m2[1] || name++,
@@ -18888,18 +18888,18 @@ var require_path_to_regexp = __commonJS({
             offset: m2.index
           });
         }
-        return path16;
+        return path19;
       }
-      if (Array.isArray(path16)) {
-        path16 = path16.map(function(value) {
+      if (Array.isArray(path19)) {
+        path19 = path19.map(function(value) {
           return pathToRegexp(value, keys, options).source;
         });
-        return new RegExp(path16.join("|"), flags);
+        return new RegExp(path19.join("|"), flags);
       }
-      if (typeof path16 !== "string") {
+      if (typeof path19 !== "string") {
         throw new TypeError("path must be a string, array of strings, or regular expression");
       }
-      path16 = path16.replace(
+      path19 = path19.replace(
         /\\.|(\/)?(\.)?:(\w+)(\(.*?\))?(\*)?(\?)?|[.*]|\/\(/g,
         function(match2, slash, format, key, capture, star, optional, offset) {
           if (match2[0] === "\\") {
@@ -18916,7 +18916,7 @@ var require_path_to_regexp = __commonJS({
           if (slash || format) {
             backtrack = "";
           } else {
-            backtrack += path16.slice(pos, offset);
+            backtrack += path19.slice(pos, offset);
           }
           pos = offset + match2.length;
           if (match2 === "*") {
@@ -18946,7 +18946,7 @@ var require_path_to_regexp = __commonJS({
           return result;
         }
       );
-      while (m2 = MATCHING_GROUP_REGEXP.exec(path16)) {
+      while (m2 = MATCHING_GROUP_REGEXP.exec(path19)) {
         if (m2[0][0] === "\\") continue;
         if (keysOffset + i2 === keys.length || keys[keysOffset + i2].offset > m2.index) {
           keys.splice(keysOffset + i2, 0, {
@@ -18958,13 +18958,13 @@ var require_path_to_regexp = __commonJS({
         }
         i2++;
       }
-      path16 += strict ? "" : path16[path16.length - 1] === "/" ? "?" : "/?";
+      path19 += strict ? "" : path19[path19.length - 1] === "/" ? "?" : "/?";
       if (end) {
-        path16 += "$";
-      } else if (path16[path16.length - 1] !== "/") {
-        path16 += lookahead ? "(?=/|$)" : "(?:/|$)";
+        path19 += "$";
+      } else if (path19[path19.length - 1] !== "/") {
+        path19 += lookahead ? "(?=/|$)" : "(?:/|$)";
       }
-      return new RegExp("^" + path16, flags);
+      return new RegExp("^" + path19, flags);
     }
   }
 });
@@ -18977,19 +18977,19 @@ var require_layer = __commonJS({
     var debug = require_src()("express:router:layer");
     var hasOwnProperty = Object.prototype.hasOwnProperty;
     module2.exports = Layer;
-    function Layer(path16, options, fn) {
+    function Layer(path19, options, fn) {
       if (!(this instanceof Layer)) {
-        return new Layer(path16, options, fn);
+        return new Layer(path19, options, fn);
       }
-      debug("new %o", path16);
+      debug("new %o", path19);
       var opts = options || {};
       this.handle = fn;
       this.name = fn.name || "<anonymous>";
       this.params = void 0;
       this.path = void 0;
-      this.regexp = pathRegexp(path16, this.keys = [], opts);
-      this.regexp.fast_star = path16 === "*";
-      this.regexp.fast_slash = path16 === "/" && opts.end === false;
+      this.regexp = pathRegexp(path19, this.keys = [], opts);
+      this.regexp.fast_star = path19 === "*";
+      this.regexp.fast_slash = path19 === "/" && opts.end === false;
     }
     Layer.prototype.handle_error = function handle_error(error, req, res, next) {
       var fn = this.handle;
@@ -19013,20 +19013,20 @@ var require_layer = __commonJS({
         next(err);
       }
     };
-    Layer.prototype.match = function match2(path16) {
+    Layer.prototype.match = function match2(path19) {
       var match3;
-      if (path16 != null) {
+      if (path19 != null) {
         if (this.regexp.fast_slash) {
           this.params = {};
           this.path = "";
           return true;
         }
         if (this.regexp.fast_star) {
-          this.params = { "0": decode_param(path16) };
-          this.path = path16;
+          this.params = { "0": decode_param(path19) };
+          this.path = path19;
           return true;
         }
-        match3 = this.regexp.exec(path16);
+        match3 = this.regexp.exec(path19);
       }
       if (!match3) {
         this.params = void 0;
@@ -19119,10 +19119,10 @@ var require_route = __commonJS({
     var slice = Array.prototype.slice;
     var toString = Object.prototype.toString;
     module2.exports = Route;
-    function Route(path16) {
-      this.path = path16;
+    function Route(path19) {
+      this.path = path19;
       this.stack = [];
-      debug("new %o", path16);
+      debug("new %o", path19);
       this.methods = {};
     }
     Route.prototype._handles_method = function _handles_method(method) {
@@ -19334,8 +19334,8 @@ var require_router = __commonJS({
         if (++sync > 100) {
           return setImmediate(next, err);
         }
-        var path16 = getPathname(req);
-        if (path16 == null) {
+        var path19 = getPathname(req);
+        if (path19 == null) {
           return done(layerError);
         }
         var layer;
@@ -19343,7 +19343,7 @@ var require_router = __commonJS({
         var route;
         while (match2 !== true && idx < stack.length) {
           layer = stack[idx++];
-          match2 = matchLayer(layer, path16);
+          match2 = matchLayer(layer, path19);
           route = layer.route;
           if (typeof match2 !== "boolean") {
             layerError = layerError || match2;
@@ -19381,18 +19381,18 @@ var require_router = __commonJS({
           } else if (route) {
             layer.handle_request(req, res, next);
           } else {
-            trim_prefix(layer, layerError, layerPath, path16);
+            trim_prefix(layer, layerError, layerPath, path19);
           }
           sync = 0;
         });
       }
-      function trim_prefix(layer, layerError, layerPath, path16) {
+      function trim_prefix(layer, layerError, layerPath, path19) {
         if (layerPath.length !== 0) {
-          if (layerPath !== path16.slice(0, layerPath.length)) {
+          if (layerPath !== path19.slice(0, layerPath.length)) {
             next(layerError);
             return;
           }
-          var c = path16[layerPath.length];
+          var c = path19[layerPath.length];
           if (c && c !== "/" && c !== ".") return next(layerError);
           debug("trim prefix (%s) from url %s", layerPath, req.url);
           removed = layerPath;
@@ -19470,7 +19470,7 @@ var require_router = __commonJS({
     };
     proto.use = function use(fn) {
       var offset = 0;
-      var path16 = "/";
+      var path19 = "/";
       if (typeof fn !== "function") {
         var arg = fn;
         while (Array.isArray(arg) && arg.length !== 0) {
@@ -19478,7 +19478,7 @@ var require_router = __commonJS({
         }
         if (typeof arg !== "function") {
           offset = 1;
-          path16 = fn;
+          path19 = fn;
         }
       }
       var callbacks = flatten(slice.call(arguments, offset));
@@ -19490,8 +19490,8 @@ var require_router = __commonJS({
         if (typeof fn !== "function") {
           throw new TypeError("Router.use() requires a middleware function but got a " + gettype(fn));
         }
-        debug("use %o %s", path16, fn.name || "<anonymous>");
-        var layer = new Layer(path16, {
+        debug("use %o %s", path19, fn.name || "<anonymous>");
+        var layer = new Layer(path19, {
           sensitive: this.caseSensitive,
           strict: false,
           end: false
@@ -19501,9 +19501,9 @@ var require_router = __commonJS({
       }
       return this;
     };
-    proto.route = function route(path16) {
-      var route2 = new Route(path16);
-      var layer = new Layer(path16, {
+    proto.route = function route(path19) {
+      var route2 = new Route(path19);
+      var layer = new Layer(path19, {
         sensitive: this.caseSensitive,
         strict: this.strict,
         end: true
@@ -19513,8 +19513,8 @@ var require_router = __commonJS({
       return route2;
     };
     methods.concat("all").forEach(function(method) {
-      proto[method] = function(path16) {
-        var route = this.route(path16);
+      proto[method] = function(path19) {
+        var route = this.route(path19);
         route[method].apply(route, slice.call(arguments, 1));
         return this;
       };
@@ -19550,9 +19550,9 @@ var require_router = __commonJS({
       }
       return toString.call(obj).replace(objectRegExp, "$1");
     }
-    function matchLayer(layer, path16) {
+    function matchLayer(layer, path19) {
       try {
-        return layer.match(path16);
+        return layer.match(path19);
       } catch (err) {
         return err;
       }
@@ -19670,13 +19670,13 @@ var require_view = __commonJS({
   "node_modules/express/lib/view.js"(exports2, module2) {
     "use strict";
     var debug = require_src()("express:view");
-    var path16 = require("path");
-    var fs13 = require("fs");
-    var dirname = path16.dirname;
-    var basename3 = path16.basename;
-    var extname = path16.extname;
-    var join = path16.join;
-    var resolve = path16.resolve;
+    var path19 = require("path");
+    var fs15 = require("fs");
+    var dirname = path19.dirname;
+    var basename3 = path19.basename;
+    var extname = path19.extname;
+    var join = path19.join;
+    var resolve = path19.resolve;
     module2.exports = View;
     function View(name, options) {
       var opts = options || {};
@@ -19705,17 +19705,17 @@ var require_view = __commonJS({
       this.path = this.lookup(fileName);
     }
     View.prototype.lookup = function lookup(name) {
-      var path17;
+      var path20;
       var roots = [].concat(this.root);
       debug('lookup "%s"', name);
-      for (var i2 = 0; i2 < roots.length && !path17; i2++) {
+      for (var i2 = 0; i2 < roots.length && !path20; i2++) {
         var root = roots[i2];
         var loc = resolve(root, name);
         var dir = dirname(loc);
         var file = basename3(loc);
-        path17 = this.resolve(dir, file);
+        path20 = this.resolve(dir, file);
       }
-      return path17;
+      return path20;
     };
     View.prototype.render = function render(options, callback) {
       debug('render "%s"', this.path);
@@ -19723,21 +19723,21 @@ var require_view = __commonJS({
     };
     View.prototype.resolve = function resolve2(dir, file) {
       var ext = this.ext;
-      var path17 = join(dir, file);
-      var stat3 = tryStat(path17);
+      var path20 = join(dir, file);
+      var stat3 = tryStat(path20);
       if (stat3 && stat3.isFile()) {
-        return path17;
+        return path20;
       }
-      path17 = join(dir, basename3(file, ext), "index" + ext);
-      stat3 = tryStat(path17);
+      path20 = join(dir, basename3(file, ext), "index" + ext);
+      stat3 = tryStat(path20);
       if (stat3 && stat3.isFile()) {
-        return path17;
+        return path20;
       }
     };
-    function tryStat(path17) {
-      debug('stat "%s"', path17);
+    function tryStat(path20) {
+      debug('stat "%s"', path20);
       try {
-        return fs13.statSync(path17);
+        return fs15.statSync(path20);
       } catch (e2) {
         return void 0;
       }
@@ -20091,8 +20091,8 @@ var require_types = __commonJS({
 // node_modules/mime/mime.js
 var require_mime = __commonJS({
   "node_modules/mime/mime.js"(exports2, module2) {
-    var path16 = require("path");
-    var fs13 = require("fs");
+    var path19 = require("path");
+    var fs15 = require("fs");
     function Mime() {
       this.types = /* @__PURE__ */ Object.create(null);
       this.extensions = /* @__PURE__ */ Object.create(null);
@@ -20113,7 +20113,7 @@ var require_mime = __commonJS({
     };
     Mime.prototype.load = function(file) {
       this._loading = file;
-      var map = {}, content = fs13.readFileSync(file, "ascii"), lines = content.split(/[\r\n]+/);
+      var map = {}, content = fs15.readFileSync(file, "ascii"), lines = content.split(/[\r\n]+/);
       lines.forEach(function(line) {
         var fields = line.replace(/\s*#.*|^\s*|\s*$/g, "").split(/\s+/);
         map[fields.shift()] = fields;
@@ -20121,8 +20121,8 @@ var require_mime = __commonJS({
       this.define(map);
       this._loading = null;
     };
-    Mime.prototype.lookup = function(path17, fallback) {
-      var ext = path17.replace(/^.*[\.\/\\]/, "").toLowerCase();
+    Mime.prototype.lookup = function(path20, fallback) {
+      var ext = path20.replace(/^.*[\.\/\\]/, "").toLowerCase();
       return this.types[ext] || fallback || this.default_type;
     };
     Mime.prototype.extension = function(mimeType) {
@@ -20351,33 +20351,33 @@ var require_send = __commonJS({
     var escapeHtml = require_escape_html();
     var etag = require_etag();
     var fresh = require_fresh();
-    var fs13 = require("fs");
+    var fs15 = require("fs");
     var mime = require_mime();
     var ms = require_ms2();
     var onFinished = require_on_finished();
     var parseRange = require_range_parser();
-    var path16 = require("path");
+    var path19 = require("path");
     var statuses = require_statuses();
     var Stream4 = require("stream");
     var util = require("util");
-    var extname = path16.extname;
-    var join = path16.join;
-    var normalize = path16.normalize;
-    var resolve = path16.resolve;
-    var sep = path16.sep;
+    var extname = path19.extname;
+    var join = path19.join;
+    var normalize = path19.normalize;
+    var resolve = path19.resolve;
+    var sep = path19.sep;
     var BYTES_RANGE_REGEXP = /^ *bytes=/;
     var MAX_MAXAGE = 60 * 60 * 24 * 365 * 1e3;
     var UP_PATH_REGEXP = /(?:^|[\\/])\.\.(?:[\\/]|$)/;
     module2.exports = send;
     module2.exports.mime = mime;
-    function send(req, path17, options) {
-      return new SendStream(req, path17, options);
+    function send(req, path20, options) {
+      return new SendStream(req, path20, options);
     }
-    function SendStream(req, path17, options) {
+    function SendStream(req, path20, options) {
       Stream4.call(this);
       var opts = options || {};
       this.options = opts;
-      this.path = path17;
+      this.path = path20;
       this.req = req;
       this._acceptRanges = opts.acceptRanges !== void 0 ? Boolean(opts.acceptRanges) : true;
       this._cacheControl = opts.cacheControl !== void 0 ? Boolean(opts.cacheControl) : true;
@@ -20423,8 +20423,8 @@ var require_send = __commonJS({
       this._index = index2;
       return this;
     }, "send.index: pass index as option");
-    SendStream.prototype.root = function root(path17) {
-      this._root = resolve(String(path17));
+    SendStream.prototype.root = function root(path20) {
+      this._root = resolve(String(path20));
       debug("root %s", this._root);
       return this;
     };
@@ -20537,10 +20537,10 @@ var require_send = __commonJS({
       var lastModified = this.res.getHeader("Last-Modified");
       return parseHttpDate(lastModified) <= parseHttpDate(ifRange);
     };
-    SendStream.prototype.redirect = function redirect(path17) {
+    SendStream.prototype.redirect = function redirect(path20) {
       var res = this.res;
       if (hasListeners(this, "directory")) {
-        this.emit("directory", res, path17);
+        this.emit("directory", res, path20);
         return;
       }
       if (this.hasTrailingSlash()) {
@@ -20560,42 +20560,42 @@ var require_send = __commonJS({
     SendStream.prototype.pipe = function pipe(res) {
       var root = this._root;
       this.res = res;
-      var path17 = decode(this.path);
-      if (path17 === -1) {
+      var path20 = decode(this.path);
+      if (path20 === -1) {
         this.error(400);
         return res;
       }
-      if (~path17.indexOf("\0")) {
+      if (~path20.indexOf("\0")) {
         this.error(400);
         return res;
       }
       var parts;
       if (root !== null) {
-        if (path17) {
-          path17 = normalize("." + sep + path17);
+        if (path20) {
+          path20 = normalize("." + sep + path20);
         }
-        if (UP_PATH_REGEXP.test(path17)) {
-          debug('malicious path "%s"', path17);
+        if (UP_PATH_REGEXP.test(path20)) {
+          debug('malicious path "%s"', path20);
           this.error(403);
           return res;
         }
-        parts = path17.split(sep);
-        path17 = normalize(join(root, path17));
+        parts = path20.split(sep);
+        path20 = normalize(join(root, path20));
       } else {
-        if (UP_PATH_REGEXP.test(path17)) {
-          debug('malicious path "%s"', path17);
+        if (UP_PATH_REGEXP.test(path20)) {
+          debug('malicious path "%s"', path20);
           this.error(403);
           return res;
         }
-        parts = normalize(path17).split(sep);
-        path17 = resolve(path17);
+        parts = normalize(path20).split(sep);
+        path20 = resolve(path20);
       }
       if (containsDotFile(parts)) {
         var access = this._dotfiles;
         if (access === void 0) {
           access = parts[parts.length - 1][0] === "." ? this._hidden ? "allow" : "ignore" : "allow";
         }
-        debug('%s dotfile "%s"', access, path17);
+        debug('%s dotfile "%s"', access, path20);
         switch (access) {
           case "allow":
             break;
@@ -20609,13 +20609,13 @@ var require_send = __commonJS({
         }
       }
       if (this._index.length && this.hasTrailingSlash()) {
-        this.sendIndex(path17);
+        this.sendIndex(path20);
         return res;
       }
-      this.sendFile(path17);
+      this.sendFile(path20);
       return res;
     };
-    SendStream.prototype.send = function send2(path17, stat3) {
+    SendStream.prototype.send = function send2(path20, stat3) {
       var len = stat3.size;
       var options = this.options;
       var opts = {};
@@ -20627,9 +20627,9 @@ var require_send = __commonJS({
         this.headersAlreadySent();
         return;
       }
-      debug('pipe "%s"', path17);
-      this.setHeader(path17, stat3);
-      this.type(path17);
+      debug('pipe "%s"', path20);
+      this.setHeader(path20, stat3);
+      this.type(path20);
       if (this.isConditionalGET()) {
         if (this.isPreconditionFailure()) {
           this.error(412);
@@ -20678,28 +20678,28 @@ var require_send = __commonJS({
         res.end();
         return;
       }
-      this.stream(path17, opts);
+      this.stream(path20, opts);
     };
-    SendStream.prototype.sendFile = function sendFile(path17) {
+    SendStream.prototype.sendFile = function sendFile(path20) {
       var i2 = 0;
       var self2 = this;
-      debug('stat "%s"', path17);
-      fs13.stat(path17, function onstat(err, stat3) {
-        if (err && err.code === "ENOENT" && !extname(path17) && path17[path17.length - 1] !== sep) {
+      debug('stat "%s"', path20);
+      fs15.stat(path20, function onstat(err, stat3) {
+        if (err && err.code === "ENOENT" && !extname(path20) && path20[path20.length - 1] !== sep) {
           return next(err);
         }
         if (err) return self2.onStatError(err);
-        if (stat3.isDirectory()) return self2.redirect(path17);
-        self2.emit("file", path17, stat3);
-        self2.send(path17, stat3);
+        if (stat3.isDirectory()) return self2.redirect(path20);
+        self2.emit("file", path20, stat3);
+        self2.send(path20, stat3);
       });
       function next(err) {
         if (self2._extensions.length <= i2) {
           return err ? self2.onStatError(err) : self2.error(404);
         }
-        var p = path17 + "." + self2._extensions[i2++];
+        var p = path20 + "." + self2._extensions[i2++];
         debug('stat "%s"', p);
-        fs13.stat(p, function(err2, stat3) {
+        fs15.stat(p, function(err2, stat3) {
           if (err2) return next(err2);
           if (stat3.isDirectory()) return next();
           self2.emit("file", p, stat3);
@@ -20707,7 +20707,7 @@ var require_send = __commonJS({
         });
       }
     };
-    SendStream.prototype.sendIndex = function sendIndex(path17) {
+    SendStream.prototype.sendIndex = function sendIndex(path20) {
       var i2 = -1;
       var self2 = this;
       function next(err) {
@@ -20715,9 +20715,9 @@ var require_send = __commonJS({
           if (err) return self2.onStatError(err);
           return self2.error(404);
         }
-        var p = join(path17, self2._index[i2]);
+        var p = join(path20, self2._index[i2]);
         debug('stat "%s"', p);
-        fs13.stat(p, function(err2, stat3) {
+        fs15.stat(p, function(err2, stat3) {
           if (err2) return next(err2);
           if (stat3.isDirectory()) return next();
           self2.emit("file", p, stat3);
@@ -20726,10 +20726,10 @@ var require_send = __commonJS({
       }
       next();
     };
-    SendStream.prototype.stream = function stream(path17, options) {
+    SendStream.prototype.stream = function stream(path20, options) {
       var self2 = this;
       var res = this.res;
-      var stream2 = fs13.createReadStream(path17, options);
+      var stream2 = fs15.createReadStream(path20, options);
       this.emit("stream", stream2);
       stream2.pipe(res);
       function cleanup() {
@@ -20744,10 +20744,10 @@ var require_send = __commonJS({
         self2.emit("end");
       });
     };
-    SendStream.prototype.type = function type(path17) {
+    SendStream.prototype.type = function type(path20) {
       var res = this.res;
       if (res.getHeader("Content-Type")) return;
-      var type2 = mime.lookup(path17);
+      var type2 = mime.lookup(path20);
       if (!type2) {
         debug("no content-type");
         return;
@@ -20756,9 +20756,9 @@ var require_send = __commonJS({
       debug("content-type %s", type2);
       res.setHeader("Content-Type", type2 + (charset ? "; charset=" + charset : ""));
     };
-    SendStream.prototype.setHeader = function setHeader2(path17, stat3) {
+    SendStream.prototype.setHeader = function setHeader2(path20, stat3) {
       var res = this.res;
-      this.emit("headers", res, path17, stat3);
+      this.emit("headers", res, path20, stat3);
       if (this._acceptRanges && !res.getHeader("Accept-Ranges")) {
         debug("accept ranges");
         res.setHeader("Accept-Ranges", "bytes");
@@ -20817,9 +20817,9 @@ var require_send = __commonJS({
       }
       return err instanceof Error ? createError(status, err, { expose: false }) : createError(status, err);
     }
-    function decode(path17) {
+    function decode(path20) {
       try {
-        return decodeURIComponent(path17);
+        return decodeURIComponent(path20);
       } catch (err) {
         return -1;
       }
@@ -21744,10 +21744,10 @@ var require_utils2 = __commonJS({
     var querystring = require("querystring");
     exports2.etag = createETagGenerator({ weak: false });
     exports2.wetag = createETagGenerator({ weak: true });
-    exports2.isAbsolute = function(path16) {
-      if ("/" === path16[0]) return true;
-      if (":" === path16[1] && ("\\" === path16[2] || "/" === path16[2])) return true;
-      if ("\\\\" === path16.substring(0, 2)) return true;
+    exports2.isAbsolute = function(path19) {
+      if ("/" === path19[0]) return true;
+      if (":" === path19[1] && ("\\" === path19[2] || "/" === path19[2])) return true;
+      if ("\\\\" === path19.substring(0, 2)) return true;
     };
     exports2.flatten = deprecate3.function(
       flatten,
@@ -21959,7 +21959,7 @@ var require_application = __commonJS({
     };
     app.use = function use(fn) {
       var offset = 0;
-      var path16 = "/";
+      var path19 = "/";
       if (typeof fn !== "function") {
         var arg = fn;
         while (Array.isArray(arg) && arg.length !== 0) {
@@ -21967,7 +21967,7 @@ var require_application = __commonJS({
         }
         if (typeof arg !== "function") {
           offset = 1;
-          path16 = fn;
+          path19 = fn;
         }
       }
       var fns = flatten(slice.call(arguments, offset));
@@ -21978,12 +21978,12 @@ var require_application = __commonJS({
       var router = this._router;
       fns.forEach(function(fn2) {
         if (!fn2 || !fn2.handle || !fn2.set) {
-          return router.use(path16, fn2);
+          return router.use(path19, fn2);
         }
-        debug(".use app under %s", path16);
-        fn2.mountpath = path16;
+        debug(".use app under %s", path19);
+        fn2.mountpath = path19;
         fn2.parent = this;
-        router.use(path16, function mounted_app(req, res, next) {
+        router.use(path19, function mounted_app(req, res, next) {
           var orig = req.app;
           fn2.handle(req, res, function(err) {
             setPrototypeOf(req, orig.request);
@@ -21995,9 +21995,9 @@ var require_application = __commonJS({
       }, this);
       return this;
     };
-    app.route = function route(path16) {
+    app.route = function route(path19) {
       this.lazyrouter();
-      return this._router.route(path16);
+      return this._router.route(path19);
     };
     app.engine = function engine(ext, fn) {
       if (typeof fn !== "function") {
@@ -22048,7 +22048,7 @@ var require_application = __commonJS({
       }
       return this;
     };
-    app.path = function path16() {
+    app.path = function path19() {
       return this.parent ? this.parent.path() + this.mountpath : "";
     };
     app.enabled = function enabled(setting) {
@@ -22064,19 +22064,19 @@ var require_application = __commonJS({
       return this.set(setting, false);
     };
     methods.forEach(function(method) {
-      app[method] = function(path16) {
+      app[method] = function(path19) {
         if (method === "get" && arguments.length === 1) {
-          return this.set(path16);
+          return this.set(path19);
         }
         this.lazyrouter();
-        var route = this._router.route(path16);
+        var route = this._router.route(path19);
         route[method].apply(route, slice.call(arguments, 1));
         return this;
       };
     });
-    app.all = function all(path16) {
+    app.all = function all(path19) {
       this.lazyrouter();
-      var route = this._router.route(path16);
+      var route = this._router.route(path19);
       var args = slice.call(arguments, 1);
       for (var i2 = 0; i2 < methods.length; i2++) {
         route[methods[i2]].apply(route, args);
@@ -22844,7 +22844,7 @@ var require_request = __commonJS({
       var subdomains2 = !isIP2(hostname) ? hostname.split(".").reverse() : [hostname];
       return subdomains2.slice(offset);
     });
-    defineGetter(req, "path", function path16() {
+    defineGetter(req, "path", function path19() {
       return parse(this).pathname;
     });
     defineGetter(req, "hostname", function hostname() {
@@ -22893,18 +22893,18 @@ var require_request = __commonJS({
   }
 });
 
-// node_modules/express/node_modules/cookie-signature/index.js
+// node_modules/cookie-signature/index.js
 var require_cookie_signature = __commonJS({
-  "node_modules/express/node_modules/cookie-signature/index.js"(exports2) {
+  "node_modules/cookie-signature/index.js"(exports2) {
     var crypto9 = require("crypto");
     exports2.sign = function(val, secret) {
-      if ("string" !== typeof val) throw new TypeError("Cookie value must be provided as a string.");
-      if (null == secret) throw new TypeError("Secret key must be provided.");
+      if ("string" != typeof val) throw new TypeError("Cookie value must be provided as a string.");
+      if ("string" != typeof secret) throw new TypeError("Secret string must be provided.");
       return val + "." + crypto9.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
     };
     exports2.unsign = function(val, secret) {
-      if ("string" !== typeof val) throw new TypeError("Signed cookie string must be provided.");
-      if (null == secret) throw new TypeError("Secret key must be provided.");
+      if ("string" != typeof val) throw new TypeError("Signed cookie string must be provided.");
+      if ("string" != typeof secret) throw new TypeError("Secret string must be provided.");
       var str = val.slice(0, val.lastIndexOf(".")), mac = exports2.sign(str, secret);
       return sha1(mac) == sha1(val) ? str : false;
     };
@@ -23166,7 +23166,7 @@ var require_response = __commonJS({
     var http4 = require("http");
     var isAbsolute = require_utils2().isAbsolute;
     var onFinished = require_on_finished();
-    var path16 = require("path");
+    var path19 = require("path");
     var statuses = require_statuses();
     var merge = require_utils_merge();
     var sign = require_cookie_signature().sign;
@@ -23175,9 +23175,9 @@ var require_response = __commonJS({
     var setCharset = require_utils2().setCharset;
     var cookie = require_cookie();
     var send = require_send();
-    var extname = path16.extname;
+    var extname = path19.extname;
     var mime = send.mime;
-    var resolve = path16.resolve;
+    var resolve = path19.resolve;
     var vary = require_vary();
     var res = Object.create(http4.ServerResponse.prototype);
     module2.exports = res;
@@ -23354,26 +23354,26 @@ var require_response = __commonJS({
       this.type("txt");
       return this.send(body);
     };
-    res.sendFile = function sendFile(path17, options, callback) {
+    res.sendFile = function sendFile(path20, options, callback) {
       var done = callback;
       var req = this.req;
       var res2 = this;
       var next = req.next;
       var opts = options || {};
-      if (!path17) {
+      if (!path20) {
         throw new TypeError("path argument is required to res.sendFile");
       }
-      if (typeof path17 !== "string") {
+      if (typeof path20 !== "string") {
         throw new TypeError("path must be a string to res.sendFile");
       }
       if (typeof options === "function") {
         done = options;
         opts = {};
       }
-      if (!opts.root && !isAbsolute(path17)) {
+      if (!opts.root && !isAbsolute(path20)) {
         throw new TypeError("path must be absolute or specify root to res.sendFile");
       }
-      var pathname = encodeURI(path17);
+      var pathname = encodeURI(path20);
       var file = send(req, pathname, opts);
       sendfile(res2, file, opts, function(err) {
         if (done) return done(err);
@@ -23383,7 +23383,7 @@ var require_response = __commonJS({
         }
       });
     };
-    res.sendfile = function(path17, options, callback) {
+    res.sendfile = function(path20, options, callback) {
       var done = callback;
       var req = this.req;
       var res2 = this;
@@ -23393,7 +23393,7 @@ var require_response = __commonJS({
         done = options;
         opts = {};
       }
-      var file = send(req, path17, opts);
+      var file = send(req, path20, opts);
       sendfile(res2, file, opts, function(err) {
         if (done) return done(err);
         if (err && err.code === "EISDIR") return next();
@@ -23406,7 +23406,7 @@ var require_response = __commonJS({
       res.sendfile,
       "res.sendfile: Use res.sendFile instead"
     );
-    res.download = function download(path17, filename, options, callback) {
+    res.download = function download(path20, filename, options, callback) {
       var done = callback;
       var name = filename;
       var opts = options || null;
@@ -23423,7 +23423,7 @@ var require_response = __commonJS({
         opts = filename;
       }
       var headers = {
-        "Content-Disposition": contentDisposition(name || path17)
+        "Content-Disposition": contentDisposition(name || path20)
       };
       if (opts && opts.headers) {
         var keys = Object.keys(opts.headers);
@@ -23436,7 +23436,7 @@ var require_response = __commonJS({
       }
       opts = Object.create(opts);
       opts.headers = headers;
-      var fullPath = !opts.root ? resolve(path17) : path17;
+      var fullPath = !opts.root ? resolve(path20) : path20;
       return this.sendFile(fullPath, opts, done);
     };
     res.contentType = res.type = function contentType(type) {
@@ -23737,11 +23737,11 @@ var require_serve_static = __commonJS({
         }
         var forwardError = !fallthrough;
         var originalUrl = parseUrl.original(req);
-        var path16 = parseUrl(req).pathname;
-        if (path16 === "/" && originalUrl.pathname.substr(-1) !== "/") {
-          path16 = "";
+        var path19 = parseUrl(req).pathname;
+        if (path19 === "/" && originalUrl.pathname.substr(-1) !== "/") {
+          path19 = "";
         }
-        var stream = send(req, path16, opts);
+        var stream = send(req, path19, opts);
         stream.on("directory", onDirectory);
         if (setHeaders) {
           stream.on("headers", setHeaders);
@@ -23877,33 +23877,12 @@ var require_express2 = __commonJS({
   }
 });
 
-// node_modules/cookie-signature/index.js
-var require_cookie_signature2 = __commonJS({
-  "node_modules/cookie-signature/index.js"(exports2) {
-    var crypto9 = require("crypto");
-    exports2.sign = function(val, secret) {
-      if ("string" != typeof val) throw new TypeError("Cookie value must be provided as a string.");
-      if ("string" != typeof secret) throw new TypeError("Secret string must be provided.");
-      return val + "." + crypto9.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
-    };
-    exports2.unsign = function(val, secret) {
-      if ("string" != typeof val) throw new TypeError("Signed cookie string must be provided.");
-      if ("string" != typeof secret) throw new TypeError("Secret string must be provided.");
-      var str = val.slice(0, val.lastIndexOf(".")), mac = exports2.sign(str, secret);
-      return sha1(mac) == sha1(val) ? str : false;
-    };
-    function sha1(str) {
-      return crypto9.createHash("sha1").update(str).digest("hex");
-    }
-  }
-});
-
 // node_modules/cookie-parser/index.js
 var require_cookie_parser = __commonJS({
   "node_modules/cookie-parser/index.js"(exports2, module2) {
     "use strict";
     var cookie = require_cookie();
-    var signature = require_cookie_signature2();
+    var signature = require_cookie_signature();
     module2.exports = cookieParser2;
     module2.exports.JSONCookie = JSONCookie;
     module2.exports.JSONCookies = JSONCookies;
@@ -30791,22 +30770,22 @@ var init_from = __esm({
     init_file();
     init_fetch_blob();
     ({ stat } = import_node_fs9.promises);
-    blobFromSync = (path16, type) => fromBlob((0, import_node_fs9.statSync)(path16), path16, type);
-    blobFrom = (path16, type) => stat(path16).then((stat3) => fromBlob(stat3, path16, type));
-    fileFrom = (path16, type) => stat(path16).then((stat3) => fromFile(stat3, path16, type));
-    fileFromSync = (path16, type) => fromFile((0, import_node_fs9.statSync)(path16), path16, type);
-    fromBlob = (stat3, path16, type = "") => new fetch_blob_default([new BlobDataItem({
-      path: path16,
+    blobFromSync = (path19, type) => fromBlob((0, import_node_fs9.statSync)(path19), path19, type);
+    blobFrom = (path19, type) => stat(path19).then((stat3) => fromBlob(stat3, path19, type));
+    fileFrom = (path19, type) => stat(path19).then((stat3) => fromFile(stat3, path19, type));
+    fileFromSync = (path19, type) => fromFile((0, import_node_fs9.statSync)(path19), path19, type);
+    fromBlob = (stat3, path19, type = "") => new fetch_blob_default([new BlobDataItem({
+      path: path19,
       size: stat3.size,
       lastModified: stat3.mtimeMs,
       start: 0
     })], { type });
-    fromFile = (stat3, path16, type = "") => new file_default([new BlobDataItem({
-      path: path16,
+    fromFile = (stat3, path19, type = "") => new file_default([new BlobDataItem({
+      path: path19,
       size: stat3.size,
       lastModified: stat3.mtimeMs,
       start: 0
-    })], (0, import_node_path10.basename)(path16), { type, lastModified: stat3.mtimeMs });
+    })], (0, import_node_path10.basename)(path19), { type, lastModified: stat3.mtimeMs });
     BlobDataItem = class _BlobDataItem {
       #path;
       #start;
@@ -35927,9 +35906,9 @@ var require_util2 = __commonJS({
     exports2.removeUndefinedValuesInObject = removeUndefinedValuesInObject;
     exports2.isValidFile = isValidFile;
     exports2.getWellKnownCertificateConfigFileLocation = getWellKnownCertificateConfigFileLocation;
-    var fs13 = require("fs");
+    var fs15 = require("fs");
     var os2 = require("os");
-    var path16 = require("path");
+    var path19 = require("path");
     var WELL_KNOWN_CERTIFICATE_CONFIG_FILE = "certificate_config.json";
     var CLOUDSDK_CONFIG_DIRECTORY = "gcloud";
     function snakeToCamel(str) {
@@ -36015,15 +35994,15 @@ var require_util2 = __commonJS({
     }
     async function isValidFile(filePath) {
       try {
-        const stats = await fs13.promises.lstat(filePath);
+        const stats = await fs15.promises.lstat(filePath);
         return stats.isFile();
       } catch (e2) {
         return false;
       }
     }
     function getWellKnownCertificateConfigFileLocation() {
-      const configDir = process.env.CLOUDSDK_CONFIG || (_isWindows() ? path16.join(process.env.APPDATA || "", CLOUDSDK_CONFIG_DIRECTORY) : path16.join(process.env.HOME || "", ".config", CLOUDSDK_CONFIG_DIRECTORY));
-      return path16.join(configDir, WELL_KNOWN_CERTIFICATE_CONFIG_FILE);
+      const configDir = process.env.CLOUDSDK_CONFIG || (_isWindows() ? path19.join(process.env.APPDATA || "", CLOUDSDK_CONFIG_DIRECTORY) : path19.join(process.env.HOME || "", ".config", CLOUDSDK_CONFIG_DIRECTORY));
+      return path19.join(configDir, WELL_KNOWN_CERTIFICATE_CONFIG_FILE);
     }
     function _isWindows() {
       return os2.platform().startsWith("win");
@@ -37969,11 +37948,11 @@ var require_getCredentials = __commonJS({
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.getCredentials = getCredentials;
-    var path16 = require("path");
-    var fs13 = require("fs");
+    var path19 = require("path");
+    var fs15 = require("fs");
     var util_1 = require("util");
     var errorWithCode_1 = require_errorWithCode();
-    var readFile = fs13.readFile ? (0, util_1.promisify)(fs13.readFile) : async () => {
+    var readFile = fs15.readFile ? (0, util_1.promisify)(fs15.readFile) : async () => {
       throw new errorWithCode_1.ErrorWithCode("use key rather than keyFile.", "MISSING_CREDENTIALS");
     };
     var ExtensionFiles;
@@ -38041,7 +38020,7 @@ var require_getCredentials = __commonJS({
        * @returns An instance of a class that implements ICredentialsProvider.
        */
       static create(keyFilePath) {
-        const keyFileExtension = path16.extname(keyFilePath);
+        const keyFileExtension = path19.extname(keyFilePath);
         switch (keyFileExtension) {
           case ExtensionFiles.JSON:
             return new JsonCredentialsProvider(keyFilePath);
@@ -39650,12 +39629,12 @@ var require_filesubjecttokensupplier = __commonJS({
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.FileSubjectTokenSupplier = void 0;
     var util_1 = require("util");
-    var fs13 = require("fs");
-    var readFile = (0, util_1.promisify)(fs13.readFile ?? (() => {
+    var fs15 = require("fs");
+    var readFile = (0, util_1.promisify)(fs15.readFile ?? (() => {
     }));
-    var realpath = (0, util_1.promisify)(fs13.realpath ?? (() => {
+    var realpath = (0, util_1.promisify)(fs15.realpath ?? (() => {
     }));
-    var lstat = (0, util_1.promisify)(fs13.lstat ?? (() => {
+    var lstat = (0, util_1.promisify)(fs15.lstat ?? (() => {
     }));
     var FileSubjectTokenSupplier = class {
       filePath;
@@ -39773,7 +39752,7 @@ var require_certificatesubjecttokensupplier = __commonJS({
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.CertificateSubjectTokenSupplier = exports2.InvalidConfigurationError = exports2.CertificateSourceUnavailableError = exports2.CERTIFICATE_CONFIGURATION_ENV_VARIABLE = void 0;
     var util_1 = require_util2();
-    var fs13 = require("fs");
+    var fs15 = require("fs");
     var crypto_1 = require("crypto");
     var https2 = require("https");
     exports2.CERTIFICATE_CONFIGURATION_ENV_VARIABLE = "GOOGLE_API_CERTIFICATE_CONFIG";
@@ -39867,7 +39846,7 @@ var require_certificatesubjecttokensupplier = __commonJS({
         const configPath = this.certificateConfigPath;
         let fileContents;
         try {
-          fileContents = await fs13.promises.readFile(configPath, "utf8");
+          fileContents = await fs15.promises.readFile(configPath, "utf8");
         } catch (err) {
           throw new CertificateSourceUnavailableError(`Failed to read certificate config file at: ${configPath}`);
         }
@@ -39892,14 +39871,14 @@ var require_certificatesubjecttokensupplier = __commonJS({
       async #getKeyAndCert(certPath, keyPath) {
         let cert, key;
         try {
-          cert = await fs13.promises.readFile(certPath);
+          cert = await fs15.promises.readFile(certPath);
           new crypto_1.X509Certificate(cert);
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
           throw new CertificateSourceUnavailableError(`Failed to read certificate file at ${certPath}: ${message}`);
         }
         try {
-          key = await fs13.promises.readFile(keyPath);
+          key = await fs15.promises.readFile(keyPath);
           (0, crypto_1.createPrivateKey)(key);
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
@@ -39918,7 +39897,7 @@ var require_certificatesubjecttokensupplier = __commonJS({
           return JSON.stringify([leafCert.raw.toString("base64")]);
         }
         try {
-          const chainPems = await fs13.promises.readFile(this.trustChainPath, "utf8");
+          const chainPems = await fs15.promises.readFile(this.trustChainPath, "utf8");
           const pemBlocks = chainPems.match(/-----BEGIN CERTIFICATE-----[^-]+-----END CERTIFICATE-----/g) ?? [];
           const chainCerts = pemBlocks.map((pem, index) => {
             try {
@@ -40620,7 +40599,7 @@ var require_pluggable_auth_handler = __commonJS({
     exports2.PluggableAuthHandler = exports2.ExecutableError = void 0;
     var executable_response_1 = require_executable_response();
     var childProcess = require("child_process");
-    var fs13 = require("fs");
+    var fs15 = require("fs");
     var ExecutableError = class extends Error {
       /**
        * The exit code returned by the executable.
@@ -40705,14 +40684,14 @@ var require_pluggable_auth_handler = __commonJS({
         }
         let filePath;
         try {
-          filePath = await fs13.promises.realpath(this.outputFile);
+          filePath = await fs15.promises.realpath(this.outputFile);
         } catch {
           return void 0;
         }
-        if (!(await fs13.promises.lstat(filePath)).isFile()) {
+        if (!(await fs15.promises.lstat(filePath)).isFile()) {
           return void 0;
         }
-        const responseString = await fs13.promises.readFile(filePath, {
+        const responseString = await fs15.promises.readFile(filePath, {
           encoding: "utf8"
         });
         if (responseString === "") {
@@ -41123,7 +41102,7 @@ var require_gdchclient = __commonJS({
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.GdchClient = exports2.GDCH_SERVICE_ACCOUNT_TYPE = void 0;
     var crypto9 = require("crypto");
-    var fs13 = require("fs");
+    var fs15 = require("fs");
     var https2 = require("https");
     var oauth2client_1 = require_oauth2client();
     var DEFAULT_LIFETIME_IN_SECONDS = 3600;
@@ -41346,7 +41325,7 @@ var require_gdchclient = __commonJS({
         const currentPath = this.caCertPath;
         this.caAgentPromise = (async () => {
           try {
-            const ca = await fs13.promises.readFile(currentPath);
+            const ca = await fs15.promises.readFile(currentPath);
             return new https2.Agent({ ca });
           } catch (err) {
             if (this.cachedCaCertPath === currentPath) {
@@ -41406,11 +41385,11 @@ var require_googleauth = __commonJS({
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.GoogleAuth = exports2.GoogleAuthExceptionMessages = void 0;
     var child_process_1 = require("child_process");
-    var fs13 = require("fs");
+    var fs15 = require("fs");
     var gaxios_1 = require_src3();
     var gcpMetadata = require_src5();
     var os2 = require("os");
-    var path16 = require("path");
+    var path19 = require("path");
     var crypto_1 = require_crypto3();
     var computeclient_1 = require_computeclient();
     var idtokenclient_1 = require_idtokenclient();
@@ -41695,20 +41674,20 @@ var require_googleauth = __commonJS({
         if (!configDir) {
           if (this._isWindows()) {
             if (process.env["APPDATA"]) {
-              configDir = path16.join(process.env["APPDATA"], "gcloud");
+              configDir = path19.join(process.env["APPDATA"], "gcloud");
             }
           } else {
             const home = process.env["HOME"];
             if (home) {
-              configDir = path16.join(home, ".config", "gcloud");
+              configDir = path19.join(home, ".config", "gcloud");
             }
           }
         }
         if (!configDir) {
           return null;
         }
-        const location = path16.join(configDir, "application_default_credentials.json");
-        if (!fs13.existsSync(location)) {
+        const location = path19.join(configDir, "application_default_credentials.json");
+        if (!fs15.existsSync(location)) {
           return null;
         }
         const client = await this._getApplicationCredentialsFromFilePath(location, options);
@@ -41725,8 +41704,8 @@ var require_googleauth = __commonJS({
           throw new Error("The file path is invalid.");
         }
         try {
-          filePath = fs13.realpathSync(filePath);
-          if (!fs13.lstatSync(filePath).isFile()) {
+          filePath = fs15.realpathSync(filePath);
+          if (!fs15.lstatSync(filePath).isFile()) {
             throw new Error();
           }
         } catch (err) {
@@ -41735,7 +41714,7 @@ var require_googleauth = __commonJS({
           }
           throw err;
         }
-        const readStream = fs13.createReadStream(filePath);
+        const readStream = fs15.createReadStream(filePath);
         return this.fromStream(readStream, options);
       }
       /**
@@ -42062,8 +42041,8 @@ var require_googleauth = __commonJS({
         if (this.jsonContent) {
           return this._cacheClientFromJSON(this.jsonContent, this.clientOptions);
         } else if (this.keyFilename) {
-          const filePath = path16.resolve(this.keyFilename);
-          const stream = fs13.createReadStream(filePath);
+          const filePath = path19.resolve(this.keyFilename);
+          const stream = fs15.createReadStream(filePath);
           return await this.fromStreamAsync(stream, this.clientOptions);
         } else if (this.apiKey) {
           const client = await this.fromAPIKey(this.apiKey, this.clientOptions);
@@ -46416,7 +46395,7 @@ module.exports = __toCommonJS(server_exports);
 // server.ts
 var import_node_crypto7 = __toESM(require("node:crypto"), 1);
 var import_node_http3 = __toESM(require("node:http"), 1);
-var import_node_path15 = __toESM(require("node:path"), 1);
+var import_node_path18 = __toESM(require("node:path"), 1);
 var import_express = __toESM(require_express2(), 1);
 var import_cookie_parser = __toESM(require_cookie_parser(), 1);
 
@@ -46526,26 +46505,30 @@ function resolvePlatformBinary(tool, platform = process.platform) {
   return tool;
 }
 function buildSafeSubprocessEnv(baseEnv = process.env) {
-  return {
+  const env2 = {
     ...baseEnv,
     GEMINI_API_KEY: "",
     OPENAI_API_KEY: "",
     GITHUB_CLIENT_SECRET: "",
     SMARTCODE_SESSION_SECRET: ""
   };
+  delete env2["NODE_TEST_CONTEXT"];
+  return env2;
 }
-function killChildProcessTree(child, platform = process.platform) {
+function killChildProcessTree(child, platform = process.platform, opts) {
+  const force = Boolean(opts?.force);
   const pid = child.pid;
   if (!pid || !Number.isInteger(pid) || pid <= 0) {
     try {
-      return child.kill("SIGTERM");
+      return child.kill(force ? "SIGKILL" : "SIGTERM");
     } catch {
       return false;
     }
   }
   if (platform === "win32") {
+    const args = force ? ["/PID", String(pid), "/T", "/F"] : ["/PID", String(pid), "/T"];
     try {
-      (0, import_node_child_process.execFileSync)("taskkill.exe", ["/PID", String(pid), "/T", "/F"], {
+      (0, import_node_child_process.execFileSync)("taskkill.exe", args, {
         stdio: "ignore",
         timeout: 4e3,
         windowsHide: true
@@ -46555,7 +46538,7 @@ function killChildProcessTree(child, platform = process.platform) {
     }
   }
   try {
-    return child.kill("SIGTERM");
+    return child.kill(force ? "SIGKILL" : "SIGTERM");
   } catch {
     return false;
   }
@@ -46577,67 +46560,170 @@ var SECRET_PATTERNS = [
     regex: /\b([A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|API_KEY|PRIVATE_KEY|PASSCODE|CREDENTIAL)\s*=\s*)(["']?)([^"'\s\r\n]+)\2/gi
   }
 ];
+var HARD_BLOCKED_COMMAND_RULES = [
+  {
+    pattern: /\b(?:format(?:\.com)?\s+[a-z]:|diskpart\b|bcdedit\b|mkfs(?:\.[a-z0-9]+)?\b|shutdown\b|restart-computer\b|stop-computer\b)/i,
+    category: "system_destructive",
+    reason: "Blocked dangerous system administration or disk formatting command."
+  },
+  {
+    pattern: /\bdd\s+if=.*of=\/dev\/(?:sd|nvme|hd|vd|disk|mmcblk)/i,
+    category: "disk_wipe",
+    reason: "Blocked raw block-device disk overwrite command."
+  },
+  {
+    pattern: /\breg(?:\.exe)?\s+(?:delete|add|import|save|restore)\b/i,
+    category: "registry_modification",
+    reason: "Blocked Windows Registry modification command."
+  },
+  {
+    pattern: /\b(?:Remove-ItemProperty|Set-ItemProperty|New-ItemProperty)\b.*(?:HKLM:|HKCU:|Registry::)/i,
+    category: "registry_modification",
+    reason: "Blocked PowerShell Windows Registry modification command."
+  },
+  {
+    pattern: /(?:\/etc\/shadow|\/etc\/gshadow|\/root\/\.ssh|\.ssh\/id_(?:rsa|ed25519|ecdsa)|\.aws\/credentials|mimikatz|sekurlsa|lsass\.dmp)/i,
+    category: "credential_extraction",
+    reason: "Blocked credential or private key extraction attempt."
+  },
+  {
+    pattern: /^\s*(?:env(?:\s+-[0iu]+)*|printenv(?:\s+\S*)?|Get-ChildItem\s+Env:|dir\s+env:|ls\s+env:|set)\s*$/i,
+    category: "credential_extraction",
+    reason: "Blocked broad environment variable dump that could expose host credentials."
+  },
+  {
+    pattern: /(?:\$env:|process\.env\[?['"]?)(?:OPENAI_API_KEY|GEMINI_API_KEY|GITHUB_CLIENT_SECRET|SMARTCODE_SESSION_SECRET|AWS_SECRET)/i,
+    category: "credential_extraction",
+    reason: "Blocked direct access to protected API or session secret environment variables."
+  },
+  {
+    pattern: /\brm\s+-[a-z]*[rf][a-z]*\s+(?:\/(?:\*|\s|$)|~(?:\/|\s|$)|\/etc\b|\/usr\b|\/var\b|\/bin\b|\/sbin\b|\/boot\b|\/root\b)/i,
+    category: "recursive_root_deletion",
+    reason: "Blocked recursive deletion targeting root or OS system directories."
+  },
+  {
+    pattern: /\b(?:del|erase|rmdir|rd|Remove-Item)\b.*(?:c:\\windows|c:\\program files|\\system32|c:\\\*\s*$)/i,
+    category: "recursive_root_deletion",
+    reason: "Blocked recursive deletion targeting Windows OS system directories."
+  },
+  {
+    pattern: /\b(?:curl|wget|Invoke-WebRequest|iwr)\b[^|]*\|\s*(?:sh|bash|zsh|pwsh|powershell|iex)\b/i,
+    category: "remote_code_execution",
+    reason: "Blocked remote script piped directly into shell execution."
+  },
+  {
+    pattern: /\bgit\b(?:\s+-[^\s]+(?:\s+[^\s]+)?)*\s+(?:reset\s+--hard|clean\s+-[a-z]*f)/i,
+    category: "destructive_git",
+    reason: "Blocked destructive Git operation (reset --hard / clean -f) that permanently discards workspace work."
+  },
+  {
+    pattern: /\bgit\b(?:\s+-[^\s]+(?:\s+[^\s]+)?)*\s+push\b.*(?:--force|-f\b|--force-with-lease)/i,
+    category: "destructive_git",
+    reason: "Blocked force push to remote Git repository."
+  }
+];
 var DANGEROUS_COMMAND_RULES = [
   {
     pattern: /\brm\s+-[a-z]*[rf][a-z]*\b/i,
     risk: "high",
+    category: "recursive_deletion",
     reason: "Recursive or forced file deletion (rm -r / rm -f)"
   },
   {
     pattern: /\b(?:del|erase|rmdir|rd)\s+(?:\/[sqf]\b)+/i,
     risk: "high",
+    category: "recursive_deletion",
     reason: "Windows recursive or forced directory/file deletion"
   },
   {
     pattern: /\bRemove-Item\b.*(?:-Recurse|-Force)/i,
     risk: "high",
+    category: "recursive_deletion",
     reason: "PowerShell recursive or forced Remove-Item"
-  },
-  {
-    pattern: /\b(?:format|diskpart|bcdedit|shutdown|restart-computer|stop-computer|reg\s+delete)\b/i,
-    risk: "high",
-    reason: "System-level destructive administration command"
   },
   {
     pattern: /\b(?:sudo|su|runas|chmod\s+(?:777|-R)|chown\s+-R|icacls|takeown|Set-ExecutionPolicy)\b/i,
     risk: "high",
+    category: "permission_change",
     reason: "Privilege escalation, execution policy change, or broad permission change"
   },
   {
-    pattern: /\b(?:dd\s+if=|mkfs(?:\.[a-z0-9]+)?\b|Stop-Process\b|Clear-Content\b|Invoke-Expression\b|iex\b)/i,
+    pattern: /\b(?:dd\s+if=|Stop-Process\b|Clear-Content\b|Invoke-Expression\b|iex\b)/i,
     risk: "high",
-    reason: "Destructive disk/process operation or dynamic shell evaluation"
-  },
-  {
-    pattern: /\bgit\b(?:\s+-[^\s]+(?:\s+[^\s]+)?)*\s+push\b.*(?:--force|-f\b|--force-with-lease)/i,
-    risk: "high",
-    reason: "Force pushing to a remote Git repository"
-  },
-  {
-    pattern: /\bgit\b(?:\s+-[^\s]+(?:\s+[^\s]+)?)*\s+push\b/i,
-    risk: "medium",
-    reason: "Pushing commits to a remote repository requires approval"
-  },
-  {
-    pattern: /\bgit\b(?:\s+-[^\s]+(?:\s+[^\s]+)?)*\s+(?:reset\s+--hard|clean\s+-[a-z]*f)/i,
-    risk: "high",
-    reason: "Destructive Git operation that discards uncommitted work"
-  },
-  {
-    pattern: /\b(?:curl|wget|Invoke-WebRequest|iwr)\b.*\|\s*(?:sh|bash|pwsh|powershell|iex)\b/i,
-    risk: "high",
-    reason: "Remote script piped directly into shell execution"
+    category: "destructive_or_eval",
+    reason: "Destructive process/file operation or dynamic shell evaluation"
   },
   {
     pattern: /\b(?:npm|pnpm|yarn)\s+publish\b/i,
     risk: "high",
+    category: "package_publish",
     reason: "Publishing package to an external registry"
   },
   {
     pattern: /\b(?:drop\s+table|drop\s+database|truncate\s+table)\b/i,
     risk: "high",
+    category: "destructive_database",
     reason: "Destructive database DDL statement"
+  },
+  {
+    pattern: /\bgit\b(?:\s+-[^\s]+(?:\s+[^\s]+)?)*\s+push\b/i,
+    risk: "medium",
+    category: "git_remote_write",
+    reason: "Pushing commits to a remote repository requires approval"
   }
+];
+var REVIEW_REQUIRED_RULES = [
+  {
+    pattern: /\b(?:npm|pnpm|yarn)\s+(?:install|i|ci|add|remove|uninstall|update|upgrade)\b/i,
+    category: "package_installation",
+    reason: "Node package installation or dependency modification requires review"
+  },
+  {
+    pattern: /\b(?:pip3?|uv\s+pip|python(?:3)?\s+-m\s+pip)\s+(?:install|uninstall)\b/i,
+    category: "package_installation",
+    reason: "Python package installation or dependency modification requires review"
+  },
+  {
+    pattern: /\b(?:cargo\s+(?:add|install|remove)|go\s+(?:get|install))\b/i,
+    category: "package_installation",
+    reason: "Package installation requires review"
+  },
+  {
+    pattern: /\b(?:npm\s+init|npm\s+pkg\s+set|npx\s+create-)/i,
+    category: "project_configuration",
+    reason: "Project scaffolding or package manifest modification requires review"
+  },
+  {
+    pattern: /\b(?:touch|mkdir|cp|mv|ren|rename|New-Item|Set-Content|Add-Content|Out-File|Copy-Item|Move-Item|sed\s+-i)\b/i,
+    category: "file_mutation",
+    reason: "File creation or workspace mutation command requires review"
+  },
+  {
+    pattern: /\bgit\b(?:\s+-[^\s]+(?:\s+[^\s]+)?)*\s+(?:commit|checkout|switch|merge|rebase|pull|cherry-pick|stash\s+pop|branch\s+-[dD])\b/i,
+    category: "git_mutation",
+    reason: "Git state-changing command requires review"
+  },
+  {
+    pattern: /\b(?:node\s+-e|python(?:3)?\s+-c)\b[\s\S]*(?:writeFile|rmSync|unlink|mkdirSync|execSync|spawn|open\([^)]*['"]w|os\.remove|shutil\.rmtree)/i,
+    category: "inline_script_mutation",
+    reason: "Inline script performs filesystem writes or process spawning and requires review"
+  }
+];
+var SAFE_COMMAND_PATTERNS = [
+  /^(?:pwd|Get-Location|whoami|hostname|date|uname(?:\s+-[a-z]+)*)$/i,
+  /^(?:ls|dir|Get-ChildItem)(?:\s+.*)?$/i,
+  /^cd(?:\s+.*)?$/i,
+  /^echo(?:\s+.*)?$/i,
+  /^sleep\s+\d+(?:\.\d+)?$/i,
+  /^(?:which|where(?:\.exe)?|Get-Command)\s+[a-zA-Z0-9_.-]+$/i,
+  /^(?:node|npm|npx|python|python3|py|pytest|git|tsc|pwsh|powershell|bash|sh)\s+(?:-v|--version|-V)$/i,
+  /^git\s+(?:status|log|branch|diff|show|rev-parse)(?:\s+.*)?$/i,
+  /^(?:npm|pnpm|yarn)\s+(?:test|run\s+(?:test|lint|build|typecheck|check|format:check))(?:\s+.*)?$/i,
+  /^(?:npx\s+)?tsc\s+--noEmit(?:\s+.*)?$/i,
+  /^node\s+--test(?:\s+.*)?$/i,
+  /^node\s+-e\s+[\s\S]+$/i,
+  /^(?:pytest|python(?:3)?\s+-m\s+(?:pytest|unittest|py_compile))(?:\s+.*)?$/i,
+  /^(?:cat|head|tail|type|Get-Content|grep|rg|findstr|Select-String)\s+[\s\S]+$/i
 ];
 function redactSecrets(input) {
   if (!input) return input;
@@ -46657,32 +46743,199 @@ function containsSensitiveSecret(input) {
   if (!input) return false;
   return redactSecrets(input) !== input;
 }
-function classifyCommandRisk(command) {
+function splitCommandSegments(command) {
+  const segments = [];
+  let current = "";
+  let inSingle = false;
+  let inDouble = false;
+  let escaped = false;
+  for (let i2 = 0; i2 < command.length; i2++) {
+    const ch = command[i2];
+    const next = command[i2 + 1] || "";
+    if (escaped) {
+      current += ch;
+      escaped = false;
+      continue;
+    }
+    if (ch === "\\" && !inSingle) {
+      current += ch;
+      escaped = true;
+      continue;
+    }
+    if (ch === "'" && !inDouble) {
+      inSingle = !inSingle;
+      current += ch;
+      continue;
+    }
+    if (ch === '"' && !inSingle) {
+      inDouble = !inDouble;
+      current += ch;
+      continue;
+    }
+    if (!inSingle && !inDouble) {
+      if (ch === "&" && next === "&" || ch === "|" && next === "|") {
+        if (current.trim()) segments.push(current.trim());
+        current = "";
+        i2++;
+        continue;
+      }
+      if (ch === ";" || ch === "|" || ch === "\n") {
+        if (current.trim()) segments.push(current.trim());
+        current = "";
+        continue;
+      }
+    }
+    current += ch;
+  }
+  if (current.trim()) segments.push(current.trim());
+  return segments;
+}
+function hasUnquotedRedirection(segment) {
+  let inSingle = false;
+  let inDouble = false;
+  for (let i2 = 0; i2 < segment.length; i2++) {
+    const ch = segment[i2];
+    if (ch === "'" && !inDouble) inSingle = !inSingle;
+    else if (ch === '"' && !inSingle) inDouble = !inDouble;
+    else if (!inSingle && !inDouble && ch === ">") {
+      const slice = segment.slice(Math.max(0, i2 - 1), i2 + 15);
+      if (/^(?:2>&1|1>&2|>\s*\/dev\/null|>\s*NUL\b)/i.test(slice.replace(/^\d/, ""))) {
+        continue;
+      }
+      return true;
+    }
+  }
+  return false;
+}
+function detectWorkspaceEscapeInCommand(command, workspaceRoot, cwd) {
+  const baseCwd = cwd ? import_node_path2.default.resolve(cwd) : import_node_path2.default.resolve(workspaceRoot);
+  const normRoot = import_node_path2.default.resolve(workspaceRoot);
+  if (/^(?:node\s+-e|python(?:3)?\s+-c)\b/i.test(command.trim())) {
+    if (/(?:\.\.[/\\]){2,}|\/etc\/|\/root\/|C:\\Windows/i.test(command)) {
+      return "Inline script references paths outside the authorized workspace boundary.";
+    }
+    return null;
+  }
+  const tokens = command.match(/(?:"[^"]+"|'[^']+'|\S+)/g) || [];
+  for (const rawTok of tokens.slice(1)) {
+    const tok = rawTok.replace(/^['"]|['"]$/g, "");
+    if (!tok || tok.startsWith("-") || /^https?:\/\//i.test(tok)) continue;
+    if (tok === "/dev/null" || tok.toUpperCase() === "NUL") continue;
+    const looksLikePath = tok.startsWith("\\\\") || /^[a-zA-Z]:[/\\]/.test(tok) || tok.startsWith("/") || tok.includes("../") || tok.includes("..\\") || tok === ".." || tok.startsWith("~/");
+    if (!looksLikePath) continue;
+    if (tok.startsWith("~/") || tok === "~") {
+      return `Command path "${tok}" targets home directory outside workspace.`;
+    }
+    if (tok.startsWith("\\\\")) {
+      return `Command path "${tok}" targets a network UNC share outside workspace.`;
+    }
+    if (/^[a-zA-Z]:[/\\]/.test(tok)) {
+      if (!isPathInsideBoundary(normRoot, tok, "win32")) {
+        return `Command path "${tok}" escapes authorized workspace boundary.`;
+      }
+      continue;
+    }
+    const candidate = import_node_path2.default.resolve(baseCwd, tok);
+    if (!isPathInsideBoundary(normRoot, candidate)) {
+      return `Command path "${tok}" escapes authorized workspace boundary.`;
+    }
+  }
+  return null;
+}
+function classifyCommandRisk(command, options) {
   const trimmed = command.trim();
-  if (!trimmed) {
+  if (!trimmed || trimmed.includes("\0")) {
     return {
       riskLevel: "high",
+      classification: "high_risk",
       requiresApproval: true,
-      reasons: ["Command is empty"],
-      blockedReason: "Command cannot be empty."
+      reasons: ["Command is empty or contains invalid characters"],
+      blockedReason: "Command cannot be empty.",
+      detectedCategories: ["invalid_command"]
     };
   }
   const reasons = [];
+  const categories = /* @__PURE__ */ new Set();
+  let blockedReason;
   let maxRisk = "low";
-  for (const rule of DANGEROUS_COMMAND_RULES) {
-    if (rule.pattern.test(trimmed)) {
-      reasons.push(rule.reason);
-      if (rule.risk === "high") {
+  const segments = splitCommandSegments(trimmed);
+  for (const seg of segments) {
+    for (const rule of HARD_BLOCKED_COMMAND_RULES) {
+      if (rule.pattern.test(seg)) {
         maxRisk = "high";
-      } else if (maxRisk === "low") {
-        maxRisk = "medium";
+        categories.add(rule.category);
+        reasons.push(rule.reason);
+        if (!blockedReason) blockedReason = rule.reason;
+      }
+    }
+    if (/\$\([^)]*(?:rm|del|curl|wget|env|printenv|cat\s+\/etc)[^)]*\)/i.test(seg)) {
+      maxRisk = "high";
+      categories.add("subshell_injection");
+      const reason = "Blocked potentially dangerous command substitution $(...)";
+      reasons.push(reason);
+      if (!blockedReason) blockedReason = reason;
+    }
+    if (options?.workspaceRoot) {
+      const escapeReason = detectWorkspaceEscapeInCommand(seg, options.workspaceRoot, options.cwd);
+      if (escapeReason) {
+        maxRisk = "high";
+        categories.add("workspace_escape");
+        reasons.push(escapeReason);
+        if (!blockedReason) blockedReason = escapeReason;
       }
     }
   }
+  for (const seg of segments) {
+    for (const rule of DANGEROUS_COMMAND_RULES) {
+      if (rule.pattern.test(seg)) {
+        categories.add(rule.category);
+        if (!reasons.includes(rule.reason)) reasons.push(rule.reason);
+        if (rule.risk === "high") {
+          maxRisk = "high";
+        } else if (maxRisk === "low") {
+          maxRisk = "medium";
+        }
+      }
+    }
+  }
+  for (const seg of segments) {
+    for (const rule of REVIEW_REQUIRED_RULES) {
+      if (rule.pattern.test(seg)) {
+        categories.add(rule.category);
+        if (!reasons.includes(rule.reason)) reasons.push(rule.reason);
+        if (maxRisk === "low") maxRisk = "medium";
+      }
+    }
+    if (hasUnquotedRedirection(seg)) {
+      categories.add("shell_redirection");
+      const reason = "Shell output redirection (> / >>) modifies files and requires review";
+      if (!reasons.includes(reason)) reasons.push(reason);
+      if (maxRisk === "low") maxRisk = "medium";
+    }
+  }
+  if (maxRisk === "low" && reasons.length === 0) {
+    const allSafe = segments.every((seg) => SAFE_COMMAND_PATTERNS.some((p) => p.test(seg)));
+    if (!allSafe) {
+      maxRisk = "medium";
+      categories.add("unclassified_command");
+      reasons.push("Unrecognized or custom command requires explicit review before execution");
+    } else {
+      categories.add("safe_read_or_verify");
+    }
+  }
+  const classification = maxRisk === "high" ? "high_risk" : maxRisk === "medium" ? "review_required" : "safe";
+  let requiresApproval = reasons.length > 0;
+  if (options?.approvalPolicy === "strict_review_all" && classification === "safe" && !blockedReason) {
+    requiresApproval = true;
+    reasons.push("Workspace terminal policy requires explicit approval for all commands");
+  }
   return {
     riskLevel: maxRisk,
-    requiresApproval: reasons.length > 0,
-    reasons
+    classification,
+    requiresApproval,
+    reasons,
+    blockedReason,
+    detectedCategories: Array.from(categories)
   };
 }
 function resolveSafeWorkspacePath(workspaceRoot, targetRelativePath) {
@@ -47222,6 +47475,56 @@ function initSchema(db) {
       ON session_messages(session_id, created_at ASC);
     CREATE INDEX IF NOT EXISTS idx_tasks_project_session
       ON tasks(project_id, session_id);
+
+    -- Phase 7: Terminal Sessions & Autonomous Debugging History
+    CREATE TABLE IF NOT EXISTS terminal_sessions (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      shell TEXT NOT NULL,
+      cwd TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'ready',
+      pid INTEGER,
+      active_log_id TEXT,
+      last_exit_code INTEGER,
+      last_command TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      closed_at TEXT,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_terminal_sessions_project_updated
+      ON terminal_sessions(project_id, updated_at DESC);
+
+    CREATE TABLE IF NOT EXISTS debugging_incidents (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      task_id TEXT,
+      terminal_session_id TEXT,
+      terminal_log_id TEXT,
+      agent_run_id TEXT,
+      command_executed TEXT NOT NULL,
+      error_category TEXT NOT NULL,
+      error_details_json TEXT NOT NULL DEFAULT '[]',
+      root_cause_analysis TEXT NOT NULL DEFAULT '',
+      repair_plan_json TEXT NOT NULL DEFAULT '[]',
+      proposed_solution TEXT NOT NULL DEFAULT '',
+      staged_change_ids_json TEXT NOT NULL DEFAULT '[]',
+      applied_changes_json TEXT NOT NULL DEFAULT '[]',
+      verification_command TEXT,
+      verification_result TEXT,
+      verification_exit_code INTEGER,
+      attempt_count INTEGER NOT NULL DEFAULT 0,
+      max_retries INTEGER NOT NULL DEFAULT 2,
+      resolution_status TEXT NOT NULL DEFAULT 'unresolved',
+      memory_entry_id TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      resolved_at TEXT,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_debugging_incidents_project_updated
+      ON debugging_incidents(project_id, resolution_status, updated_at DESC);
   `);
   const sessionCols = db.prepare("PRAGMA table_info(ai_sessions)").all().map((c) => String(c["name"]));
   if (!sessionCols.includes("provider_thread_id")) {
@@ -47257,9 +47560,45 @@ function initSchema(db) {
   if (!sessionCols.includes("related_files_json")) {
     db.exec("ALTER TABLE ai_sessions ADD COLUMN related_files_json TEXT NOT NULL DEFAULT '[]'");
   }
+  const termLogCols = db.prepare("PRAGMA table_info(terminal_logs)").all().map((c) => String(c["name"]));
+  if (!termLogCols.includes("terminal_session_id")) {
+    db.exec("ALTER TABLE terminal_logs ADD COLUMN terminal_session_id TEXT");
+  }
+  if (!termLogCols.includes("cwd")) {
+    db.exec("ALTER TABLE terminal_logs ADD COLUMN cwd TEXT NOT NULL DEFAULT ''");
+  }
+  if (!termLogCols.includes("pid")) {
+    db.exec("ALTER TABLE terminal_logs ADD COLUMN pid INTEGER");
+  }
+  if (!termLogCols.includes("duration_ms")) {
+    db.exec("ALTER TABLE terminal_logs ADD COLUMN duration_ms INTEGER");
+  }
+  if (!termLogCols.includes("stdout_truncated")) {
+    db.exec("ALTER TABLE terminal_logs ADD COLUMN stdout_truncated INTEGER NOT NULL DEFAULT 0");
+  }
+  if (!termLogCols.includes("stderr_truncated")) {
+    db.exec("ALTER TABLE terminal_logs ADD COLUMN stderr_truncated INTEGER NOT NULL DEFAULT 0");
+  }
+  if (!termLogCols.includes("stdout_total_bytes")) {
+    db.exec("ALTER TABLE terminal_logs ADD COLUMN stdout_total_bytes INTEGER NOT NULL DEFAULT 0");
+  }
+  if (!termLogCols.includes("stderr_total_bytes")) {
+    db.exec("ALTER TABLE terminal_logs ADD COLUMN stderr_total_bytes INTEGER NOT NULL DEFAULT 0");
+  }
+  if (!termLogCols.includes("classification")) {
+    db.exec("ALTER TABLE terminal_logs ADD COLUMN classification TEXT NOT NULL DEFAULT 'safe'");
+  }
+  const projSettingCols = db.prepare("PRAGMA table_info(project_settings)").all().map((c) => String(c["name"]));
+  if (!projSettingCols.includes("terminal_approval_policy")) {
+    db.exec("ALTER TABLE project_settings ADD COLUMN terminal_approval_policy TEXT NOT NULL DEFAULT 'standard'");
+  }
   db.exec(`
     CREATE INDEX IF NOT EXISTS idx_ai_sessions_project_pinned_updated
       ON ai_sessions(project_id, archived, pinned DESC, updated_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_terminal_logs_project_started
+      ON terminal_logs(project_id, started_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_terminal_logs_session
+      ON terminal_logs(terminal_session_id, started_at DESC);
   `);
   const msgCountRow = db.prepare("SELECT COUNT(*) AS cnt FROM session_messages").get();
   const ftsCountRow = db.prepare("SELECT COUNT(*) AS cnt FROM session_messages_fts").get();
@@ -47921,30 +48260,281 @@ function resolveApprovalStatus(id, status) {
   db.prepare("UPDATE approvals SET status = ?, resolved_at = ? WHERE id = ?").run(status, ts, id);
   return getApprovalById(id);
 }
-function listTerminalLogs(projectId, limit = 50) {
+function mapTerminalLogRow(row) {
+  const startedAt = String(row["started_at"]);
+  const finishedAt = row["finished_at"] ? String(row["finished_at"]) : null;
+  const startMs = Date.parse(startedAt);
+  const endMs = finishedAt ? Date.parse(finishedAt) : NaN;
+  const dbDuration = row["duration_ms"] !== null && row["duration_ms"] !== void 0 ? Number(row["duration_ms"]) : null;
+  const durationMs = dbDuration !== null && Number.isFinite(dbDuration) ? dbDuration : Number.isFinite(startMs) && Number.isFinite(endMs) ? Math.max(0, endMs - startMs) : null;
+  const rawClass = String(row["classification"] || "safe");
+  const classification = rawClass === "high_risk" || rawClass === "review_required" ? rawClass : "safe";
+  return {
+    id: String(row["id"]),
+    projectId: String(row["project_id"]),
+    terminalSessionId: row["terminal_session_id"] ? String(row["terminal_session_id"]) : null,
+    cwd: row["cwd"] ? String(row["cwd"]) : "",
+    pid: row["pid"] !== null && row["pid"] !== void 0 ? Number(row["pid"]) : null,
+    command: String(row["command"]),
+    shell: String(row["shell"]),
+    classification,
+    status: String(row["status"]),
+    requiresApproval: Boolean(row["requires_approval"]),
+    exitCode: row["exit_code"] !== null && row["exit_code"] !== void 0 ? Number(row["exit_code"]) : null,
+    stdout: String(row["stdout"] ?? ""),
+    stderr: String(row["stderr"] ?? ""),
+    stdoutTruncated: Boolean(row["stdout_truncated"]),
+    stderrTruncated: Boolean(row["stderr_truncated"]),
+    stdoutTotalBytes: Number(row["stdout_total_bytes"] ?? 0),
+    stderrTotalBytes: Number(row["stderr_total_bytes"] ?? 0),
+    startedAt,
+    finishedAt,
+    durationMs
+  };
+}
+function listTerminalLogs(projectId, limit = 50, terminalSessionId) {
   const db = getDb();
-  const rows = db.prepare("SELECT * FROM terminal_logs WHERE project_id = ? ORDER BY started_at DESC LIMIT ?").all(projectId, limit);
-  return rows.map((row) => {
-    const startedAt = String(row["started_at"]);
-    const finishedAt = row["finished_at"] ? String(row["finished_at"]) : null;
-    const startMs = Date.parse(startedAt);
-    const endMs = finishedAt ? Date.parse(finishedAt) : NaN;
-    const durationMs = Number.isFinite(startMs) && Number.isFinite(endMs) ? Math.max(0, endMs - startMs) : null;
-    return {
-      id: String(row["id"]),
-      projectId: String(row["project_id"]),
-      command: String(row["command"]),
-      shell: String(row["shell"]),
-      status: String(row["status"]),
-      requiresApproval: Boolean(row["requires_approval"]),
-      exitCode: row["exit_code"] !== null && row["exit_code"] !== void 0 ? Number(row["exit_code"]) : null,
-      stdout: String(row["stdout"] ?? ""),
-      stderr: String(row["stderr"] ?? ""),
-      startedAt,
-      finishedAt,
-      durationMs
-    };
-  });
+  const safeLimit = Math.max(1, Math.min(200, limit));
+  const rows = terminalSessionId ? db.prepare(
+    "SELECT * FROM terminal_logs WHERE project_id = ? AND terminal_session_id = ? ORDER BY started_at DESC LIMIT ?"
+  ).all(projectId, terminalSessionId, safeLimit) : db.prepare("SELECT * FROM terminal_logs WHERE project_id = ? ORDER BY started_at DESC LIMIT ?").all(projectId, safeLimit);
+  return rows.map(mapTerminalLogRow);
+}
+function getTerminalLogById(logId) {
+  const db = getDb();
+  const row = db.prepare("SELECT * FROM terminal_logs WHERE id = ?").get(logId);
+  return row ? mapTerminalLogRow(row) : null;
+}
+function assertTerminalLogBelongsToProject(logId, projectId) {
+  const log = getTerminalLogById(logId);
+  if (!log || log.projectId !== projectId) {
+    throw new Error("Workspace isolation violation: terminal log does not belong to the requested project.");
+  }
+  return log;
+}
+function mapTerminalSessionRow(row) {
+  const rawStatus = String(row["status"] || "ready");
+  const status = rawStatus === "running" || rawStatus === "closed" || rawStatus === "crashed" ? rawStatus : "ready";
+  return {
+    id: String(row["id"]),
+    projectId: String(row["project_id"]),
+    title: String(row["title"]),
+    shell: String(row["shell"]),
+    cwd: String(row["cwd"]),
+    status,
+    pid: row["pid"] !== null && row["pid"] !== void 0 ? Number(row["pid"]) : null,
+    activeLogId: row["active_log_id"] ? String(row["active_log_id"]) : null,
+    lastExitCode: row["last_exit_code"] !== null && row["last_exit_code"] !== void 0 ? Number(row["last_exit_code"]) : null,
+    lastCommand: row["last_command"] ? String(row["last_command"]) : null,
+    createdAt: String(row["created_at"]),
+    updatedAt: String(row["updated_at"]),
+    closedAt: row["closed_at"] ? String(row["closed_at"]) : null
+  };
+}
+function createTerminalSessionRecord(input) {
+  const db = getDb();
+  const id = newId("tsess");
+  const ts = nowIso();
+  db.prepare(
+    `INSERT INTO terminal_sessions
+      (id, project_id, title, shell, cwd, status, pid, active_log_id, last_exit_code, last_command, created_at, updated_at, closed_at)
+     VALUES (?, ?, ?, ?, ?, 'ready', NULL, NULL, NULL, NULL, ?, ?, NULL)`
+  ).run(id, input.projectId, input.title.trim() || "Terminal", input.shell, input.cwd, ts, ts);
+  return getTerminalSessionById(id);
+}
+function getTerminalSessionById(sessionId) {
+  const db = getDb();
+  const row = db.prepare("SELECT * FROM terminal_sessions WHERE id = ?").get(sessionId);
+  return row ? mapTerminalSessionRow(row) : null;
+}
+function assertTerminalSessionBelongsToProject(sessionId, projectId) {
+  const session = getTerminalSessionById(sessionId);
+  if (!session || session.projectId !== projectId) {
+    throw new Error("Workspace isolation violation: terminal session does not belong to the requested project.");
+  }
+  return session;
+}
+function listTerminalSessions(projectId, opts) {
+  const db = getDb();
+  const limit = Math.max(1, Math.min(100, opts?.limit ?? 50));
+  const rows = opts?.includeClosed ? db.prepare("SELECT * FROM terminal_sessions WHERE project_id = ? ORDER BY created_at ASC LIMIT ?").all(projectId, limit) : db.prepare(
+    `SELECT * FROM terminal_sessions WHERE project_id = ? AND status != 'closed' ORDER BY created_at ASC LIMIT ?`
+  ).all(projectId, limit);
+  return rows.map(mapTerminalSessionRow);
+}
+function updateTerminalSessionRecord(sessionId, patch) {
+  const existing = getTerminalSessionById(sessionId);
+  if (!existing) throw new Error("Terminal session not found");
+  const next = {
+    ...existing,
+    ...patch,
+    updatedAt: nowIso()
+  };
+  const db = getDb();
+  db.prepare(
+    `UPDATE terminal_sessions
+     SET title = ?, shell = ?, cwd = ?, status = ?, pid = ?, active_log_id = ?,
+         last_exit_code = ?, last_command = ?, updated_at = ?, closed_at = ?
+     WHERE id = ?`
+  ).run(
+    next.title,
+    next.shell,
+    next.cwd,
+    next.status,
+    next.pid,
+    next.activeLogId,
+    next.lastExitCode,
+    next.lastCommand,
+    next.updatedAt,
+    next.closedAt,
+    sessionId
+  );
+  return next;
+}
+function mapDebuggingIncidentRow(row) {
+  return {
+    id: String(row["id"]),
+    projectId: String(row["project_id"]),
+    taskId: row["task_id"] ? String(row["task_id"]) : null,
+    terminalSessionId: row["terminal_session_id"] ? String(row["terminal_session_id"]) : null,
+    terminalLogId: row["terminal_log_id"] ? String(row["terminal_log_id"]) : null,
+    agentRunId: row["agent_run_id"] ? String(row["agent_run_id"]) : null,
+    commandExecuted: String(row["command_executed"]),
+    errorCategory: String(row["error_category"]),
+    errorDetails: safeJsonParse(row["error_details_json"], []),
+    rootCauseAnalysis: String(row["root_cause_analysis"] ?? ""),
+    repairPlan: safeJsonParse(row["repair_plan_json"], []),
+    proposedSolution: String(row["proposed_solution"] ?? ""),
+    stagedChangeIds: safeJsonParse(row["staged_change_ids_json"], []),
+    appliedChanges: safeJsonParse(row["applied_changes_json"], []),
+    verificationCommand: row["verification_command"] ? String(row["verification_command"]) : null,
+    verificationResult: row["verification_result"] ? String(row["verification_result"]) : null,
+    verificationExitCode: row["verification_exit_code"] !== null && row["verification_exit_code"] !== void 0 ? Number(row["verification_exit_code"]) : null,
+    attemptCount: Number(row["attempt_count"] ?? 0),
+    maxRetries: Number(row["max_retries"] ?? 2),
+    resolutionStatus: String(row["resolution_status"]),
+    memoryEntryId: row["memory_entry_id"] ? String(row["memory_entry_id"]) : null,
+    createdAt: String(row["created_at"]),
+    updatedAt: String(row["updated_at"]),
+    resolvedAt: row["resolved_at"] ? String(row["resolved_at"]) : null
+  };
+}
+function createDebuggingIncident(input) {
+  const db = getDb();
+  const id = newId("dbg");
+  const ts = nowIso();
+  const maxRetries = Math.max(1, Math.min(5, Math.round(input.maxRetries ?? 2)));
+  const status = input.resolutionStatus || "unresolved";
+  db.prepare(
+    `INSERT INTO debugging_incidents
+      (id, project_id, task_id, terminal_session_id, terminal_log_id, agent_run_id,
+       command_executed, error_category, error_details_json, root_cause_analysis,
+       repair_plan_json, proposed_solution, staged_change_ids_json, applied_changes_json,
+       verification_command, verification_result, verification_exit_code,
+       attempt_count, max_retries, resolution_status, memory_entry_id, created_at, updated_at, resolved_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', '[]', ?, NULL, NULL, 0, ?, ?, NULL, ?, ?, NULL)`
+  ).run(
+    id,
+    input.projectId,
+    input.taskId ?? null,
+    input.terminalSessionId ?? null,
+    input.terminalLogId ?? null,
+    input.agentRunId ?? null,
+    input.commandExecuted.slice(0, 1e3),
+    input.errorCategory,
+    JSON.stringify(input.errorDetails || []),
+    (input.rootCauseAnalysis || "").slice(0, 8e3),
+    JSON.stringify(input.repairPlan || []),
+    (input.proposedSolution || "").slice(0, 8e3),
+    input.verificationCommand ?? null,
+    maxRetries,
+    status,
+    ts,
+    ts
+  );
+  return getDebuggingIncidentById(id);
+}
+function getDebuggingIncidentById(incidentId) {
+  const db = getDb();
+  const row = db.prepare("SELECT * FROM debugging_incidents WHERE id = ?").get(incidentId);
+  return row ? mapDebuggingIncidentRow(row) : null;
+}
+function assertDebuggingIncidentBelongsToProject(incidentId, projectId) {
+  const incident = getDebuggingIncidentById(incidentId);
+  if (!incident || incident.projectId !== projectId) {
+    throw new Error("Workspace isolation violation: debugging incident does not belong to the requested project.");
+  }
+  return incident;
+}
+function updateDebuggingIncident(incidentId, patch) {
+  const existing = getDebuggingIncidentById(incidentId);
+  if (!existing) throw new Error("Debugging incident not found");
+  const next = {
+    ...existing,
+    ...patch,
+    updatedAt: nowIso()
+  };
+  const db = getDb();
+  db.prepare(
+    `UPDATE debugging_incidents
+     SET task_id = ?, agent_run_id = ?, error_category = ?, error_details_json = ?,
+         root_cause_analysis = ?, repair_plan_json = ?, proposed_solution = ?,
+         staged_change_ids_json = ?, applied_changes_json = ?, verification_command = ?,
+         verification_result = ?, verification_exit_code = ?, attempt_count = ?,
+         max_retries = ?, resolution_status = ?, memory_entry_id = ?, updated_at = ?, resolved_at = ?
+     WHERE id = ?`
+  ).run(
+    next.taskId,
+    next.agentRunId,
+    next.errorCategory,
+    JSON.stringify(next.errorDetails),
+    next.rootCauseAnalysis,
+    JSON.stringify(next.repairPlan),
+    next.proposedSolution,
+    JSON.stringify(next.stagedChangeIds),
+    JSON.stringify(next.appliedChanges),
+    next.verificationCommand,
+    next.verificationResult,
+    next.verificationExitCode,
+    next.attemptCount,
+    next.maxRetries,
+    next.resolutionStatus,
+    next.memoryEntryId,
+    next.updatedAt,
+    next.resolvedAt,
+    incidentId
+  );
+  return next;
+}
+function listDebuggingIncidents(projectId, opts) {
+  const db = getDb();
+  const limit = Math.max(1, Math.min(200, opts?.limit ?? 50));
+  const clauses = ["project_id = ?"];
+  const params = [projectId];
+  if (opts?.status && opts.status !== "all") {
+    clauses.push("resolution_status = ?");
+    params.push(opts.status);
+  }
+  if (opts?.category && opts.category !== "all") {
+    clauses.push("error_category = ?");
+    params.push(opts.category);
+  }
+  if (opts?.taskId) {
+    clauses.push("task_id = ?");
+    params.push(opts.taskId);
+  }
+  if (opts?.search && opts.search.trim()) {
+    const q = `%${opts.search.trim().toLowerCase()}%`;
+    clauses.push(
+      "(LOWER(command_executed) LIKE ? OR LOWER(error_category) LIKE ? OR LOWER(error_details_json) LIKE ? OR LOWER(root_cause_analysis) LIKE ? OR LOWER(proposed_solution) LIKE ?)"
+    );
+    params.push(q, q, q, q, q);
+  }
+  params.push(limit);
+  const rows = db.prepare(
+    `SELECT * FROM debugging_incidents WHERE ${clauses.join(" AND ")} ORDER BY updated_at DESC LIMIT ?`
+  ).all(...params);
+  return rows.map(mapDebuggingIncidentRow);
 }
 function recoverInterruptedStateOnStartup() {
   const db = getDb();
@@ -47955,9 +48545,18 @@ function recoverInterruptedStateOnStartup() {
     const note = prevStderr ? `${prevStderr}
 [Recovered on startup: process interrupted by previous app shutdown/crash]` : "[Recovered on startup: process interrupted by previous app shutdown/crash]";
     db.prepare(
-      `UPDATE terminal_logs SET status = 'failed', exit_code = -1, stderr = ?, finished_at = ? WHERE id = ?`
+      `UPDATE terminal_logs SET status = 'failed', exit_code = -1, pid = NULL, stderr = ?, finished_at = ? WHERE id = ?`
     ).run(note, ts, String(row["id"]));
   }
+  const runningSessions = db.prepare(`SELECT id FROM terminal_sessions WHERE status = 'running'`).all();
+  for (const row of runningSessions) {
+    db.prepare(
+      `UPDATE terminal_sessions SET status = 'crashed', pid = NULL, active_log_id = NULL, last_exit_code = -1, updated_at = ? WHERE id = ?`
+    ).run(ts, String(row["id"]));
+  }
+  db.prepare(
+    `UPDATE debugging_incidents SET resolution_status = 'unresolved', updated_at = ? WHERE resolution_status = 'analyzing'`
+  ).run(ts);
   const runningTasks = db.prepare(
     `SELECT id, project_id, title FROM tasks
        WHERE status IN ('queued', 'analyzing', 'running', 'in_progress', 'applying_changes', 'verifying')`
@@ -47983,16 +48582,17 @@ function recoverInterruptedStateOnStartup() {
        WHERE id = ?`
     ).run(ts, ts, String(row["id"]));
   }
-  if (runningCmds.length > 0 || runningTasks.length > 0 || orphanedRuns.length > 0) {
+  if (runningCmds.length > 0 || runningSessions.length > 0 || runningTasks.length > 0 || orphanedRuns.length > 0) {
     logActivity(
       null,
       "recovery",
-      `Startup crash recovery marked ${runningTasks.length} interrupted task(s), ${orphanedRuns.length} interrupted AI run(s), and ${runningCmds.length} orphaned command(s) for safe resumption.`,
+      `Startup crash recovery marked ${runningTasks.length} interrupted task(s), ${orphanedRuns.length} interrupted AI run(s), ${runningSessions.length} crashed terminal session(s), and ${runningCmds.length} orphaned command(s) for safe resumption.`,
       "warning"
     );
   }
   return {
     recoveredCommands: runningCmds.length,
+    recoveredSessions: runningSessions.length,
     recoveredTasks: runningTasks.length,
     recoveredRuns: orphanedRuns.length
   };
@@ -48023,9 +48623,12 @@ function getProjectSettings(projectId) {
       defaultProvider: "gemini",
       defaultShell: process.platform === "win32" ? "powershell.exe" : "bash",
       maxIndexFiles: 12e3,
+      terminalApprovalPolicy: "standard",
       updatedAt: ts
     };
   }
+  const rawPolicy = String(row["terminal_approval_policy"] || "standard");
+  const terminalApprovalPolicy = rawPolicy === "auto_safe" || rawPolicy === "strict_review_all" ? rawPolicy : "standard";
   return {
     projectId: String(row["project_id"]),
     excludedPatterns: safeJsonParse(row["excluded_patterns_json"], []),
@@ -48034,6 +48637,7 @@ function getProjectSettings(projectId) {
     defaultProvider: row["default_provider"] === "openai_codex" || row["default_provider"] === "openai_api" ? row["default_provider"] : "gemini",
     defaultShell: String(row["default_shell"] || (process.platform === "win32" ? "powershell.exe" : "bash")),
     maxIndexFiles: Number(row["max_index_files"] || 12e3),
+    terminalApprovalPolicy,
     updatedAt: String(row["updated_at"])
   };
 }
@@ -48041,6 +48645,7 @@ function updateProjectSettings(projectId, patch) {
   const project = getProjectById(projectId);
   if (!project) throw new Error("Project not found");
   const current = getProjectSettings(projectId);
+  const nextPolicy = patch.terminalApprovalPolicy === "auto_safe" || patch.terminalApprovalPolicy === "standard" || patch.terminalApprovalPolicy === "strict_review_all" ? patch.terminalApprovalPolicy : current.terminalApprovalPolicy || "standard";
   const next = {
     projectId,
     excludedPatterns: Array.isArray(patch.excludedPatterns) ? patch.excludedPatterns.map((p) => String(p).trim()).filter(Boolean).slice(0, 100) : current.excludedPatterns,
@@ -48049,13 +48654,14 @@ function updateProjectSettings(projectId, patch) {
     defaultProvider: patch.defaultProvider === "openai_codex" || patch.defaultProvider === "openai_api" || patch.defaultProvider === "gemini" ? patch.defaultProvider : current.defaultProvider,
     defaultShell: typeof patch.defaultShell === "string" && patch.defaultShell.trim() ? patch.defaultShell.trim() : current.defaultShell,
     maxIndexFiles: typeof patch.maxIndexFiles === "number" && Number.isFinite(patch.maxIndexFiles) ? Math.max(500, Math.min(5e4, Math.round(patch.maxIndexFiles))) : current.maxIndexFiles,
+    terminalApprovalPolicy: nextPolicy,
     updatedAt: nowIso()
   };
   const db = getDb();
   db.prepare(
     `INSERT INTO project_settings
-      (project_id, excluded_patterns_json, auto_sync_vscode, review_changes_before_apply, default_provider, default_shell, max_index_files, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      (project_id, excluded_patterns_json, auto_sync_vscode, review_changes_before_apply, default_provider, default_shell, max_index_files, terminal_approval_policy, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(project_id) DO UPDATE SET
       excluded_patterns_json = excluded.excluded_patterns_json,
       auto_sync_vscode = excluded.auto_sync_vscode,
@@ -48063,6 +48669,7 @@ function updateProjectSettings(projectId, patch) {
       default_provider = excluded.default_provider,
       default_shell = excluded.default_shell,
       max_index_files = excluded.max_index_files,
+      terminal_approval_policy = excluded.terminal_approval_policy,
       updated_at = excluded.updated_at`
   ).run(
     next.projectId,
@@ -48072,6 +48679,7 @@ function updateProjectSettings(projectId, patch) {
     next.defaultProvider,
     next.defaultShell,
     next.maxIndexFiles,
+    nextPolicy,
     next.updatedAt
   );
   return next;
@@ -56671,7 +57279,7 @@ var Batches = class extends BaseModule {
       params
     );
     const urlParams = body["_url"];
-    const path16 = formatMap("{model}:batchGenerateContent", urlParams);
+    const path19 = formatMap("{model}:batchGenerateContent", urlParams);
     const batch = body["batch"];
     const inputConfig = batch["inputConfig"];
     const requestsWrapper = inputConfig["requests"];
@@ -56692,7 +57300,7 @@ var Batches = class extends BaseModule {
     delete body["config"];
     delete body["_url"];
     delete body["_query"];
-    return { path: path16, body };
+    return { path: path19, body };
   }
   // Helper function to get the first GCS URI
   getGcsUri(src) {
@@ -56748,16 +57356,16 @@ var Batches = class extends BaseModule {
   async createInternal(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = createBatchJobParametersToVertex(this.apiClient, params);
-      path16 = formatMap("batchPredictionJobs", body["_url"]);
+      path19 = formatMap("batchPredictionJobs", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -56772,12 +57380,12 @@ var Batches = class extends BaseModule {
       });
     } else {
       const body = createBatchJobParametersToMldev(this.apiClient, params);
-      path16 = formatMap("{model}:batchGenerateContent", body["_url"]);
+      path19 = formatMap("{model}:batchGenerateContent", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -56802,18 +57410,18 @@ var Batches = class extends BaseModule {
   async createEmbeddingsInternal(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = createEmbeddingsBatchJobParametersToMldev(this.apiClient, params);
-      path16 = formatMap("{model}:asyncBatchEmbedContent", body["_url"]);
+      path19 = formatMap("{model}:asyncBatchEmbedContent", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -56842,16 +57450,16 @@ var Batches = class extends BaseModule {
   async get(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = getBatchJobParametersToVertex(this.apiClient, params);
-      path16 = formatMap("batchPredictionJobs/{name}", body["_url"]);
+      path19 = formatMap("batchPredictionJobs/{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -56866,12 +57474,12 @@ var Batches = class extends BaseModule {
       });
     } else {
       const body = getBatchJobParametersToMldev(this.apiClient, params);
-      path16 = formatMap("batches/{name}", body["_url"]);
+      path19 = formatMap("batches/{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -56899,16 +57507,16 @@ var Batches = class extends BaseModule {
    */
   async cancel(params) {
     var _a2, _b, _c, _d;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = cancelBatchJobParametersToVertex(this.apiClient, params);
-      path16 = formatMap("batchPredictionJobs/{name}:cancel", body["_url"]);
+      path19 = formatMap("batchPredictionJobs/{name}:cancel", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       await this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -56917,12 +57525,12 @@ var Batches = class extends BaseModule {
       });
     } else {
       const body = cancelBatchJobParametersToMldev(this.apiClient, params);
-      path16 = formatMap("batches/{name}:cancel", body["_url"]);
+      path19 = formatMap("batches/{name}:cancel", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       await this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -56934,16 +57542,16 @@ var Batches = class extends BaseModule {
   async listInternal(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = listBatchJobsParametersToVertex(params);
-      path16 = formatMap("batchPredictionJobs", body["_url"]);
+      path19 = formatMap("batchPredictionJobs", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -56966,12 +57574,12 @@ var Batches = class extends BaseModule {
       });
     } else {
       const body = listBatchJobsParametersToMldev(params);
-      path16 = formatMap("batches", body["_url"]);
+      path19 = formatMap("batches", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -57008,16 +57616,16 @@ var Batches = class extends BaseModule {
   async delete(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = deleteBatchJobParametersToVertex(this.apiClient, params);
-      path16 = formatMap("batchPredictionJobs/{name}", body["_url"]);
+      path19 = formatMap("batchPredictionJobs/{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "DELETE",
@@ -57038,12 +57646,12 @@ var Batches = class extends BaseModule {
       });
     } else {
       const body = deleteBatchJobParametersToMldev(this.apiClient, params);
-      path16 = formatMap("batches/{name}", body["_url"]);
+      path19 = formatMap("batches/{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "DELETE",
@@ -57996,16 +58604,16 @@ var Caches = class extends BaseModule {
   async create(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = createCachedContentParametersToVertex(this.apiClient, params);
-      path16 = formatMap("cachedContents", body["_url"]);
+      path19 = formatMap("cachedContents", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -58019,12 +58627,12 @@ var Caches = class extends BaseModule {
       });
     } else {
       const body = createCachedContentParametersToMldev(this.apiClient, params);
-      path16 = formatMap("cachedContents", body["_url"]);
+      path19 = formatMap("cachedContents", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -58052,16 +58660,16 @@ var Caches = class extends BaseModule {
   async get(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = getCachedContentParametersToVertex(this.apiClient, params);
-      path16 = formatMap("{name}", body["_url"]);
+      path19 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -58075,12 +58683,12 @@ var Caches = class extends BaseModule {
       });
     } else {
       const body = getCachedContentParametersToMldev(this.apiClient, params);
-      path16 = formatMap("{name}", body["_url"]);
+      path19 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -58108,16 +58716,16 @@ var Caches = class extends BaseModule {
   async delete(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = deleteCachedContentParametersToVertex(this.apiClient, params);
-      path16 = formatMap("{name}", body["_url"]);
+      path19 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "DELETE",
@@ -58140,12 +58748,12 @@ var Caches = class extends BaseModule {
       });
     } else {
       const body = deleteCachedContentParametersToMldev(this.apiClient, params);
-      path16 = formatMap("{name}", body["_url"]);
+      path19 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "DELETE",
@@ -58185,16 +58793,16 @@ var Caches = class extends BaseModule {
   async update(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = updateCachedContentParametersToVertex(this.apiClient, params);
-      path16 = formatMap("{name}", body["_url"]);
+      path19 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "PATCH",
@@ -58208,12 +58816,12 @@ var Caches = class extends BaseModule {
       });
     } else {
       const body = updateCachedContentParametersToMldev(this.apiClient, params);
-      path16 = formatMap("{name}", body["_url"]);
+      path19 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "PATCH",
@@ -58230,16 +58838,16 @@ var Caches = class extends BaseModule {
   async listInternal(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = listCachedContentsParametersToVertex(params);
-      path16 = formatMap("cachedContents", body["_url"]);
+      path19 = formatMap("cachedContents", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -58262,12 +58870,12 @@ var Caches = class extends BaseModule {
       });
     } else {
       const body = listCachedContentsParametersToMldev(params);
-      path16 = formatMap("cachedContents", body["_url"]);
+      path19 = formatMap("cachedContents", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -58807,18 +59415,18 @@ var Files$1 = class Files extends BaseModule {
   async listInternal(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = listFilesParametersToMldev(params);
-      path16 = formatMap("files", body["_url"]);
+      path19 = formatMap("files", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -58844,18 +59452,18 @@ var Files$1 = class Files extends BaseModule {
   async createInternal(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = createFileParametersToMldev(params);
-      path16 = formatMap("upload/{api_version}/files", body["_url"]);
+      path19 = formatMap("upload/{api_version}/files", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -58890,18 +59498,18 @@ var Files$1 = class Files extends BaseModule {
   async get(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = getFileParametersToMldev(params);
-      path16 = formatMap("files/{file}", body["_url"]);
+      path19 = formatMap("files/{file}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -58931,18 +59539,18 @@ var Files$1 = class Files extends BaseModule {
   async delete(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = deleteFileParametersToMldev(params);
-      path16 = formatMap("files/{file}", body["_url"]);
+      path19 = formatMap("files/{file}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "DELETE",
@@ -58968,18 +59576,18 @@ var Files$1 = class Files extends BaseModule {
   async registerFilesInternal(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = internalRegisterFilesParametersToMldev(params);
-      path16 = formatMap("files:register", body["_url"]);
+      path19 = formatMap("files:register", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -59593,11 +60201,11 @@ var segmentSeparatorRE = /[/\\]/;
 var dotSegmentRE = /^(?:\.|%2e){1,2}$/i;
 var baseOverrideRE = /^(?:[a-zA-Z][a-zA-Z0-9+.-]*:|[/\\]{2})/;
 function hasDotSegment(value) {
-  const path16 = value.replace(ignoredURLCharsRE, "").split(pathEndRE, 1)[0];
-  return (path16 !== null && path16 !== void 0 ? path16 : "").split(segmentSeparatorRE).some((part) => dotSegmentRE.test(part.replace(trimmedURLCharsRE, "")));
+  const path19 = value.replace(ignoredURLCharsRE, "").split(pathEndRE, 1)[0];
+  return (path19 !== null && path19 !== void 0 ? path19 : "").split(segmentSeparatorRE).some((part) => dotSegmentRE.test(part.replace(trimmedURLCharsRE, "")));
 }
-function overridesBaseURL(path16) {
-  return baseOverrideRE.test(path16.replace(ignoredURLCharsRE, "").replace(trimmedURLCharsRE, ""));
+function overridesBaseURL(path19) {
+  return baseOverrideRE.test(path19.replace(ignoredURLCharsRE, "").replace(trimmedURLCharsRE, ""));
 }
 function isBlankSegment(value) {
   return value.replace(trimmedURLCharsRE, "") === "";
@@ -59611,7 +60219,7 @@ function pathToFunc(pathPattern, options) {
   return function buildURLPath(params = {}) {
     const leadingContributors = [];
     let leadingSegmentFound = false;
-    const path16 = pathPattern.split("/").map((segment) => {
+    const path19 = pathPattern.split("/").map((segment) => {
       const contributors = [];
       const rendered = segment.replace(paramRE, function(_, placeholder) {
         if (!hasOwn.call(params, placeholder)) {
@@ -59639,10 +60247,10 @@ function pathToFunc(pathPattern, options) {
       }
       return rendered;
     }).join("/").replace(/^\/+/, "");
-    if ((options === null || options === void 0 ? void 0 : options.rejectDotSegments) && leadingContributors.length > 0 && overridesBaseURL(path16)) {
+    if ((options === null || options === void 0 ? void 0 : options.rejectDotSegments) && leadingContributors.length > 0 && overridesBaseURL(path19)) {
       throw parameterError(leadingContributors, "must not start the path with a URL scheme or '//'");
     }
-    return path16;
+    return path19;
   };
 }
 var ServerList = [
@@ -61000,16 +61608,16 @@ var ClientSDK = class {
   }
   _createRequest(context, conf, options) {
     var _a2, _b, _c, _d, _e;
-    const { method, path: path16, query, headers: opHeaders, security } = conf;
+    const { method, path: path19, query, headers: opHeaders, security } = conf;
     const base = (_a2 = conf.baseURL) !== null && _a2 !== void 0 ? _a2 : this._baseURL;
     if (!base) {
       return ERR(new InvalidRequestError("No base URL provided for operation"));
     }
     const baseURL = new URL(base);
     let reqURL;
-    if (path16) {
+    if (path19) {
       baseURL.pathname = baseURL.pathname.replace(/\/+$/, "") + "/";
-      reqURL = new URL(path16, baseURL);
+      reqURL = new URL(path19, baseURL);
       if (!reqURL.search && baseURL.search) {
         reqURL.search = baseURL.search;
       }
@@ -61633,7 +62241,7 @@ async function $do$J(client, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -61664,7 +62272,7 @@ async function $do$J(client, body, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -61712,7 +62320,7 @@ async function $do$I(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -61742,7 +62350,7 @@ async function $do$I(client, id, api_version, options) {
     security: requestSecurity,
     method: "DELETE",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -61790,7 +62398,7 @@ async function $do$H(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -61820,7 +62428,7 @@ async function $do$H(client, id, api_version, options) {
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -61866,7 +62474,7 @@ async function $do$G(client, api_version, page_size, page_token, template, optio
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const query = encodeFormQuery({
     "page_size": payload === null || payload === void 0 ? void 0 : payload.page_size,
     "page_token": payload === null || payload === void 0 ? void 0 : payload.page_token,
@@ -61901,7 +62509,7 @@ async function $do$G(client, api_version, page_size, page_token, template, optio
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     query,
     body,
@@ -61952,7 +62560,7 @@ async function $do$F(client, id, body, api_version, update_mask, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const query = encodeFormQuery({
     "update_mask": payload.update_mask
   });
@@ -61986,7 +62594,7 @@ async function $do$F(client, id, body, api_version, update_mask, options) {
     security: requestSecurity,
     method: "PATCH",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     query,
     body: body$,
@@ -62031,7 +62639,7 @@ async function $do$E(client, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -62062,7 +62670,7 @@ async function $do$E(client, body, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -62110,7 +62718,7 @@ async function $do$D(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -62140,7 +62748,7 @@ async function $do$D(client, id, api_version, options) {
     security: requestSecurity,
     method: "DELETE",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -62188,7 +62796,7 @@ async function $do$C(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -62218,7 +62826,7 @@ async function $do$C(client, id, api_version, options) {
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -62263,7 +62871,7 @@ async function $do$B(client, api_version, page_size, page_token, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const query = encodeFormQuery({
     "page_size": payload === null || payload === void 0 ? void 0 : payload.page_size,
     "page_token": payload === null || payload === void 0 ? void 0 : payload.page_token
@@ -62297,7 +62905,7 @@ async function $do$B(client, api_version, page_size, page_token, options) {
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     query,
     body,
@@ -62348,7 +62956,7 @@ async function $do$A(client, id, body, api_version, update_mask, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const query = encodeFormQuery({
     "update_mask": payload.update_mask
   });
@@ -62382,7 +62990,7 @@ async function $do$A(client, id, body, api_version, update_mask, options) {
     security: requestSecurity,
     method: "PATCH",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     query,
     body: body$,
@@ -62499,7 +63107,7 @@ async function $do$z(client, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -62530,7 +63138,7 @@ async function $do$z(client, body, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -62578,7 +63186,7 @@ async function $do$y(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -62608,7 +63216,7 @@ async function $do$y(client, id, api_version, options) {
     security: requestSecurity,
     method: "DELETE",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -62656,7 +63264,7 @@ async function $do$x(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -62686,7 +63294,7 @@ async function $do$x(client, id, api_version, options) {
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -62731,7 +63339,7 @@ async function $do$w(client, api_version, page_size, page_token, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const query = encodeFormQuery({
     "page_size": payload === null || payload === void 0 ? void 0 : payload.page_size,
     "page_token": payload === null || payload === void 0 ? void 0 : payload.page_token
@@ -62765,7 +63373,7 @@ async function $do$w(client, api_version, page_size, page_token, options) {
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     query,
     body,
@@ -62816,7 +63424,7 @@ async function $do$v(client, id, body, api_version, update_mask, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const query = encodeFormQuery({
     "update_mask": payload.update_mask
   });
@@ -62850,7 +63458,7 @@ async function $do$v(client, id, body, api_version, update_mask, options) {
     security: requestSecurity,
     method: "PATCH",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     query,
     body: body$,
@@ -62929,7 +63537,7 @@ async function $do$u(client, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -62960,7 +63568,7 @@ async function $do$u(client, body, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -63013,7 +63621,7 @@ async function $do$t(client, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -63044,7 +63652,7 @@ async function $do$t(client, body, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -63092,7 +63700,7 @@ async function $do$s(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -63122,7 +63730,7 @@ async function $do$s(client, id, api_version, options) {
     security: requestSecurity,
     method: "DELETE",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -63170,7 +63778,7 @@ async function $do$r(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -63200,7 +63808,7 @@ async function $do$r(client, id, api_version, options) {
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -63246,7 +63854,7 @@ async function $do$q(client, api_version, mode, page_size, page_token, options) 
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const query = encodeFormQuery({
     "mode": payload === null || payload === void 0 ? void 0 : payload.mode,
     "page_size": payload === null || payload === void 0 ? void 0 : payload.page_size,
@@ -63281,7 +63889,7 @@ async function $do$q(client, api_version, mode, page_size, page_token, options) 
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     query,
     body,
@@ -63308,14 +63916,14 @@ async function $do$q(client, api_version, mode, page_size, page_token, options) 
   }
   return [result, { status: "complete", request: req, response }];
 }
-function environmentsFilesList(client, environment, path16, api_version, page_size, page_token, recursive, options) {
-  return new APIPromise($do$p(client, environment, path16, api_version, page_size, page_token, recursive, options));
+function environmentsFilesList(client, environment, path19, api_version, page_size, page_token, recursive, options) {
+  return new APIPromise($do$p(client, environment, path19, api_version, page_size, page_token, recursive, options));
 }
-async function $do$p(client, environment, path16, api_version, page_size, page_token, recursive, options) {
+async function $do$p(client, environment, path19, api_version, page_size, page_token, recursive, options) {
   var _a2, _b, _c;
   const input = {
     environment,
-    path: path16,
+    path: path19,
     api_version,
     page_size,
     page_token,
@@ -63404,18 +64012,18 @@ var Files2 = class extends ClientSDK {
   /**
    * Retrieves file metadata or directory contents from an environment's snapshot. To download file content, use the download URL returned in the response.
    */
-  list(environment, path16, params, options) {
-    return unwrapAsAPIPromise(environmentsFilesList(this, environment, path16, params === null || params === void 0 ? void 0 : params.api_version, params === null || params === void 0 ? void 0 : params.page_size, params === null || params === void 0 ? void 0 : params.page_token, params === null || params === void 0 ? void 0 : params.recursive, options));
+  list(environment, path19, params, options) {
+    return unwrapAsAPIPromise(environmentsFilesList(this, environment, path19, params === null || params === void 0 ? void 0 : params.api_version, params === null || params === void 0 ? void 0 : params.page_size, params === null || params === void 0 ? void 0 : params.page_token, params === null || params === void 0 ? void 0 : params.recursive, options));
   }
 };
-function environmentsInternalStartUpload(client, environment, path16, x_goog_upload_command, x_goog_upload_header_content_length, x_goog_upload_header_content_type, x_goog_upload_protocol, api_version, extract, overwrite, options) {
-  return new APIPromise($do$o(client, environment, path16, x_goog_upload_command, x_goog_upload_header_content_length, x_goog_upload_header_content_type, x_goog_upload_protocol, api_version, extract, overwrite, options));
+function environmentsInternalStartUpload(client, environment, path19, x_goog_upload_command, x_goog_upload_header_content_length, x_goog_upload_header_content_type, x_goog_upload_protocol, api_version, extract, overwrite, options) {
+  return new APIPromise($do$o(client, environment, path19, x_goog_upload_command, x_goog_upload_header_content_length, x_goog_upload_header_content_type, x_goog_upload_protocol, api_version, extract, overwrite, options));
 }
-async function $do$o(client, environment, path16, x_goog_upload_command, x_goog_upload_header_content_length, x_goog_upload_header_content_type, x_goog_upload_protocol, api_version, extract, overwrite, options) {
+async function $do$o(client, environment, path19, x_goog_upload_command, x_goog_upload_header_content_length, x_goog_upload_header_content_type, x_goog_upload_protocol, api_version, extract, overwrite, options) {
   var _a2, _b, _c;
   const input = {
     environment,
-    path: path16,
+    path: path19,
     "X-Goog-Upload-Command": x_goog_upload_command,
     "X-Goog-Upload-Header-Content-Length": x_goog_upload_header_content_length,
     "X-Goog-Upload-Header-Content-Type": x_goog_upload_header_content_type,
@@ -63520,8 +64128,8 @@ var Internal = class extends ClientSDK {
    * Upload the file bytes to the URL returned in the `X-Goog-Upload-URL`
    * response header, using the resumable upload protocol.
    */
-  startUpload(environment, path16, params, options) {
-    return unwrapAsAPIPromise(environmentsInternalStartUpload(this, environment, path16, params["X-Goog-Upload-Command"], params["X-Goog-Upload-Header-Content-Length"], params["X-Goog-Upload-Header-Content-Type"], params["X-Goog-Upload-Protocol"], params.api_version, params.extract, params.overwrite, options));
+  startUpload(environment, path19, params, options) {
+    return unwrapAsAPIPromise(environmentsInternalStartUpload(this, environment, path19, params["X-Goog-Upload-Command"], params["X-Goog-Upload-Header-Content-Length"], params["X-Goog-Upload-Header-Content-Type"], params["X-Goog-Upload-Protocol"], params.api_version, params.extract, params.overwrite, options));
   }
 };
 var Environments = class extends ClientSDK {
@@ -63660,7 +64268,7 @@ async function $do$n(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -63690,7 +64298,7 @@ async function $do$n(client, id, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -63737,7 +64345,7 @@ async function $do$m(client, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: ((_b = input === null || input === void 0 ? void 0 : input.body) === null || _b === void 0 ? void 0 : _b.stream) ? "text/event-stream" : "application/json"
@@ -63768,7 +64376,7 @@ async function $do$m(client, body, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -63822,7 +64430,7 @@ async function $do$l(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -63852,7 +64460,7 @@ async function $do$l(client, id, api_version, options) {
     security: requestSecurity,
     method: "DELETE",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -63906,7 +64514,7 @@ async function $do$k(client, id, api_version, include_input, last_event_id, stre
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const query = encodeFormQuery({
     "include_input": payload.include_input,
     "last_event_id": payload.last_event_id,
@@ -63941,7 +64549,7 @@ async function $do$k(client, id, api_version, include_input, last_event_id, stre
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     query,
     body,
@@ -63997,7 +64605,7 @@ async function $do$j(client, interaction_id, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -64028,7 +64636,7 @@ async function $do$j(client, interaction_id, body, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -64081,7 +64689,7 @@ async function $do$i(client, interaction_id, auth_token, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -64111,7 +64719,7 @@ async function $do$i(client, interaction_id, auth_token, api_version, options) {
     security: requestSecurity,
     method: "DELETE",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -64196,7 +64804,7 @@ async function $do$h(client, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -64227,7 +64835,7 @@ async function $do$h(client, body, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -64275,7 +64883,7 @@ async function $do$g(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -64305,7 +64913,7 @@ async function $do$g(client, id, api_version, options) {
     security: requestSecurity,
     method: "DELETE",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -64353,7 +64961,7 @@ async function $do$f(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -64383,7 +64991,7 @@ async function $do$f(client, id, api_version, options) {
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -64433,7 +65041,7 @@ async function $do$e(client, trigger_id, api_version, page_size, page_token, opt
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const query = encodeFormQuery({
     "page_size": payload.page_size,
     "page_token": payload.page_token
@@ -64467,7 +65075,7 @@ async function $do$e(client, trigger_id, api_version, page_size, page_token, opt
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     query,
     body,
@@ -64514,7 +65122,7 @@ async function $do$d(client, api_version, filter, page_size, page_token, options
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const query = encodeFormQuery({
     "filter": payload === null || payload === void 0 ? void 0 : payload.filter,
     "page_size": payload === null || payload === void 0 ? void 0 : payload.page_size,
@@ -64549,7 +65157,7 @@ async function $do$d(client, api_version, filter, page_size, page_token, options
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     query,
     body,
@@ -64598,7 +65206,7 @@ async function $do$c(client, trigger_id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -64628,7 +65236,7 @@ async function $do$c(client, trigger_id, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -64677,7 +65285,7 @@ async function $do$b(client, id, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -64708,7 +65316,7 @@ async function $do$b(client, id, body, api_version, options) {
     security: requestSecurity,
     method: "PATCH",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -64799,7 +65407,7 @@ async function $do$a(client, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -64830,7 +65438,7 @@ async function $do$a(client, body, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -64878,7 +65486,7 @@ async function $do$9(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -64908,7 +65516,7 @@ async function $do$9(client, id, api_version, options) {
     security: requestSecurity,
     method: "DELETE",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -64956,7 +65564,7 @@ async function $do$8(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -64986,7 +65594,7 @@ async function $do$8(client, id, api_version, options) {
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -65040,7 +65648,7 @@ async function $do$7(client, api_version, accent, contexts, gender, language_cod
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const query = encodeFormQuery({
     "accent": payload === null || payload === void 0 ? void 0 : payload.accent,
     "context": payload === null || payload === void 0 ? void 0 : payload.contexts,
@@ -65083,7 +65691,7 @@ async function $do$7(client, api_version, accent, contexts, gender, language_cod
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     query,
     body,
@@ -65160,7 +65768,7 @@ async function $do$6(client, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -65191,7 +65799,7 @@ async function $do$6(client, body, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -65239,7 +65847,7 @@ async function $do$5(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -65269,7 +65877,7 @@ async function $do$5(client, id, api_version, options) {
     security: requestSecurity,
     method: "DELETE",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -65317,7 +65925,7 @@ async function $do$4(client, id, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     Accept: "application/json"
   }));
@@ -65347,7 +65955,7 @@ async function $do$4(client, id, api_version, options) {
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body,
     userAgent: client._options.user_agent,
@@ -65392,7 +66000,7 @@ async function $do$3(client, api_version, page_size, page_token, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const query = encodeFormQuery({
     "page_size": payload === null || payload === void 0 ? void 0 : payload.page_size,
     "page_token": payload === null || payload === void 0 ? void 0 : payload.page_token
@@ -65426,7 +66034,7 @@ async function $do$3(client, api_version, page_size, page_token, options) {
     security: requestSecurity,
     method: "GET",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     query,
     body,
@@ -65476,7 +66084,7 @@ async function $do$2(client, id, api_version, body, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -65507,7 +66115,7 @@ async function $do$2(client, id, api_version, body, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -65556,7 +66164,7 @@ async function $do$1(client, id, body, api_version, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
     Accept: "application/json"
@@ -65587,7 +66195,7 @@ async function $do$1(client, id, body, api_version, options) {
     security: requestSecurity,
     method: "POST",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     body: body$,
     userAgent: client._options.user_agent,
@@ -65637,7 +66245,7 @@ async function $do(client, id, body, api_version, update_mask, options) {
   if (!pathResult.ok) {
     return [pathResult, { status: "invalid" }];
   }
-  const path16 = pathResult.value;
+  const path19 = pathResult.value;
   const query = encodeFormQuery({
     "update_mask": payload.update_mask
   });
@@ -65671,7 +66279,7 @@ async function $do(client, id, body, api_version, update_mask, options) {
     security: requestSecurity,
     method: "PATCH",
     baseURL: options === null || options === void 0 ? void 0 : options.server_url,
-    path: path16,
+    path: path19,
     headers,
     query,
     body: body$,
@@ -66413,8 +67021,8 @@ var GeminiNextGenEnvironmentFiles = class {
       try {
         const req = globalThis.require;
         if (req) {
-          const fs13 = req("fs");
-          buffer = fs13.readFileSync(params.file);
+          const fs15 = req("fs");
+          buffer = fs15.readFileSync(params.file);
         }
       } catch (_j) {
       }
@@ -66422,8 +67030,8 @@ var GeminiNextGenEnvironmentFiles = class {
         try {
           const mod = (_b = (_a2 = globalThis.process.mainModule) === null || _a2 === void 0 ? void 0 : _a2.require) !== null && _b !== void 0 ? _b : globalThis.require;
           if (mod) {
-            const fs13 = mod("fs");
-            buffer = fs13.readFileSync(params.file);
+            const fs15 = mod("fs");
+            buffer = fs15.readFileSync(params.file);
           }
         } catch (_k) {
         }
@@ -72098,15 +72706,15 @@ var ApiClient = class {
       throw new Error("HTTP options are not correctly set.");
     }
   }
-  resolveApiVersionInPath(path16, apiVersion) {
+  resolveApiVersionInPath(path19, apiVersion) {
     const placeholder = "{api_version}";
     if (apiVersion !== "") {
-      return path16.replaceAll(placeholder, apiVersion);
+      return path19.replaceAll(placeholder, apiVersion);
     }
-    return path16.replaceAll(`${placeholder}/`, "").replaceAll(`/${placeholder}`, "").replaceAll(placeholder, "");
+    return path19.replaceAll(`${placeholder}/`, "").replaceAll(`/${placeholder}`, "").replaceAll(placeholder, "");
   }
-  constructUrl(path16, httpOptions, prependProjectLocation) {
-    if (path16.includes("{api_version}")) {
+  constructUrl(path19, httpOptions, prependProjectLocation) {
+    if (path19.includes("{api_version}")) {
       if (!httpOptions || httpOptions.baseUrl === void 0 || httpOptions.apiVersion === void 0) {
         throw new Error("HTTP options are not correctly set.");
       }
@@ -72115,7 +72723,7 @@ var ApiClient = class {
       if (prependProjectLocation) {
         urlElement2.push(this.getBaseResourcePath());
       }
-      const resolvedPath = this.resolveApiVersionInPath(path16, httpOptions.apiVersion);
+      const resolvedPath = this.resolveApiVersionInPath(path19, httpOptions.apiVersion);
       if (resolvedPath !== "") {
         urlElement2.push(resolvedPath);
       }
@@ -72125,8 +72733,8 @@ var ApiClient = class {
     if (prependProjectLocation) {
       urlElement.push(this.getBaseResourcePath());
     }
-    if (path16 !== "") {
-      urlElement.push(path16);
+    if (path19 !== "") {
+      urlElement.push(path19);
     }
     const url = new URL(`${urlElement.join("/")}`);
     return url;
@@ -72428,13 +73036,13 @@ var ApiClient = class {
     if (mimeType === void 0 || mimeType === "") {
       throw new Error("Can not determine mimeType. Please provide mimeType in the config.");
     }
-    const path16 = `upload/{api_version}/${fileSearchStoreName}:uploadToFileSearchStore`;
+    const path19 = `upload/{api_version}/${fileSearchStoreName}:uploadToFileSearchStore`;
     const fileName = this.getFileName(file);
     const body = {};
     if (config != null) {
       uploadToFileSearchStoreConfigToMldev(config, body);
     }
-    const uploadUrl = await this.fetchUploadUrl(path16, sizeBytes, mimeType, fileName, body, config === null || config === void 0 ? void 0 : config.httpOptions);
+    const uploadUrl = await this.fetchUploadUrl(path19, sizeBytes, mimeType, fileName, body, config === null || config === void 0 ? void 0 : config.httpOptions);
     return uploader.uploadToFileSearchStore(file, uploadUrl, this);
   }
   /**
@@ -72447,11 +73055,11 @@ var ApiClient = class {
     const downloader = this.clientOptions.downloader;
     await downloader.download(params, this);
   }
-  async fetchUploadUrl(path16, sizeBytes, mimeType, fileName, body, configHttpOptions) {
+  async fetchUploadUrl(path19, sizeBytes, mimeType, fileName, body, configHttpOptions) {
     var _a2;
     const httpOptions = Object.assign(Object.assign({}, configHttpOptions), { headers: Object.assign(Object.assign(Object.assign({}, configHttpOptions === null || configHttpOptions === void 0 ? void 0 : configHttpOptions.headers), { "Content-Type": "application/json", "X-Goog-Upload-Protocol": "resumable", "X-Goog-Upload-Command": "start", "X-Goog-Upload-Header-Content-Length": `${sizeBytes}`, "X-Goog-Upload-Header-Content-Type": `${mimeType}` }), fileName ? { "X-Goog-Upload-File-Name": fileName } : {}) });
     const httpResponse = await this.request({
-      path: path16,
+      path: path19,
       body: JSON.stringify(body),
       httpMethod: "POST",
       httpOptions
@@ -74244,16 +74852,16 @@ var Models = class _Models extends BaseModule {
   async generateContentInternal(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = generateContentParametersToVertex(this.apiClient, params);
-      path16 = formatMap("{model}:generateContent", body["_url"]);
+      path19 = formatMap("{model}:generateContent", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -74276,12 +74884,12 @@ var Models = class _Models extends BaseModule {
       });
     } else {
       const body = generateContentParametersToMldev(this.apiClient, params);
-      path16 = formatMap("{model}:generateContent", body["_url"]);
+      path19 = formatMap("{model}:generateContent", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -74307,17 +74915,17 @@ var Models = class _Models extends BaseModule {
   async generateContentStreamInternal(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = generateContentParametersToVertex(this.apiClient, params);
-      path16 = formatMap("{model}:streamGenerateContent?alt=sse", body["_url"]);
+      path19 = formatMap("{model}:streamGenerateContent?alt=sse", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       const apiClient = this.apiClient;
       response = apiClient.requestStream({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -74353,13 +74961,13 @@ var Models = class _Models extends BaseModule {
       });
     } else {
       const body = generateContentParametersToMldev(this.apiClient, params);
-      path16 = formatMap("{model}:streamGenerateContent?alt=sse", body["_url"]);
+      path19 = formatMap("{model}:streamGenerateContent?alt=sse", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       const apiClient = this.apiClient;
       response = apiClient.requestStream({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -74419,7 +75027,7 @@ var Models = class _Models extends BaseModule {
   async embedContentInternal(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = embedContentParametersPrivateToVertex(this.apiClient, params, params);
@@ -74429,12 +75037,12 @@ var Models = class _Models extends BaseModule {
       } else if (params.embeddingApiType === EmbeddingApiType.EMBED_CONTENT) {
         endpointUrl = "{model}:embedContent";
       }
-      path16 = formatMap(endpointUrl, body["_url"]);
+      path19 = formatMap(endpointUrl, body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -74457,12 +75065,12 @@ var Models = class _Models extends BaseModule {
       });
     } else {
       const body = embedContentParametersPrivateToMldev(this.apiClient, params);
-      path16 = formatMap("{model}:batchEmbedContents", body["_url"]);
+      path19 = formatMap("{model}:batchEmbedContents", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -74491,16 +75099,16 @@ var Models = class _Models extends BaseModule {
   async generateImagesInternal(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = generateImagesParametersToVertex(this.apiClient, params);
-      path16 = formatMap("{model}:predict", body["_url"]);
+      path19 = formatMap("{model}:predict", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -74531,16 +75139,16 @@ var Models = class _Models extends BaseModule {
   async editImageInternal(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = editImageParametersInternalToVertex(this.apiClient, params);
-      path16 = formatMap("{model}:predict", body["_url"]);
+      path19 = formatMap("{model}:predict", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -74571,16 +75179,16 @@ var Models = class _Models extends BaseModule {
   async upscaleImageInternal(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = upscaleImageAPIParametersInternalToVertex(this.apiClient, params);
-      path16 = formatMap("{model}:predict", body["_url"]);
+      path19 = formatMap("{model}:predict", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -74632,16 +75240,16 @@ var Models = class _Models extends BaseModule {
   async recontextImage(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = recontextImageParametersToVertex(this.apiClient, params);
-      path16 = formatMap("{model}:predict", body["_url"]);
+      path19 = formatMap("{model}:predict", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -74683,16 +75291,16 @@ var Models = class _Models extends BaseModule {
   async segmentImage(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = segmentImageParametersToVertex(this.apiClient, params);
-      path16 = formatMap("{model}:predict", body["_url"]);
+      path19 = formatMap("{model}:predict", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -74722,16 +75330,16 @@ var Models = class _Models extends BaseModule {
   async get(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = getModelParametersToVertex(this.apiClient, params);
-      path16 = formatMap("{name}", body["_url"]);
+      path19 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -74746,12 +75354,12 @@ var Models = class _Models extends BaseModule {
       });
     } else {
       const body = getModelParametersToMldev(this.apiClient, params);
-      path16 = formatMap("{name}", body["_url"]);
+      path19 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -74769,16 +75377,16 @@ var Models = class _Models extends BaseModule {
   async listInternal(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = listModelsParametersToVertex(this.apiClient, params);
-      path16 = formatMap("{models_url}", body["_url"]);
+      path19 = formatMap("{models_url}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -74801,12 +75409,12 @@ var Models = class _Models extends BaseModule {
       });
     } else {
       const body = listModelsParametersToMldev(this.apiClient, params);
-      path16 = formatMap("{models_url}", body["_url"]);
+      path19 = formatMap("{models_url}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -74849,16 +75457,16 @@ var Models = class _Models extends BaseModule {
   async update(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = updateModelParametersToVertex(this.apiClient, params);
-      path16 = formatMap("{model}", body["_url"]);
+      path19 = formatMap("{model}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "PATCH",
@@ -74873,12 +75481,12 @@ var Models = class _Models extends BaseModule {
       });
     } else {
       const body = updateModelParametersToMldev(this.apiClient, params);
-      path16 = formatMap("{name}", body["_url"]);
+      path19 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "PATCH",
@@ -74907,16 +75515,16 @@ var Models = class _Models extends BaseModule {
   async delete(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = deleteModelParametersToVertex(this.apiClient, params);
-      path16 = formatMap("{name}", body["_url"]);
+      path19 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "DELETE",
@@ -74939,12 +75547,12 @@ var Models = class _Models extends BaseModule {
       });
     } else {
       const body = deleteModelParametersToMldev(this.apiClient, params);
-      path16 = formatMap("{name}", body["_url"]);
+      path19 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "DELETE",
@@ -74986,16 +75594,16 @@ var Models = class _Models extends BaseModule {
   async countTokens(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = countTokensParametersToVertex(this.apiClient, params);
-      path16 = formatMap("{model}:countTokens", body["_url"]);
+      path19 = formatMap("{model}:countTokens", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -75018,12 +75626,12 @@ var Models = class _Models extends BaseModule {
       });
     } else {
       const body = countTokensParametersToMldev(this.apiClient, params);
-      path16 = formatMap("{model}:countTokens", body["_url"]);
+      path19 = formatMap("{model}:countTokens", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -75067,16 +75675,16 @@ var Models = class _Models extends BaseModule {
   async computeTokens(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = computeTokensParametersToVertex(this.apiClient, params);
-      path16 = formatMap("{model}:computeTokens", body["_url"]);
+      path19 = formatMap("{model}:computeTokens", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -75107,16 +75715,16 @@ var Models = class _Models extends BaseModule {
   async generateVideosInternal(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = generateVideosParametersToVertex(this.apiClient, params);
-      path16 = formatMap("{model}:predictLongRunning", body["_url"]);
+      path19 = formatMap("{model}:predictLongRunning", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -75223,16 +75831,16 @@ var Operations = class extends BaseModule {
   async getVideosOperationInternal(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = getOperationParametersToVertex(params);
-      path16 = formatMap("{operationName}", body["_url"]);
+      path19 = formatMap("{operationName}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -75244,12 +75852,12 @@ var Operations = class extends BaseModule {
       return response;
     } else {
       const body = getOperationParametersToMldev(params);
-      path16 = formatMap("{operationName}", body["_url"]);
+      path19 = formatMap("{operationName}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -75264,16 +75872,16 @@ var Operations = class extends BaseModule {
   async fetchPredictVideosOperationInternal(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = fetchPredictOperationParametersToVertex(params);
-      path16 = formatMap("{resourceName}:fetchPredictOperation", body["_url"]);
+      path19 = formatMap("{resourceName}:fetchPredictOperation", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -75966,20 +76574,20 @@ var Tokens = class extends BaseModule {
   async create(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("The client.tokens.create method is only supported by the Gemini Developer API.");
     } else {
       const body = createAuthTokenParametersToMldev(this.apiClient, params);
-      path16 = formatMap("auth_tokens", body["_url"]);
+      path19 = formatMap("auth_tokens", body["_url"]);
       queryParams = body["_query"];
       delete body["config"];
       delete body["_url"];
       delete body["_query"];
       const transformedBody = convertBidiSetupToTokenSetup(body, params.config);
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(transformedBody),
         httpMethod: "POST",
@@ -76089,18 +76697,18 @@ var Documents = class extends BaseModule {
   async get(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = getDocumentParametersToMldev(params);
-      path16 = formatMap("{name}", body["_url"]);
+      path19 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -76121,18 +76729,18 @@ var Documents = class extends BaseModule {
    */
   async delete(params) {
     var _a2, _b;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = deleteDocumentParametersToMldev(params);
-      path16 = formatMap("{name}", body["_url"]);
+      path19 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       await this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "DELETE",
@@ -76144,18 +76752,18 @@ var Documents = class extends BaseModule {
   async listInternal(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = listDocumentsParametersToMldev(params);
-      path16 = formatMap("{parent}/documents", body["_url"]);
+      path19 = formatMap("{parent}/documents", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -76272,18 +76880,18 @@ var FileSearchStores = class extends BaseModule {
   async create(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = createFileSearchStoreParametersToMldev(this.apiClient, params);
-      path16 = formatMap("fileSearchStores", body["_url"]);
+      path19 = formatMap("fileSearchStores", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -76306,18 +76914,18 @@ var FileSearchStores = class extends BaseModule {
   async get(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = getFileSearchStoreParametersToMldev(params);
-      path16 = formatMap("{name}", body["_url"]);
+      path19 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -76338,18 +76946,18 @@ var FileSearchStores = class extends BaseModule {
    */
   async delete(params) {
     var _a2, _b;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = deleteFileSearchStoreParametersToMldev(params);
-      path16 = formatMap("{name}", body["_url"]);
+      path19 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       await this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "DELETE",
@@ -76361,18 +76969,18 @@ var FileSearchStores = class extends BaseModule {
   async listInternal(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = listFileSearchStoresParametersToMldev(params);
-      path16 = formatMap("fileSearchStores", body["_url"]);
+      path19 = formatMap("fileSearchStores", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -76392,18 +77000,18 @@ var FileSearchStores = class extends BaseModule {
   async uploadToFileSearchStoreInternal(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = uploadToFileSearchStoreParametersToMldev(params);
-      path16 = formatMap("upload/{api_version}/{file_search_store_name}:uploadToFileSearchStore", body["_url"]);
+      path19 = formatMap("upload/{api_version}/{file_search_store_name}:uploadToFileSearchStore", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -76431,18 +77039,18 @@ var FileSearchStores = class extends BaseModule {
   async importFile(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = importFileParametersToMldev(params);
-      path16 = formatMap("{file_search_store_name}:importFile", body["_url"]);
+      path19 = formatMap("{file_search_store_name}:importFile", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -78220,16 +78828,16 @@ var Tunings = class extends BaseModule {
   async getInternal(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = getTuningJobParametersToVertex(params);
-      path16 = formatMap("{name}", body["_url"]);
+      path19 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -78250,12 +78858,12 @@ var Tunings = class extends BaseModule {
       });
     } else {
       const body = getTuningJobParametersToMldev(params);
-      path16 = formatMap("{name}", body["_url"]);
+      path19 = formatMap("{name}", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -78279,16 +78887,16 @@ var Tunings = class extends BaseModule {
   async listInternal(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = listTuningJobsParametersToVertex(params);
-      path16 = formatMap("tuningJobs", body["_url"]);
+      path19 = formatMap("tuningJobs", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "GET",
@@ -78327,16 +78935,16 @@ var Tunings = class extends BaseModule {
   async cancel(params) {
     var _a2, _b, _c, _d;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = cancelTuningJobParametersToVertex(params);
-      path16 = formatMap("{name}:cancel", body["_url"]);
+      path19 = formatMap("{name}:cancel", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -78359,12 +78967,12 @@ var Tunings = class extends BaseModule {
       });
     } else {
       const body = cancelTuningJobParametersToMldev(params);
-      path16 = formatMap("{name}:cancel", body["_url"]);
+      path19 = formatMap("{name}:cancel", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -78390,16 +78998,16 @@ var Tunings = class extends BaseModule {
   async tuneInternal(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = createTuningJobParametersPrivateToVertex(params, params);
-      path16 = formatMap("tuningJobs", body["_url"]);
+      path19 = formatMap("tuningJobs", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -78425,18 +79033,18 @@ var Tunings = class extends BaseModule {
   async tuneMldevInternal(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       throw new Error("This method is only supported by the Gemini Developer API.");
     } else {
       const body = createTuningJobParametersPrivateToMldev(params);
-      path16 = formatMap("tunedModels", body["_url"]);
+      path19 = formatMap("tunedModels", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -78460,16 +79068,16 @@ var Tunings = class extends BaseModule {
   async validateReward(params) {
     var _a2, _b;
     let response;
-    let path16 = "";
+    let path19 = "";
     let queryParams = {};
     if (this.apiClient.isVertexAI()) {
       const body = validateRewardParametersToVertex(params);
-      path16 = formatMap("{parent}/tuningJobs:validateReinforcementTuningReward", body["_url"]);
+      path19 = formatMap("{parent}/tuningJobs:validateReinforcementTuningReward", body["_url"]);
       queryParams = body["_query"];
       delete body["_url"];
       delete body["_query"];
       response = this.apiClient.request({
-        path: path16,
+        path: path19,
         queryParams,
         body: JSON.stringify(body),
         httpMethod: "POST",
@@ -81559,6 +82167,8 @@ function queryRelatedKnowledge(projectId, opts) {
 
 // server/terminal.ts
 var import_node_child_process5 = require("node:child_process");
+var import_node_fs10 = __toESM(require("node:fs"), 1);
+var import_node_path11 = __toESM(require("node:path"), 1);
 
 // server/streamHub.ts
 var MAX_BUFFERED_EVENTS = 600;
@@ -81707,9 +82317,31 @@ function attachSseResponse(streamId, res, lastEventId = 0) {
 }
 
 // server/terminal.ts
+var MAX_DB_OUTPUT_BYTES = 128e3;
+var MAX_OVERFLOW_FILE_BYTES = 2 * 1024 * 1024;
+var DEFAULT_TIMEOUT_MS2 = 6e4;
+var GRACEFUL_KILL_WAIT_MS = 1200;
 var activeProcesses = /* @__PURE__ */ new Map();
 function getTerminalStreamId(logId) {
   return `terminal:${logId}`;
+}
+function getTerminalSessionStreamId(sessionId) {
+  return `term-sess:${sessionId}`;
+}
+function getTerminalOverflowFilePath(logId, stream) {
+  const safeLogId = logId.replace(/[^a-zA-Z0-9_-]/g, "");
+  const dir = import_node_path11.default.join(getDataDir(), "terminal-output");
+  import_node_fs10.default.mkdirSync(dir, { recursive: true });
+  return import_node_path11.default.join(dir, `${safeLogId}.${stream}.log`);
+}
+function emitToTerminalAndSession(logId, terminalSessionId, event, data) {
+  emitStreamEvent(getTerminalStreamId(logId), event, data);
+  if (terminalSessionId) {
+    emitStreamEvent(getTerminalSessionStreamId(terminalSessionId), event, {
+      ...data,
+      terminalSessionId
+    });
+  }
 }
 function commandExists(bin, args = ["--version"]) {
   try {
@@ -81719,44 +82351,70 @@ function commandExists(bin, args = ["--version"]) {
     return false;
   }
 }
-function detectShellCapabilities() {
+var cachedShellCapabilities = null;
+function detectShellCapabilities(forceRefresh = false) {
+  if (!forceRefresh && cachedShellCapabilities && Date.now() - cachedShellCapabilities.at < 3e4) {
+    return cachedShellCapabilities.value;
+  }
   const platform = process.platform;
+  let value;
   if (platform === "win32") {
-    const hasPwsh = commandExists("pwsh.exe", ["-NoLogo", "-NoProfile", "-Command", "$PSVersionTable.PSVersion.ToString()"]);
-    const hasWindowsPowerShell = commandExists("powershell.exe", ["-NoLogo", "-NoProfile", "-Command", "echo ok"]);
+    const hasPwsh = commandExists("pwsh.exe", [
+      "-NoLogo",
+      "-NoProfile",
+      "-Command",
+      "$PSVersionTable.PSVersion.ToString()"
+    ]);
+    const hasWindowsPowerShell = commandExists("powershell.exe", [
+      "-NoLogo",
+      "-NoProfile",
+      "-Command",
+      "echo ok"
+    ]);
+    const hasCmd = commandExists("cmd.exe", ["/d", "/c", "echo ok"]);
     const hasWt = commandExists("wt.exe", ["--version"]);
-    return {
+    value = {
       platform,
-      defaultShell: hasPwsh ? "pwsh" : "powershell",
+      defaultShell: hasPwsh ? "pwsh" : hasWindowsPowerShell ? "powershell" : "cmd",
       availableShells: [
         { id: "powershell", label: "Windows PowerShell", available: hasWindowsPowerShell },
         { id: "pwsh", label: "PowerShell 7 (pwsh)", available: hasPwsh },
-        { id: "cmd", label: "Command Prompt (cmd.exe)", available: true }
+        { id: "cmd", label: "Command Prompt (cmd.exe)", available: hasCmd }
       ],
       windowsTerminalAvailable: hasWt
     };
+  } else {
+    const hasBash = import_node_fs10.default.existsSync("/bin/bash") || commandExists("bash", ["--version"]);
+    const hasSh = import_node_fs10.default.existsSync("/bin/sh") || commandExists("sh", ["-c", "echo ok"]);
+    const hasZsh = import_node_fs10.default.existsSync("/bin/zsh") || import_node_fs10.default.existsSync("/usr/bin/zsh") || commandExists("zsh", ["--version"]);
+    const hasPwsh = commandExists("pwsh", ["--version"]);
+    const availableShells = [
+      { id: "bash", label: "Bash (/bin/bash)", available: hasBash },
+      { id: "sh", label: "POSIX Shell (/bin/sh)", available: hasSh },
+      ...hasZsh ? [{ id: "zsh", label: "Zsh", available: true }] : [],
+      { id: "powershell", label: "PowerShell (pwsh)", available: hasPwsh }
+    ];
+    value = {
+      platform,
+      defaultShell: hasBash ? "bash" : "sh",
+      availableShells,
+      windowsTerminalAvailable: false
+    };
   }
-  return {
-    platform,
-    defaultShell: "bash",
-    availableShells: [
-      { id: "bash", label: "Bash (/bin/bash)", available: true },
-      { id: "sh", label: "POSIX Shell (/bin/sh)", available: true },
-      { id: "powershell", label: "PowerShell (Windows target)", available: commandExists("pwsh") }
-    ],
-    windowsTerminalAvailable: false
-  };
+  cachedShellCapabilities = { at: Date.now(), value };
+  return value;
 }
 function resolveShellInvocation(shell, command, platform = process.platform) {
+  const normalized = (shell || "").trim().toLowerCase();
   if (platform === "win32") {
-    if (shell === "pwsh") {
+    if (normalized === "pwsh" || normalized === "pwsh.exe") {
       return {
         bin: resolvePlatformBinary("pwsh", "win32"),
         args: ["-NoLogo", "-NoProfile", "-Command", command],
         label: "pwsh"
       };
     }
-    if (shell === "cmd") {
+    if (normalized === "cmd" || normalized === "cmd.exe") {
       return {
         bin: resolvePlatformBinary("cmd", "win32"),
         args: ["/d", "/s", "/c", command],
@@ -81769,10 +82427,151 @@ function resolveShellInvocation(shell, command, platform = process.platform) {
       label: "powershell"
     };
   }
-  if (shell === "sh") {
+  if (normalized === "sh") {
     return { bin: "/bin/sh", args: ["-c", command], label: "sh" };
   }
-  return { bin: "/bin/bash", args: ["-lc", command], label: "bash" };
+  if (normalized === "zsh") {
+    const zshBin = import_node_fs10.default.existsSync("/bin/zsh") ? "/bin/zsh" : "zsh";
+    return { bin: zshBin, args: ["-c", command], label: "zsh" };
+  }
+  if (normalized === "pwsh" || normalized === "powershell") {
+    return { bin: "pwsh", args: ["-NoLogo", "-NoProfile", "-Command", command], label: "powershell" };
+  }
+  const bashBin = import_node_fs10.default.existsSync("/bin/bash") ? "/bin/bash" : "bash";
+  return { bin: bashBin, args: ["-lc", command], label: "bash" };
+}
+function resolveWorkspaceCwd(workspaceRoot, rawTarget, baseCwd) {
+  const realRoot = import_node_fs10.default.existsSync(workspaceRoot) ? import_node_fs10.default.realpathSync(workspaceRoot) : import_node_path11.default.resolve(workspaceRoot);
+  if (!rawTarget || !rawTarget.trim() || rawTarget.trim() === "." || rawTarget.trim() === "/") {
+    const base = baseCwd && isPathInsideBoundary(realRoot, baseCwd) ? import_node_path11.default.resolve(baseCwd) : realRoot;
+    if (import_node_fs10.default.existsSync(base) && import_node_fs10.default.statSync(base).isDirectory()) {
+      return import_node_fs10.default.realpathSync(base);
+    }
+    return realRoot;
+  }
+  const trimmed = rawTarget.trim();
+  const effectiveBase = baseCwd && isPathInsideBoundary(realRoot, baseCwd) ? import_node_path11.default.resolve(baseCwd) : realRoot;
+  let candidate;
+  if (import_node_path11.default.isAbsolute(trimmed)) {
+    candidate = import_node_path11.default.resolve(trimmed);
+  } else {
+    candidate = import_node_path11.default.resolve(effectiveBase, trimmed);
+  }
+  if (!isPathInsideBoundary(realRoot, candidate)) {
+    throw new Error("Access denied: working directory escapes authorized workspace root.");
+  }
+  if (!import_node_fs10.default.existsSync(candidate) || !import_node_fs10.default.statSync(candidate).isDirectory()) {
+    const rel = import_node_path11.default.relative(realRoot, candidate);
+    resolveSafeWorkspacePath(realRoot, rel || ".");
+    throw new Error(`Working directory does not exist or is not a directory: "${trimmed}"`);
+  }
+  const realCandidate = import_node_fs10.default.realpathSync(candidate);
+  if (!isPathInsideBoundary(realRoot, realCandidate)) {
+    throw new Error("Access denied: symbolic link working directory escapes authorized workspace root.");
+  }
+  return realCandidate;
+}
+function createTerminalSession(input) {
+  const project = getProjectById(input.projectId);
+  if (!project) throw new Error("Project not found");
+  const caps = detectShellCapabilities();
+  const settings = getProjectSettings(project.id);
+  const preferredShell = input.shell?.trim() || settings.defaultShell || caps.defaultShell;
+  const invocation = resolveShellInvocation(preferredShell, "");
+  const resolvedCwd = resolveWorkspaceCwd(project.rootPath, input.cwd);
+  const existingCount = listTerminalSessions(project.id, { includeClosed: true }).length;
+  const title = input.title?.trim() || `Terminal ${existingCount + 1}`;
+  const session = createTerminalSessionRecord({
+    projectId: project.id,
+    title,
+    shell: invocation.label,
+    cwd: resolvedCwd
+  });
+  const streamId = getTerminalSessionStreamId(session.id);
+  createStreamChannel(streamId, {
+    metadata: { terminalSessionId: session.id, projectId: project.id }
+  });
+  emitStreamEvent(streamId, "terminal_created", {
+    session,
+    projectId: project.id
+  });
+  logActivity(project.id, "terminal", `Created terminal session "${session.title}" (${session.shell})`, "info");
+  return session;
+}
+function updateTerminalSessionCwd(projectId, sessionId, targetPath) {
+  const project = getProjectById(projectId);
+  if (!project) throw new Error("Project not found");
+  const session = assertTerminalSessionBelongsToProject(sessionId, project.id);
+  if (session.status === "closed") {
+    throw new Error("Cannot change directory on a closed terminal session.");
+  }
+  const nextCwd = resolveWorkspaceCwd(project.rootPath, targetPath, session.cwd);
+  const updated = updateTerminalSessionRecord(session.id, { cwd: nextCwd });
+  emitStreamEvent(getTerminalSessionStreamId(session.id), "progress", {
+    terminalSessionId: session.id,
+    cwd: nextCwd,
+    message: `Changed working directory to ${nextCwd}`
+  });
+  return updated;
+}
+function restartTerminalSession(projectId, sessionId, opts) {
+  const project = getProjectById(projectId);
+  if (!project) throw new Error("Project not found");
+  const session = assertTerminalSessionBelongsToProject(sessionId, project.id);
+  if (session.activeLogId && activeProcesses.has(session.activeLogId)) {
+    cancelRunningProcess(session.activeLogId, project.id);
+  }
+  const nextShell = opts?.shell?.trim() ? resolveShellInvocation(opts.shell.trim(), "").label : session.shell;
+  let nextCwd = project.rootPath;
+  try {
+    nextCwd = resolveWorkspaceCwd(project.rootPath, session.cwd);
+  } catch {
+    nextCwd = resolveWorkspaceCwd(project.rootPath);
+  }
+  const updated = updateTerminalSessionRecord(session.id, {
+    title: opts?.title?.trim() || session.title,
+    shell: nextShell,
+    cwd: nextCwd,
+    status: "ready",
+    pid: null,
+    activeLogId: null,
+    closedAt: null
+  });
+  const streamId = getTerminalSessionStreamId(session.id);
+  createStreamChannel(streamId, {
+    metadata: { terminalSessionId: session.id, projectId: project.id }
+  });
+  emitStreamEvent(streamId, "terminal_created", {
+    session: updated,
+    restarted: true,
+    projectId: project.id
+  });
+  logActivity(project.id, "terminal", `Restarted terminal session "${updated.title}"`, "info");
+  return updated;
+}
+function closeTerminalSession(projectId, sessionId) {
+  const project = getProjectById(projectId);
+  if (!project) throw new Error("Project not found");
+  const session = assertTerminalSessionBelongsToProject(sessionId, project.id);
+  if (session.activeLogId && activeProcesses.has(session.activeLogId)) {
+    cancelRunningProcess(session.activeLogId, project.id);
+  }
+  const closedAt = nowIso();
+  const updated = updateTerminalSessionRecord(session.id, {
+    status: "closed",
+    pid: null,
+    activeLogId: null,
+    closedAt
+  });
+  const streamId = getTerminalSessionStreamId(session.id);
+  emitStreamEvent(streamId, "terminal_closed", {
+    terminalSessionId: session.id,
+    projectId: project.id,
+    closedAt
+  });
+  closeStreamChannel(streamId);
+  logActivity(project.id, "terminal", `Closed terminal session "${session.title}"`, "info");
+  return updated;
 }
 function listRunningProcesses(projectId) {
   const result = [];
@@ -81780,7 +82579,10 @@ function listRunningProcesses(projectId) {
     if (!projectId || entry.projectId === projectId) {
       result.push({
         logId: entry.logId,
+        terminalSessionId: entry.terminalSessionId,
         projectId: entry.projectId,
+        pid: entry.pid,
+        cwd: entry.cwd,
         command: entry.command,
         startedAt: entry.startedAt
       });
@@ -81788,103 +82590,412 @@ function listRunningProcesses(projectId) {
   }
   return result;
 }
-function cancelRunningProcess(logId) {
+function cancelRunningProcess(logId, expectedProjectId) {
   const entry = activeProcesses.get(logId);
+  if (expectedProjectId) {
+    if (entry && entry.projectId !== expectedProjectId) {
+      throw new Error("Workspace isolation violation: cannot cancel another project process.");
+    }
+    if (!entry) {
+      const log = getTerminalLogById(logId);
+      if (log && log.projectId !== expectedProjectId) {
+        throw new Error("Workspace isolation violation: cannot cancel another project process.");
+      }
+    }
+  }
   if (!entry) return false;
-  const killed = killChildProcessTree(entry.child);
-  if (!killed) return false;
+  entry.killRequested = true;
+  const killed = killChildProcessTree(entry.child, process.platform, { force: false });
   const forceTimer = setTimeout(() => {
-    if (entry.child.exitCode === null && !entry.child.killed) {
+    if (entry.child.exitCode === null) {
       try {
-        entry.child.kill("SIGKILL");
+        killChildProcessTree(entry.child, process.platform, { force: true });
       } catch {
       }
     }
-  }, 1500);
+  }, GRACEFUL_KILL_WAIT_MS);
   forceTimer.unref?.();
   const finishedAt = nowIso();
   const durationMs = Math.max(0, Date.now() - entry.startedAtMs);
   const db = getDb();
-  db.prepare(
-    `UPDATE terminal_logs SET status = 'cancelled', finished_at = ? WHERE id = ?`
-  ).run(finishedAt, logId);
+  try {
+    db.prepare(
+      `UPDATE terminal_logs SET status = 'cancelled', duration_ms = ?, finished_at = ?, pid = NULL WHERE id = ?`
+    ).run(durationMs, finishedAt, logId);
+    if (entry.terminalSessionId) {
+      const sess = getTerminalSessionById(entry.terminalSessionId);
+      if (sess && sess.status !== "closed") {
+        updateTerminalSessionRecord(entry.terminalSessionId, {
+          status: "ready",
+          pid: null,
+          activeLogId: null
+        });
+      }
+    }
+  } catch {
+  }
   activeProcesses.delete(logId);
-  const streamId = getTerminalStreamId(logId);
-  emitStreamEvent(streamId, "cancelled", {
+  const cancelPayload = {
     logId,
+    terminalSessionId: entry.terminalSessionId,
+    projectId: entry.projectId,
+    pid: entry.pid,
     status: "cancelled",
     exitCode: null,
     durationMs,
     finishedAt
+  };
+  emitToTerminalAndSession(logId, entry.terminalSessionId, "command_cancelled", cancelPayload);
+  emitToTerminalAndSession(logId, entry.terminalSessionId, "process_terminated", {
+    ...cancelPayload,
+    reason: "cancelled"
   });
-  closeStreamChannel(streamId);
-  logActivity(entry.projectId, "terminal", `Cancelled process: ${redactSecrets(entry.command)}`, "warning");
-  return true;
+  emitToTerminalAndSession(logId, entry.terminalSessionId, "cancelled", cancelPayload);
+  closeStreamChannel(getTerminalStreamId(logId));
+  try {
+    logActivity(
+      entry.projectId,
+      "terminal",
+      `Cancelled process (PID ${entry.pid ?? "n/a"}): ${redactSecrets(entry.command)}`,
+      "warning"
+    );
+  } catch {
+  }
+  return killed;
+}
+function shutdownAllTerminalProcesses() {
+  let count = 0;
+  for (const entry of Array.from(activeProcesses.values())) {
+    count += 1;
+    try {
+      entry.killRequested = true;
+      killChildProcessTree(entry.child, process.platform, { force: true });
+    } catch {
+    }
+    try {
+      const finishedAt = nowIso();
+      const durationMs = Math.max(0, Date.now() - entry.startedAtMs);
+      getDb().prepare(
+        `UPDATE terminal_logs
+           SET status = 'cancelled',
+               pid = NULL,
+               duration_ms = ?,
+               stderr = CASE WHEN stderr = '' THEN '[Process terminated during SmartCode shutdown]' ELSE stderr || '
+[Process terminated during SmartCode shutdown]' END,
+               finished_at = ?
+           WHERE id = ? AND status = 'running'`
+      ).run(durationMs, finishedAt, entry.logId);
+      if (entry.terminalSessionId) {
+        updateTerminalSessionRecord(entry.terminalSessionId, {
+          status: "closed",
+          pid: null,
+          activeLogId: null,
+          closedAt: finishedAt
+        });
+      }
+    } catch {
+    }
+    activeProcesses.delete(entry.logId);
+  }
+  return count;
+}
+function getTerminalLogOutputPage(logId, projectId, opts) {
+  const log = assertTerminalLogBelongsToProject(logId, projectId);
+  const stream = opts?.stream === "stderr" ? "stderr" : "stdout";
+  const offset = Math.max(0, Math.floor(opts?.offset ?? 0));
+  const limit = Math.max(256, Math.min(256e3, Math.floor(opts?.limit ?? 64e3)));
+  const overflowPath = getTerminalOverflowFilePath(log.id, stream);
+  if (import_node_fs10.default.existsSync(overflowPath)) {
+    const stat3 = import_node_fs10.default.statSync(overflowPath);
+    const totalBytes2 = stat3.size;
+    if (offset >= totalBytes2) {
+      return {
+        logId: log.id,
+        stream,
+        content: "",
+        offset,
+        limit,
+        totalBytes: totalBytes2,
+        truncatedInSummary: Boolean(stream === "stdout" ? log.stdoutTruncated : log.stderrTruncated),
+        hasMore: false
+      };
+    }
+    const bytesToRead = Math.min(limit, totalBytes2 - offset);
+    const fd = import_node_fs10.default.openSync(overflowPath, "r");
+    try {
+      const buf = Buffer.alloc(bytesToRead);
+      import_node_fs10.default.readSync(fd, buf, 0, bytesToRead, offset);
+      return {
+        logId: log.id,
+        stream,
+        content: buf.toString("utf8"),
+        offset,
+        limit,
+        totalBytes: totalBytes2,
+        truncatedInSummary: Boolean(stream === "stdout" ? log.stdoutTruncated : log.stderrTruncated),
+        hasMore: offset + bytesToRead < totalBytes2
+      };
+    } finally {
+      import_node_fs10.default.closeSync(fd);
+    }
+  }
+  const rawText = stream === "stdout" ? log.stdout : log.stderr;
+  const fullBuf = Buffer.from(rawText, "utf8");
+  const totalBytes = fullBuf.byteLength;
+  const slice = fullBuf.subarray(offset, offset + limit).toString("utf8");
+  return {
+    logId: log.id,
+    stream,
+    content: slice,
+    offset,
+    limit,
+    totalBytes,
+    truncatedInSummary: Boolean(stream === "stdout" ? log.stdoutTruncated : log.stderrTruncated),
+    hasMore: offset + limit < totalBytes
+  };
 }
 function startStreamingWorkspaceCommand(input) {
   const project = getProjectById(input.projectId);
   if (!project) {
     throw new Error("Project not found");
   }
+  let terminalSession = null;
+  if (input.terminalSessionId) {
+    terminalSession = assertTerminalSessionBelongsToProject(input.terminalSessionId, project.id);
+    if (terminalSession.status === "closed") {
+      throw new Error("Terminal session is closed. Restart or create a new terminal session first.");
+    }
+  }
+  const effectiveCwd = resolveWorkspaceCwd(
+    project.rootPath,
+    input.cwd ?? terminalSession?.cwd ?? void 0,
+    terminalSession?.cwd
+  );
   const rawCommand = input.command.trim();
-  const risk = classifyCommandRisk(rawCommand);
+  const settings = getProjectSettings(project.id);
+  const risk = classifyCommandRisk(rawCommand, {
+    workspaceRoot: project.rootPath,
+    cwd: effectiveCwd,
+    approvalPolicy: input.forceApproval ? "strict_review_all" : settings.terminalApprovalPolicy ?? "standard"
+  });
   if (risk.blockedReason) {
+    logActivity(project.id, "security", `Hard-blocked command: ${risk.blockedReason}`, "error");
     throw new Error(risk.blockedReason);
   }
+  if (input.forceApproval && !input.approved) {
+    risk.requiresApproval = true;
+    const reason = input.forceApprovalReason || "AI-generated command requires explicit user approval before execution.";
+    if (!risk.reasons.includes(reason)) {
+      risk.reasons.unshift(reason);
+    }
+    if (risk.classification === "safe") {
+      risk.classification = "review_required";
+    }
+  }
   const sanitizedCommandForLog = redactSecrets(rawCommand);
-  const shellChoice = input.shell || (process.platform === "win32" ? "powershell" : "bash");
+  const shellChoice = input.shell?.trim() || terminalSession?.shell || settings.defaultShell || detectShellCapabilities().defaultShell;
   const db = getDb();
   const logId = newId("term");
   const startedAt = nowIso();
   const streamId = getTerminalStreamId(logId);
   const streamUrl = `/api/terminal/${logId}/stream`;
   createStreamChannel(streamId, {
-    metadata: { logId, projectId: project.id, command: sanitizedCommandForLog }
+    metadata: {
+      logId,
+      projectId: project.id,
+      terminalSessionId: terminalSession?.id ?? null,
+      cwd: effectiveCwd,
+      command: sanitizedCommandForLog
+    }
   });
+  if (terminalSession) {
+    createStreamChannel(getTerminalSessionStreamId(terminalSession.id), {
+      metadata: { terminalSessionId: terminalSession.id, projectId: project.id }
+    });
+  }
+  emitToTerminalAndSession(logId, terminalSession?.id, "command_queued", {
+    logId,
+    projectId: project.id,
+    terminalSessionId: terminalSession?.id ?? null,
+    command: sanitizedCommandForLog,
+    shell: shellChoice,
+    cwd: effectiveCwd,
+    classification: risk.classification,
+    queuedAt: startedAt
+  });
+  const cdMatch = rawCommand.match(/^cd\s+(.+)$/i);
+  if (cdMatch && !/[;&|>]/.test(rawCommand) && terminalSession && (!risk.requiresApproval || input.approved)) {
+    const rawTarget = cdMatch[1].trim().replace(/^["']|["']$/g, "");
+    const nextCwd = resolveWorkspaceCwd(project.rootPath, rawTarget, effectiveCwd);
+    const updatedSession = updateTerminalSessionRecord(terminalSession.id, {
+      cwd: nextCwd,
+      lastCommand: sanitizedCommandForLog,
+      lastExitCode: 0,
+      status: "ready"
+    });
+    const finishedAt = nowIso();
+    const msg = `Working directory changed to ${nextCwd}
+`;
+    db.prepare(
+      `INSERT INTO terminal_logs
+        (id, project_id, terminal_session_id, cwd, pid, command, shell, classification, status, requires_approval, exit_code, stdout, stderr, duration_ms, stdout_truncated, stderr_truncated, stdout_total_bytes, stderr_total_bytes, started_at, finished_at)
+       VALUES (?, ?, ?, ?, NULL, ?, ?, ?, 'completed', 0, 0, ?, '', 1, 0, 0, ?, 0, ?, ?)`
+    ).run(
+      logId,
+      project.id,
+      terminalSession.id,
+      nextCwd,
+      sanitizedCommandForLog,
+      shellChoice,
+      risk.classification,
+      msg,
+      Buffer.byteLength(msg, "utf8"),
+      startedAt,
+      finishedAt
+    );
+    const doneLog = {
+      id: logId,
+      projectId: project.id,
+      terminalSessionId: terminalSession.id,
+      cwd: nextCwd,
+      pid: null,
+      command: sanitizedCommandForLog,
+      shell: shellChoice,
+      classification: risk.classification,
+      status: "completed",
+      requiresApproval: false,
+      exitCode: 0,
+      stdout: msg,
+      stderr: "",
+      stdoutTruncated: false,
+      stderrTruncated: false,
+      stdoutTotalBytes: Buffer.byteLength(msg, "utf8"),
+      stderrTotalBytes: 0,
+      startedAt,
+      finishedAt,
+      durationMs: 1
+    };
+    emitToTerminalAndSession(logId, terminalSession.id, "command_started", {
+      logId,
+      projectId: project.id,
+      cwd: nextCwd,
+      shell: shellChoice,
+      classification: risk.classification,
+      startedAt
+    });
+    emitToTerminalAndSession(logId, terminalSession.id, "stdout", { logId, chunk: msg, elapsedMs: 1 });
+    emitToTerminalAndSession(logId, terminalSession.id, "progress", {
+      logId,
+      cwd: updatedSession.cwd,
+      message: `Changed directory to ${nextCwd}`
+    });
+    emitToTerminalAndSession(logId, terminalSession.id, "command_completed", {
+      logId,
+      status: "completed",
+      exitCode: 0,
+      durationMs: 1,
+      finishedAt
+    });
+    emitToTerminalAndSession(logId, terminalSession.id, "exit", {
+      logId,
+      status: "completed",
+      exitCode: 0,
+      durationMs: 1,
+      finishedAt
+    });
+    closeStreamChannel(streamId);
+    return {
+      log: doneLog,
+      terminalSessionId: terminalSession.id,
+      cwd: nextCwd,
+      classification: risk.classification,
+      streamUrl,
+      completion: Promise.resolve({ log: doneLog })
+    };
+  }
   if (risk.requiresApproval && !input.approved) {
     const pauseReason = `Execution paused pending explicit approval: ${risk.reasons.join("; ")}`;
+    const pauseBytes = Buffer.byteLength(pauseReason, "utf8");
     db.prepare(
-      `INSERT INTO terminal_logs (id, project_id, command, shell, status, requires_approval, exit_code, stdout, stderr, started_at, finished_at)
-       VALUES (?, ?, ?, ?, 'pending_approval', 1, NULL, '', ?, ?, NULL)`
-    ).run(logId, project.id, sanitizedCommandForLog, shellChoice, pauseReason, startedAt);
+      `INSERT INTO terminal_logs
+        (id, project_id, terminal_session_id, cwd, pid, command, shell, classification, status, requires_approval, exit_code, stdout, stderr, duration_ms, stdout_truncated, stderr_truncated, stdout_total_bytes, stderr_total_bytes, started_at, finished_at)
+       VALUES (?, ?, ?, ?, NULL, ?, ?, ?, 'pending_approval', 1, NULL, '', ?, 0, 0, 0, 0, ?, ?, NULL)`
+    ).run(
+      logId,
+      project.id,
+      terminalSession?.id ?? null,
+      effectiveCwd,
+      sanitizedCommandForLog,
+      shellChoice,
+      risk.classification,
+      pauseReason,
+      pauseBytes,
+      startedAt
+    );
     const approval = createApproval({
       projectId: project.id,
       sessionId: input.sessionId ?? null,
       actionType: "terminal_command",
-      title: `Approve terminal command (${risk.riskLevel} risk)`,
-      description: risk.reasons.join(" \xB7 "),
+      title: `Approve ${risk.classification.replace("_", " ")} command (${risk.riskLevel} risk)`,
+      description: `${risk.reasons.join(" \xB7 ")} \u2014 Working dir: ${effectiveCwd}`,
       payload: {
         terminalLogId: logId,
+        terminalSessionId: terminalSession?.id ?? null,
         command: rawCommand,
-        shell: shellChoice
+        shell: shellChoice,
+        cwd: effectiveCwd,
+        classification: risk.classification,
+        reasons: risk.reasons
       },
       riskLevel: risk.riskLevel
     });
     logActivity(
       project.id,
       "security",
-      `Blocked high/medium-risk command pending approval: ${sanitizedCommandForLog}`,
+      `Paused ${risk.classification} command pending approval in ${effectiveCwd}: ${sanitizedCommandForLog}`,
       "warning"
     );
     const pausedLog = {
       id: logId,
       projectId: project.id,
+      terminalSessionId: terminalSession?.id ?? null,
+      cwd: effectiveCwd,
+      pid: null,
       command: sanitizedCommandForLog,
       shell: shellChoice,
+      classification: risk.classification,
       status: "pending_approval",
       requiresApproval: true,
       exitCode: null,
       stdout: "",
       stderr: pauseReason,
+      stdoutTruncated: false,
+      stderrTruncated: false,
+      stdoutTotalBytes: 0,
+      stderrTotalBytes: pauseBytes,
       startedAt,
       finishedAt: null,
       durationMs: 0
     };
-    emitStreamEvent(streamId, "status", {
+    emitToTerminalAndSession(logId, terminalSession?.id, "approval_required", {
+      logId,
+      projectId: project.id,
+      terminalSessionId: terminalSession?.id ?? null,
+      status: "pending_approval",
+      command: sanitizedCommandForLog,
+      shell: shellChoice,
+      cwd: effectiveCwd,
+      classification: risk.classification,
+      approvalId: approval.id,
+      reasons: risk.reasons,
+      message: pauseReason
+    });
+    emitToTerminalAndSession(logId, terminalSession?.id, "status", {
       logId,
       status: "pending_approval",
       command: sanitizedCommandForLog,
       shell: shellChoice,
+      cwd: effectiveCwd,
       startedAt,
       approvalId: approval.id,
       message: pauseReason
@@ -81893,25 +83004,54 @@ function startStreamingWorkspaceCommand(input) {
     return {
       log: pausedLog,
       approval,
+      terminalSessionId: terminalSession?.id ?? null,
+      cwd: effectiveCwd,
+      classification: risk.classification,
       streamUrl,
       completion: Promise.resolve({ log: pausedLog })
     };
   }
   const invocation = resolveShellInvocation(shellChoice, rawCommand);
   db.prepare(
-    `INSERT INTO terminal_logs (id, project_id, command, shell, status, requires_approval, exit_code, stdout, stderr, started_at, finished_at)
-     VALUES (?, ?, ?, ?, 'running', ?, NULL, '', '', ?, NULL)`
-  ).run(logId, project.id, sanitizedCommandForLog, invocation.label, risk.requiresApproval ? 1 : 0, startedAt);
+    `INSERT INTO terminal_logs
+      (id, project_id, terminal_session_id, cwd, pid, command, shell, classification, status, requires_approval, exit_code, stdout, stderr, duration_ms, stdout_truncated, stderr_truncated, stdout_total_bytes, stderr_total_bytes, started_at, finished_at)
+     VALUES (?, ?, ?, ?, NULL, ?, ?, ?, 'running', ?, NULL, '', '', 0, 0, 0, 0, 0, ?, NULL)`
+  ).run(
+    logId,
+    project.id,
+    terminalSession?.id ?? null,
+    effectiveCwd,
+    sanitizedCommandForLog,
+    invocation.label,
+    risk.classification,
+    risk.requiresApproval ? 1 : 0,
+    startedAt
+  );
+  if (terminalSession) {
+    updateTerminalSessionRecord(terminalSession.id, {
+      status: "running",
+      activeLogId: logId,
+      lastCommand: sanitizedCommandForLog
+    });
+  }
   const runningLog = {
     id: logId,
     projectId: project.id,
+    terminalSessionId: terminalSession?.id ?? null,
+    cwd: effectiveCwd,
+    pid: null,
     command: sanitizedCommandForLog,
     shell: invocation.label,
+    classification: risk.classification,
     status: "running",
     requiresApproval: risk.requiresApproval,
     exitCode: null,
     stdout: "",
     stderr: "",
+    stdoutTruncated: false,
+    stderrTruncated: false,
+    stdoutTotalBytes: 0,
+    stderrTotalBytes: 0,
     startedAt,
     finishedAt: null,
     durationMs: 0
@@ -81919,18 +83059,27 @@ function startStreamingWorkspaceCommand(input) {
   const completion = runSpawnedCommand({
     logId,
     projectId: project.id,
-    cwd: project.rootPath,
+    terminalSessionId: terminalSession?.id ?? null,
+    cwd: effectiveCwd,
     bin: invocation.bin,
     args: invocation.args,
     shellLabel: invocation.label,
+    classification: risk.classification,
     sanitizedCommand: sanitizedCommandForLog,
     requiresApproval: risk.requiresApproval,
     startedAt,
-    timeoutMs: input.timeoutMs ?? 6e4,
+    timeoutMs: input.timeoutMs ?? DEFAULT_TIMEOUT_MS2,
     onStdout: input.onStdout,
     onStderr: input.onStderr
   });
-  return { log: runningLog, streamUrl, completion };
+  return {
+    log: runningLog,
+    terminalSessionId: terminalSession?.id ?? null,
+    cwd: effectiveCwd,
+    classification: risk.classification,
+    streamUrl,
+    completion
+  };
 }
 async function executeWorkspaceCommand(input) {
   const started = startStreamingWorkspaceCommand(input);
@@ -81940,29 +83089,59 @@ async function executeWorkspaceCommand(input) {
   const done = await started.completion;
   return { log: done.log };
 }
-async function runApprovedTerminalLog(terminalLogId, projectId, command, shell) {
+async function runApprovedTerminalLog(terminalLogId, projectId, command, shell, opts) {
   const project = getProjectById(projectId);
   if (!project) throw new Error("Project not found");
+  const existingLog = getTerminalLogById(terminalLogId);
+  const terminalSessionId = opts?.terminalSessionId ?? existingLog?.terminalSessionId ?? null;
+  const effectiveCwd = resolveWorkspaceCwd(project.rootPath, opts?.cwd ?? existingLog?.cwd);
+  const risk = classifyCommandRisk(command, {
+    workspaceRoot: project.rootPath,
+    cwd: effectiveCwd
+  });
+  if (risk.blockedReason) {
+    throw new Error(risk.blockedReason);
+  }
   const invocation = resolveShellInvocation(shell, command);
   const startedAt = nowIso();
   const db = getDb();
   db.prepare(
-    `UPDATE terminal_logs SET status = 'running', stderr = '', started_at = ? WHERE id = ?`
-  ).run(startedAt, terminalLogId);
+    `UPDATE terminal_logs
+     SET status = 'running', stderr = '', stderr_total_bytes = 0, stderr_truncated = 0, cwd = ?, started_at = ?
+     WHERE id = ?`
+  ).run(effectiveCwd, startedAt, terminalLogId);
+  if (terminalSessionId) {
+    const sess = getTerminalSessionById(terminalSessionId);
+    if (sess && sess.status !== "closed") {
+      updateTerminalSessionRecord(terminalSessionId, {
+        status: "running",
+        activeLogId: terminalLogId,
+        lastCommand: redactSecrets(command)
+      });
+    }
+  }
   createStreamChannel(getTerminalStreamId(terminalLogId), {
-    metadata: { logId: terminalLogId, projectId, command: redactSecrets(command) }
+    metadata: {
+      logId: terminalLogId,
+      projectId,
+      terminalSessionId,
+      cwd: effectiveCwd,
+      command: redactSecrets(command)
+    }
   });
   const { log } = await runSpawnedCommand({
     logId: terminalLogId,
     projectId,
-    cwd: project.rootPath,
+    terminalSessionId,
+    cwd: effectiveCwd,
     bin: invocation.bin,
     args: invocation.args,
     shellLabel: invocation.label,
+    classification: risk.classification,
     sanitizedCommand: redactSecrets(command),
     requiresApproval: true,
     startedAt,
-    timeoutMs: 6e4
+    timeoutMs: DEFAULT_TIMEOUT_MS2
   });
   return log;
 }
@@ -81972,63 +83151,183 @@ function markTerminalLogRejected(terminalLogId) {
     `UPDATE terminal_logs SET status = 'rejected', finished_at = ? WHERE id = ?`
   ).run(nowIso(), terminalLogId);
 }
+function appendWithinBudget(current, chunk, totalBytesBefore, logId, stream, overflowInitialized) {
+  const chunkBytes = Buffer.byteLength(chunk, "utf8");
+  const nextTotalBytes = totalBytesBefore + chunkBytes;
+  if (nextTotalBytes <= MAX_DB_OUTPUT_BYTES) {
+    return {
+      nextText: current + chunk,
+      nextBytes: nextTotalBytes,
+      truncatedNow: false,
+      totalBytes: nextTotalBytes
+    };
+  }
+  try {
+    const filePath = getTerminalOverflowFilePath(logId, stream);
+    if (!overflowInitialized[stream]) {
+      import_node_fs10.default.writeFileSync(filePath, current, "utf8");
+      overflowInitialized[stream] = true;
+    }
+    const existingSize = import_node_fs10.default.existsSync(filePath) ? import_node_fs10.default.statSync(filePath).size : 0;
+    if (existingSize < MAX_OVERFLOW_FILE_BYTES) {
+      const remaining = MAX_OVERFLOW_FILE_BYTES - existingSize;
+      const toAppend = Buffer.from(chunk, "utf8").subarray(0, remaining);
+      import_node_fs10.default.appendFileSync(filePath, toAppend);
+    }
+  } catch {
+  }
+  const currentBytes = Buffer.byteLength(current, "utf8");
+  let nextText = current;
+  if (currentBytes < MAX_DB_OUTPUT_BYTES) {
+    const allowBytes = MAX_DB_OUTPUT_BYTES - currentBytes;
+    nextText += Buffer.from(chunk, "utf8").subarray(0, allowBytes).toString("utf8");
+  }
+  return {
+    nextText,
+    nextBytes: Buffer.byteLength(nextText, "utf8"),
+    truncatedNow: totalBytesBefore <= MAX_DB_OUTPUT_BYTES,
+    totalBytes: nextTotalBytes
+  };
+}
 function runSpawnedCommand(opts) {
   return new Promise((resolve) => {
     const db = getDb();
     const startedAtMs = Date.now();
     const streamId = getTerminalStreamId(opts.logId);
     createStreamChannel(streamId);
-    emitStreamEvent(streamId, "status", {
-      logId: opts.logId,
-      projectId: opts.projectId,
-      command: opts.sanitizedCommand,
-      shell: opts.shellLabel,
-      status: "running",
-      startedAt: opts.startedAt
-    });
     let stdout = "";
     let stderr = "";
+    let stdoutTotalBytes = 0;
+    let stderrTotalBytes = 0;
+    let stdoutTruncated = false;
+    let stderrTruncated = false;
     let timedOut = false;
+    const overflowInitialized = { stdout: false, stderr: false };
     const child = (0, import_node_child_process5.spawn)(opts.bin, opts.args, {
       cwd: opts.cwd,
       shell: false,
       windowsHide: true,
       env: buildSafeSubprocessEnv(process.env)
     });
+    const childPid = typeof child.pid === "number" && child.pid > 0 ? child.pid : null;
+    try {
+      db.prepare(`UPDATE terminal_logs SET pid = ? WHERE id = ?`).run(childPid, opts.logId);
+      if (opts.terminalSessionId) {
+        const sess = getTerminalSessionById(opts.terminalSessionId);
+        if (sess && sess.status !== "closed") {
+          updateTerminalSessionRecord(opts.terminalSessionId, {
+            pid: childPid,
+            status: "running",
+            activeLogId: opts.logId
+          });
+        }
+      }
+    } catch {
+    }
     activeProcesses.set(opts.logId, {
       logId: opts.logId,
       projectId: opts.projectId,
+      terminalSessionId: opts.terminalSessionId,
+      cwd: opts.cwd,
+      pid: childPid,
       command: opts.sanitizedCommand,
       child,
       startedAt: opts.startedAt,
-      startedAtMs
+      startedAtMs,
+      killRequested: false
+    });
+    emitToTerminalAndSession(opts.logId, opts.terminalSessionId, "command_started", {
+      logId: opts.logId,
+      projectId: opts.projectId,
+      terminalSessionId: opts.terminalSessionId,
+      pid: childPid,
+      cwd: opts.cwd,
+      command: opts.sanitizedCommand,
+      shell: opts.shellLabel,
+      classification: opts.classification,
+      status: "running",
+      startedAt: opts.startedAt
+    });
+    emitToTerminalAndSession(opts.logId, opts.terminalSessionId, "status", {
+      logId: opts.logId,
+      projectId: opts.projectId,
+      pid: childPid,
+      cwd: opts.cwd,
+      command: opts.sanitizedCommand,
+      shell: opts.shellLabel,
+      status: "running",
+      startedAt: opts.startedAt
     });
     const timer = setTimeout(() => {
       timedOut = true;
-      killChildProcessTree(child);
+      killChildProcessTree(child, process.platform, { force: false });
+      const forceTimeoutKill = setTimeout(() => {
+        if (child.exitCode === null) {
+          killChildProcessTree(child, process.platform, { force: true });
+        }
+      }, GRACEFUL_KILL_WAIT_MS);
+      forceTimeoutKill.unref?.();
     }, opts.timeoutMs);
     child.stdout.on("data", (chunk) => {
       const text = redactSecrets(chunk.toString("utf8"));
-      if (stdout.length < 128e3) {
-        stdout += text;
+      const res = appendWithinBudget(
+        stdout,
+        text,
+        stdoutTotalBytes,
+        opts.logId,
+        "stdout",
+        overflowInitialized
+      );
+      stdout = res.nextText;
+      stdoutTotalBytes = res.totalBytes;
+      if (res.truncatedNow) {
+        stdoutTruncated = true;
+        emitToTerminalAndSession(opts.logId, opts.terminalSessionId, "progress", {
+          logId: opts.logId,
+          stream: "stdout",
+          truncated: true,
+          totalBytes: stdoutTotalBytes,
+          message: "stdout exceeded 128KB inline buffer; remaining output paged to isolated log storage."
+        });
       }
       opts.onStdout?.(text);
-      emitStreamEvent(streamId, "stdout", {
+      emitToTerminalAndSession(opts.logId, opts.terminalSessionId, "stdout", {
         logId: opts.logId,
         chunk: text,
-        elapsedMs: Math.max(0, Date.now() - startedAtMs)
+        elapsedMs: Math.max(0, Date.now() - startedAtMs),
+        truncated: stdoutTruncated,
+        totalBytes: stdoutTotalBytes
       });
     });
     child.stderr.on("data", (chunk) => {
       const text = redactSecrets(chunk.toString("utf8"));
-      if (stderr.length < 128e3) {
-        stderr += text;
+      const res = appendWithinBudget(
+        stderr,
+        text,
+        stderrTotalBytes,
+        opts.logId,
+        "stderr",
+        overflowInitialized
+      );
+      stderr = res.nextText;
+      stderrTotalBytes = res.totalBytes;
+      if (res.truncatedNow) {
+        stderrTruncated = true;
+        emitToTerminalAndSession(opts.logId, opts.terminalSessionId, "progress", {
+          logId: opts.logId,
+          stream: "stderr",
+          truncated: true,
+          totalBytes: stderrTotalBytes,
+          message: "stderr exceeded 128KB inline buffer; remaining output paged to isolated log storage."
+        });
       }
       opts.onStderr?.(text);
-      emitStreamEvent(streamId, "stderr", {
+      emitToTerminalAndSession(opts.logId, opts.terminalSessionId, "stderr", {
         logId: opts.logId,
         chunk: text,
-        elapsedMs: Math.max(0, Date.now() - startedAtMs)
+        elapsedMs: Math.max(0, Date.now() - startedAtMs),
+        truncated: stderrTruncated,
+        totalBytes: stderrTotalBytes
       });
     });
     child.on("error", (err) => {
@@ -82037,47 +83336,94 @@ function runSpawnedCommand(opts) {
       const finishedAt = nowIso();
       const durationMs = Math.max(0, Date.now() - startedAtMs);
       const safeErr = redactSecrets(err.message);
-      db.prepare(
-        `UPDATE terminal_logs SET status = 'failed', exit_code = -1, stdout = ?, stderr = ?, finished_at = ? WHERE id = ?`
-      ).run(redactSecrets(stdout), safeErr, finishedAt, opts.logId);
-      recordProjectError(opts.projectId, "terminal", safeErr);
-      emitStreamEvent(streamId, "exit", {
+      const safeStdout = redactSecrets(stdout);
+      const errBytes = Buffer.byteLength(safeErr, "utf8");
+      try {
+        db.prepare(
+          `UPDATE terminal_logs
+           SET status = 'failed', exit_code = -1, pid = NULL, stdout = ?, stderr = ?,
+               duration_ms = ?, stdout_truncated = ?, stderr_truncated = ?,
+               stdout_total_bytes = ?, stderr_total_bytes = ?, finished_at = ?
+           WHERE id = ?`
+        ).run(
+          safeStdout,
+          safeErr,
+          durationMs,
+          stdoutTruncated ? 1 : 0,
+          stderrTruncated ? 1 : 0,
+          stdoutTotalBytes,
+          Math.max(stderrTotalBytes, errBytes),
+          finishedAt,
+          opts.logId
+        );
+        if (opts.terminalSessionId) {
+          const sess = getTerminalSessionById(opts.terminalSessionId);
+          if (sess && sess.status !== "closed") {
+            updateTerminalSessionRecord(opts.terminalSessionId, {
+              status: "ready",
+              pid: null,
+              activeLogId: null,
+              lastExitCode: -1
+            });
+          }
+        }
+        recordProjectError(opts.projectId, "terminal", safeErr);
+      } catch {
+      }
+      const failPayload = {
         logId: opts.logId,
+        terminalSessionId: opts.terminalSessionId,
+        pid: childPid,
         status: "failed",
         exitCode: -1,
         durationMs,
         finishedAt,
         error: safeErr
+      };
+      emitToTerminalAndSession(opts.logId, opts.terminalSessionId, "command_failed", failPayload);
+      emitToTerminalAndSession(opts.logId, opts.terminalSessionId, "process_terminated", {
+        ...failPayload,
+        reason: "spawn_error"
       });
+      emitToTerminalAndSession(opts.logId, opts.terminalSessionId, "exit", failPayload);
       closeStreamChannel(streamId);
       resolve({
         log: {
           id: opts.logId,
           projectId: opts.projectId,
+          terminalSessionId: opts.terminalSessionId,
+          cwd: opts.cwd,
+          pid: null,
           command: opts.sanitizedCommand,
           shell: opts.shellLabel,
+          classification: opts.classification,
           status: "failed",
           requiresApproval: opts.requiresApproval,
           exitCode: -1,
-          stdout: redactSecrets(stdout),
+          stdout: safeStdout,
           stderr: safeErr,
+          stdoutTruncated,
+          stderrTruncated,
+          stdoutTotalBytes,
+          stderrTotalBytes: Math.max(stderrTotalBytes, errBytes),
           startedAt: opts.startedAt,
           finishedAt,
           durationMs
         }
       });
     });
-    child.on("close", (code) => {
+    child.on("close", (code, signal) => {
       clearTimeout(timer);
-      const wasActive = activeProcesses.has(opts.logId);
+      const entry = activeProcesses.get(opts.logId);
+      const wasActive = Boolean(entry && !entry.killRequested);
       activeProcesses.delete(opts.logId);
       const finishedAt = nowIso();
       const durationMs = Math.max(0, Date.now() - startedAtMs);
       const safeStdout = redactSecrets(stdout);
-      const safeStderr = redactSecrets(
-        timedOut ? `${stderr}
-Process timed out after ${opts.timeoutMs}ms.` : stderr
-      );
+      const timeoutNote = timedOut ? `
+Process timed out after ${opts.timeoutMs}ms.` : signal && wasActive ? `
+Process terminated unexpectedly by signal ${signal}.` : "";
+      const safeStderr = redactSecrets(stderr + timeoutNote);
       let status;
       if (!wasActive) {
         status = "cancelled";
@@ -82086,43 +83432,109 @@ Process timed out after ${opts.timeoutMs}ms.` : stderr
       } else {
         status = "failed";
       }
+      const finalExitCode = status === "cancelled" ? null : code ?? -1;
       try {
-        db.prepare(
-          `UPDATE terminal_logs SET status = ?, exit_code = ?, stdout = ?, stderr = ?, finished_at = ? WHERE id = ?`
-        ).run(status, code ?? -1, safeStdout, safeStderr, finishedAt, opts.logId);
+        if (status !== "cancelled") {
+          db.prepare(
+            `UPDATE terminal_logs
+             SET status = ?, exit_code = ?, pid = NULL, stdout = ?, stderr = ?,
+                 duration_ms = ?, stdout_truncated = ?, stderr_truncated = ?,
+                 stdout_total_bytes = ?, stderr_total_bytes = ?, finished_at = ?
+             WHERE id = ?`
+          ).run(
+            status,
+            finalExitCode,
+            safeStdout,
+            safeStderr,
+            durationMs,
+            stdoutTruncated ? 1 : 0,
+            stderrTruncated ? 1 : 0,
+            stdoutTotalBytes,
+            stderrTotalBytes,
+            finishedAt,
+            opts.logId
+          );
+        }
+        if (opts.terminalSessionId) {
+          const sess = getTerminalSessionById(opts.terminalSessionId);
+          if (sess && sess.status !== "closed") {
+            updateTerminalSessionRecord(opts.terminalSessionId, {
+              status: signal && status === "failed" ? "crashed" : "ready",
+              pid: null,
+              activeLogId: null,
+              lastExitCode: finalExitCode
+            });
+          }
+        }
         if (status === "failed") {
           recordProjectError(
             opts.projectId,
             `terminal:${opts.sanitizedCommand.slice(0, 60)}`,
             safeStderr || safeStdout || `Exited with code ${code}`
           );
-          logActivity(opts.projectId, "terminal", `Command failed (exit ${code}): ${opts.sanitizedCommand}`, "error");
+          logActivity(
+            opts.projectId,
+            "terminal",
+            `Command failed (exit ${code ?? -1}): ${opts.sanitizedCommand}`,
+            "error"
+          );
         } else if (status === "completed") {
-          logActivity(opts.projectId, "terminal", `Executed command: ${opts.sanitizedCommand}`, "success");
+          logActivity(
+            opts.projectId,
+            "terminal",
+            `Executed command (exit 0, ${durationMs}ms): ${opts.sanitizedCommand}`,
+            "success"
+          );
         }
       } catch {
       }
       if (status !== "cancelled") {
-        emitStreamEvent(streamId, "exit", {
+        const donePayload = {
           logId: opts.logId,
+          terminalSessionId: opts.terminalSessionId,
+          pid: childPid,
           status,
-          exitCode: code ?? -1,
+          exitCode: finalExitCode,
+          signal: signal || null,
           durationMs,
-          finishedAt
+          finishedAt,
+          stdoutTruncated,
+          stderrTruncated,
+          stdoutTotalBytes,
+          stderrTotalBytes
+        };
+        emitToTerminalAndSession(
+          opts.logId,
+          opts.terminalSessionId,
+          status === "completed" ? "command_completed" : "command_failed",
+          donePayload
+        );
+        emitToTerminalAndSession(opts.logId, opts.terminalSessionId, "process_terminated", {
+          ...donePayload,
+          reason: timedOut ? "timeout" : signal || "exited"
         });
+        emitToTerminalAndSession(opts.logId, opts.terminalSessionId, "exit", donePayload);
         closeStreamChannel(streamId);
       }
       resolve({
         log: {
           id: opts.logId,
           projectId: opts.projectId,
+          terminalSessionId: opts.terminalSessionId,
+          cwd: opts.cwd,
+          pid: null,
           command: opts.sanitizedCommand,
           shell: opts.shellLabel,
+          classification: opts.classification,
           status,
           requiresApproval: opts.requiresApproval,
-          exitCode: code ?? -1,
+          exitCode: finalExitCode,
           stdout: safeStdout,
           stderr: safeStderr,
+          stdoutTruncated,
+          stderrTruncated,
+          stdoutTotalBytes,
+          stderrTotalBytes,
           startedAt: opts.startedAt,
           finishedAt,
           durationMs
@@ -82132,123 +83544,606 @@ Process timed out after ${opts.timeoutMs}ms.` : stderr
   });
 }
 
-// server/oauthHelpers.ts
-var import_node_crypto5 = __toESM(require("node:crypto"), 1);
-var STATE_TTL_MS = 10 * 60 * 1e3;
-var MAX_PENDING_STATES = 1e3;
-var SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
-var MAX_SESSIONS = 5e3;
-var globalStore = globalThis;
-var pendingStates = globalStore.__smartcodeOAuthPendingStates ??= /* @__PURE__ */ new Map();
-var sessions = globalStore.__smartcodeGitHubSessions ??= /* @__PURE__ */ new Map();
-var STATE_COOKIE_NAME = "oauth_state_nonce";
-var SESSION_COOKIE_NAME = "oauth_session";
-function getAppUrl() {
-  const raw = process.env["APP_URL"] || "http://localhost:3000";
-  return raw.replace(/\/+$/, "");
+// server/testAutomation.ts
+var import_node_fs11 = __toESM(require("node:fs"), 1);
+var import_node_path12 = __toESM(require("node:path"), 1);
+
+// server/errorDetector.ts
+var BENIGN_WARNING_LINE = /^\s*(?:\(node:\d+\)\s*(?:ExperimentalWarning|DeprecationWarning|Warning):|npm\s+warn\b|DeprecationWarning:|ExperimentalWarning:|warning\s+TS\d+:|\S+\(\d+,\d+\):\s*warning\s+TS\d+:)/i;
+function normalizeExtractedPath(raw) {
+  if (!raw) return null;
+  let cleaned = raw.trim().replace(/^file:\/\/\/?/, "");
+  if (raw.startsWith("file:///") && !cleaned.startsWith("/") && !/^[a-zA-Z]:/.test(cleaned)) {
+    cleaned = "/" + cleaned;
+  }
+  cleaned = cleaned.replace(/^['"]|['"]$/g, "");
+  return cleaned || null;
 }
-function getExpectedOrigin() {
-  return new URL(getAppUrl()).origin;
+function makeItem(partial) {
+  return {
+    id: newId("err"),
+    category: partial.category,
+    code: partial.code ?? null,
+    message: redactSecrets(partial.message.trim()).slice(0, 600),
+    filePath: normalizeExtractedPath(partial.filePath),
+    line: partial.line ?? null,
+    column: partial.column ?? null,
+    stackTrace: partial.stackTrace ? redactSecrets(partial.stackTrace).slice(0, 2e3) : null,
+    command: redactSecrets(partial.command),
+    taskId: partial.taskId,
+    severity: partial.severity ?? "error",
+    suggestedNextStep: partial.suggestedNextStep
+  };
 }
-function isAllowedRequestOrigin(originHeader) {
-  if (!originHeader) return false;
-  const expected = getExpectedOrigin();
-  if (originHeader === expected) return true;
-  if (expected === "http://localhost:3000" && (originHeader === "http://127.0.0.1:3000" || originHeader === "http://localhost:3000")) {
+function extractStackSlice(lines, startIndex, maxLines = 8) {
+  const slice = [];
+  for (let i2 = startIndex; i2 < Math.min(lines.length, startIndex + maxLines); i2++) {
+    const line = lines[i2];
+    if (i2 > startIndex && !line.trim()) break;
+    slice.push(line);
+  }
+  return slice.length > 0 ? slice.join("\n") : null;
+}
+function deduplicateItems(items) {
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const item of items) {
+    const key = `${item.category}|${item.code ?? ""}|${item.filePath ?? ""}|${item.line ?? ""}|${item.message.slice(0, 120)}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(item);
+    }
+  }
+  return out.slice(0, 25);
+}
+function detectErrorsFromOutput(input) {
+  const command = (input.command || "").trim();
+  const taskId = input.taskId ?? null;
+  const combined = [input.stderr || "", input.stdout || ""].filter(Boolean).join("\n");
+  const lines = combined.split(/\r?\n/);
+  const warnings = [];
+  const errors = [];
+  for (let i2 = 0; i2 < lines.length; i2++) {
+    const line = lines[i2];
+    if (!line.trim()) continue;
+    if (BENIGN_WARNING_LINE.test(line)) {
+      warnings.push(
+        makeItem({
+          category: "unknown_error",
+          message: line,
+          command,
+          taskId,
+          severity: "warning",
+          suggestedNextStep: "Warning only; inspect if relevant."
+        })
+      );
+      continue;
+    }
+    const tsMatch = line.match(/^(.+?)\((\d+),(\d+)\):\s*error\s+(TS\d+):\s*(.+)$/) || line.match(/^(.+?):(\d+):(\d+)\s*-\s*error\s+(TS\d+):\s*(.+)$/) || line.match(/^(?:error\s+)?(TS\d+):\s*(.+)$/);
+    if (tsMatch) {
+      if (tsMatch.length >= 6) {
+        errors.push(
+          makeItem({
+            category: "typescript_error",
+            code: tsMatch[4],
+            message: tsMatch[5],
+            filePath: tsMatch[1],
+            line: Number(tsMatch[2]),
+            column: Number(tsMatch[3]),
+            stackTrace: extractStackSlice(lines, i2, 4),
+            command,
+            taskId,
+            severity: "error",
+            suggestedNextStep: `Inspect ${tsMatch[1]} around line ${tsMatch[2]} to resolve TypeScript ${tsMatch[4]}.`
+          })
+        );
+      } else {
+        errors.push(
+          makeItem({
+            category: "typescript_error",
+            code: tsMatch[1],
+            message: tsMatch[2],
+            command,
+            taskId,
+            severity: "error",
+            suggestedNextStep: `Fix TypeScript compiler error ${tsMatch[1]}.`
+          })
+        );
+      }
+      continue;
+    }
+    if (/\bEADDRINUSE\b|address already in use/i.test(line)) {
+      const portMatch = line.match(/:(\d{2,5})\b/);
+      errors.push(
+        makeItem({
+          category: "port_conflict",
+          code: "EADDRINUSE",
+          message: line,
+          command,
+          taskId,
+          severity: "fatal",
+          suggestedNextStep: portMatch ? `Port ${portMatch[1]} is already in use. Stop the existing process or configure a different port.` : "Stop the conflicting process or change the configured listen port."
+        })
+      );
+      continue;
+    }
+    if (/\b(?:EACCES|EPERM|PermissionError)\b|permission denied|Access is denied/i.test(line)) {
+      const pathMatch = line.match(/(?:open|stat|scandir|mkdir|unlink|rmdir)\s+'([^']+)'/i);
+      errors.push(
+        makeItem({
+          category: "permission_error",
+          code: line.match(/\b(EACCES|EPERM|PermissionError)\b/)?.[1] || "PERMISSION_DENIED",
+          message: line,
+          filePath: pathMatch?.[1] || null,
+          command,
+          taskId,
+          severity: "fatal",
+          suggestedNextStep: "Verify filesystem permissions or ensure no process holds an exclusive lock on the target path."
+        })
+      );
+      continue;
+    }
+    if (/missing\s+(?:required\s+)?env(?:ironment)?\s+var|environment\s+variable\s+\S+\s+(?:is\s+not\s+set|missing|required)|ERR_ENV_MISSING/i.test(
+      line
+    )) {
+      errors.push(
+        makeItem({
+          category: "missing_env_config",
+          code: "MISSING_ENV",
+          message: line,
+          command,
+          taskId,
+          severity: "error",
+          suggestedNextStep: "Configure the required environment variable in your local .env or shell before retrying."
+        })
+      );
+      continue;
+    }
+    if (/\b(?:SQLITE_[A-Z0-9_]+|SqliteError|Sequelize\w*|PrismaClient\w*|MongoServerError|ECONNREFUSED\s+(?:127\.0\.0\.1|localhost):(?:5432|3306|27017))\b|no such table:|database is locked|unable to open database file/i.test(
+      line
+    )) {
+      errors.push(
+        makeItem({
+          category: "database_error",
+          code: line.match(/\b(SQLITE_[A-Z0-9_]+|SqliteError)\b/)?.[1] || "DB_ERROR",
+          message: line,
+          command,
+          taskId,
+          severity: "fatal",
+          suggestedNextStep: "Verify database migrations, table schema, or active write locks before re-running."
+        })
+      );
+      continue;
+    }
+    const pyImportMatch = line.match(
+      /^(ModuleNotFoundError|ImportError):\s*(.+)$/
+    );
+    if (pyImportMatch) {
+      let filePath = null;
+      let lineNum = null;
+      for (let j = i2 - 1; j >= Math.max(0, i2 - 10); j--) {
+        const frame = lines[j].match(/^\s*File\s+"([^"]+)",\s+line\s+(\d+)/);
+        if (frame) {
+          filePath = frame[1];
+          lineNum = Number(frame[2]);
+          break;
+        }
+      }
+      errors.push(
+        makeItem({
+          category: "python_import_error",
+          code: pyImportMatch[1],
+          message: line,
+          filePath,
+          line: lineNum,
+          stackTrace: extractStackSlice(lines, Math.max(0, i2 - 6), 8),
+          command,
+          taskId,
+          severity: "error",
+          suggestedNextStep: "Install the missing Python dependency inside your virtual environment or fix the relative import path."
+        })
+      );
+      continue;
+    }
+    const pyExcMatch = line.match(
+      /^([A-Z][A-Za-z0-9]*(?:Error|Exception|Fault|Interrupt)):\s*(.+)$/
+    );
+    if (pyExcMatch && lines.slice(Math.max(0, i2 - 12), i2).some((l) => /Traceback \(most recent call last\)|^\s*File "/.test(l))) {
+      let filePath = null;
+      let lineNum = null;
+      for (let j = i2 - 1; j >= Math.max(0, i2 - 12); j--) {
+        const frame = lines[j].match(/^\s*File\s+"([^"]+)",\s+line\s+(\d+)/);
+        if (frame) {
+          filePath = frame[1];
+          lineNum = Number(frame[2]);
+          break;
+        }
+      }
+      errors.push(
+        makeItem({
+          category: "python_exception",
+          code: pyExcMatch[1],
+          message: line,
+          filePath,
+          line: lineNum,
+          stackTrace: extractStackSlice(lines, Math.max(0, i2 - 8), 10),
+          command,
+          taskId,
+          severity: "error",
+          suggestedNextStep: filePath ? `Inspect ${filePath}:${lineNum ?? "?"} where ${pyExcMatch[1]} was raised.` : `Inspect Python traceback for ${pyExcMatch[1]}.`
+        })
+      );
+      continue;
+    }
+    const missingModMatch = line.match(/Cannot find (?:module|package)\s+['"]([^'"]+)['"]/i) || line.match(/(?:ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND).*?['"]([^'"]+)['"]/i) || line.match(/^(.+?):\s*command not found$/i) || line.match(/'([^']+)' is not recognized as an internal or external command/i);
+    if (missingModMatch) {
+      let filePath = null;
+      let lineNum = null;
+      let colNum = null;
+      for (let j = Math.max(0, i2 - 3); j < Math.min(lines.length, i2 + 6); j++) {
+        const loc = lines[j].match(/\(([^():]+):(\d+):(\d+)\)/) || lines[j].match(/^\s*at\s+([^():\s]+):(\d+):(\d+)/) || lines[j].match(/imported from\s+([^\s]+)/i);
+        if (loc) {
+          filePath = loc[1] || null;
+          lineNum = loc[2] ? Number(loc[2]) : null;
+          colNum = loc[3] ? Number(loc[3]) : null;
+          break;
+        }
+      }
+      const target = missingModMatch[1];
+      const isRelative = target.startsWith(".") || target.startsWith("/");
+      errors.push(
+        makeItem({
+          category: "missing_dependency",
+          code: line.includes("ERR_MODULE_NOT_FOUND") ? "ERR_MODULE_NOT_FOUND" : "MISSING_DEP",
+          message: line,
+          filePath,
+          line: lineNum,
+          column: colNum,
+          stackTrace: extractStackSlice(lines, i2, 6),
+          command,
+          taskId,
+          severity: "error",
+          suggestedNextStep: isRelative ? `Verify the relative import path "${target}" and file extension exist.` : `Install or verify availability of dependency "${target}" before running again.`
+        })
+      );
+      continue;
+    }
+    if (/^\s*npm\s+(?:ERR!|error)\b|\bERESOLVE\b|\bETARGET\b|\bENOTFOUND\b.*npmjs/i.test(line)) {
+      const npmCode = line.match(/\b(E[A-Z0-9]{3,})\b/)?.[1] || "NPM_ERR";
+      errors.push(
+        makeItem({
+          category: "npm_error",
+          code: npmCode,
+          message: line,
+          stackTrace: extractStackSlice(lines, i2, 6),
+          command,
+          taskId,
+          severity: "error",
+          suggestedNextStep: "Review package.json dependency ranges, npm cache, or network connectivity."
+        })
+      );
+      continue;
+    }
+    if (/\b(?:vsce|vscode-test|Extension host)\b.*(?:error|failed)|Cannot find module 'vscode'/i.test(
+      line
+    )) {
+      errors.push(
+        makeItem({
+          category: "vscode_extension_error",
+          code: "VSCODE_EXT_ERROR",
+          message: line,
+          stackTrace: extractStackSlice(lines, i2, 5),
+          command,
+          taskId,
+          severity: "error",
+          suggestedNextStep: "Inspect vscode-extension build/packaging output and extension host manifest."
+        })
+      );
+      continue;
+    }
+    if (/^(?:fatal:|error: failed to push|CONFLICT \(content\):)/i.test(line) || /\bgit\b/i.test(command) && /^(?:fatal|error):/i.test(line)) {
+      errors.push(
+        makeItem({
+          category: "git_error",
+          code: "GIT_ERROR",
+          message: line,
+          command,
+          taskId,
+          severity: "error",
+          suggestedNextStep: "Check Git status, branch state, merge conflicts, or remote configuration."
+        })
+      );
+      continue;
+    }
+    const jsErrMatch = line.match(
+      /^(?:Uncaught\s+)?(TypeError|ReferenceError|SyntaxError|RangeError|URIError|EvalError|Error):\s*(.+)$/
+    );
+    if (jsErrMatch) {
+      let filePath = null;
+      let lineNum = null;
+      let colNum = null;
+      for (let j = i2 + 1; j < Math.min(lines.length, i2 + 8); j++) {
+        const frame = lines[j].match(/\(([^():]+):(\d+):(\d+)\)/) || lines[j].match(/^\s*at\s+(?:.+?\s+\()?([^():\s]+):(\d+):(\d+)\)?/);
+        if (frame && !frame[1].startsWith("node:")) {
+          filePath = frame[1];
+          lineNum = Number(frame[2]);
+          colNum = Number(frame[3]);
+          break;
+        }
+      }
+      if (!filePath) {
+        for (let j = i2 - 1; j >= Math.max(0, i2 - 6); j--) {
+          const prevLoc = lines[j].match(/^([^\s:()]+\.[cm]?[jt]sx?):(\d+)(?::(\d+))?/);
+          if (prevLoc) {
+            filePath = prevLoc[1];
+            lineNum = Number(prevLoc[2]);
+            colNum = prevLoc[3] ? Number(prevLoc[3]) : null;
+            break;
+          }
+        }
+      }
+      errors.push(
+        makeItem({
+          category: "javascript_runtime_error",
+          code: jsErrMatch[1],
+          message: line,
+          filePath,
+          line: lineNum,
+          column: colNum,
+          stackTrace: extractStackSlice(lines, i2, 8),
+          command,
+          taskId,
+          severity: "error",
+          suggestedNextStep: filePath ? `Inspect ${filePath}:${lineNum ?? "?"} to fix ${jsErrMatch[1]}.` : `Inspect stack trace for ${jsErrMatch[1]}.`
+        })
+      );
+      continue;
+    }
+    const testFailMatch = line.match(/^(?:not ok\s+\d+\s*-\s*(.+)|FAILED\s+([^\s]+)::([^\s]+)|FAIL\s+([^\s]+))$/) || (line.includes("AssertionError") ? [line, line] : null);
+    if (testFailMatch) {
+      errors.push(
+        makeItem({
+          category: "test_failure",
+          code: "TEST_FAILED",
+          message: line,
+          filePath: testFailMatch[2] || testFailMatch[4] || null,
+          stackTrace: extractStackSlice(lines, i2, 6),
+          command,
+          taskId,
+          severity: "error",
+          suggestedNextStep: "Inspect the failing test assertion and the target implementation file."
+        })
+      );
+      continue;
+    }
+    const lintSummary = line.match(/(\d+)\s+problems?\s+\((\d+)\s+errors?,/i);
+    if (lintSummary && Number(lintSummary[2]) > 0 || /\beslint\b.*error\b|\bruff\b.*error\b/i.test(line)) {
+      errors.push(
+        makeItem({
+          category: "lint_failure",
+          code: "LINT_FAILED",
+          message: line,
+          command,
+          taskId,
+          severity: "error",
+          suggestedNextStep: "Fix the reported lint rule violations or run the formatter/linter."
+        })
+      );
+      continue;
+    }
+    if (/Build failed with \d+ errors?|✘\s*\[ERROR\]|RollupError:|Could not resolve\s+"[^"]+"/i.test(
+      line
+    )) {
+      const locMatch = lines[i2 + 1]?.match(/^\s*([^\s:]+):(\d+):(\d+):/) || line.match(/([^\s:]+):(\d+):(\d+)/);
+      errors.push(
+        makeItem({
+          category: "build_failure",
+          code: "BUILD_FAILED",
+          message: line,
+          filePath: locMatch?.[1] || null,
+          line: locMatch?.[2] ? Number(locMatch[2]) : null,
+          column: locMatch?.[3] ? Number(locMatch[3]) : null,
+          stackTrace: extractStackSlice(lines, i2, 6),
+          command,
+          taskId,
+          severity: "error",
+          suggestedNextStep: "Fix the bundler resolution or syntax issue and re-run the build."
+        })
+      );
+    }
+  }
+  const exitFailed = input.exitCode !== null && input.exitCode !== void 0 && input.exitCode !== 0;
+  if (errors.length === 0 && exitFailed) {
+    const nonWarningLines = lines.filter((l) => l.trim() && !BENIGN_WARNING_LINE.test(l));
+    const fallbackLine = nonWarningLines[0] || `Command exited with non-zero code ${input.exitCode}`;
+    const cmdLower = command.toLowerCase();
+    const category = cmdLower.includes("test") || cmdLower.includes("pytest") ? "test_failure" : cmdLower.includes("lint") ? "lint_failure" : cmdLower.includes("build") ? "build_failure" : cmdLower.includes("git") ? "git_error" : "unknown_error";
+    errors.push(
+      makeItem({
+        category,
+        code: `EXIT_${input.exitCode}`,
+        message: fallbackLine,
+        stackTrace: nonWarningLines.slice(0, 8).join("\n") || null,
+        command,
+        taskId,
+        severity: "error",
+        suggestedNextStep: "Inspect stderr/stdout output and recent changes before re-running."
+      })
+    );
+  }
+  const dedupErrors = deduplicateItems(errors);
+  const dedupWarnings = deduplicateItems(warnings);
+  const primaryCategory = dedupErrors[0]?.category ?? null;
+  const hasErrors = dedupErrors.length > 0;
+  const summary = hasErrors ? `Detected ${dedupErrors.length} error(s) (primary: ${primaryCategory})${dedupWarnings.length ? ` and ${dedupWarnings.length} warning(s)` : ""}.` : dedupWarnings.length > 0 ? `No fatal errors detected (${dedupWarnings.length} benign warning(s)).` : "No errors detected.";
+  return {
+    hasErrors,
+    primaryCategory,
+    errors: dedupErrors,
+    warnings: dedupWarnings,
+    summary
+  };
+}
+
+// server/testAutomation.ts
+function readPackageJsonSafe(rootPath) {
+  const pkgPath = import_node_path12.default.join(rootPath, "package.json");
+  if (!import_node_fs11.default.existsSync(pkgPath)) return null;
+  try {
+    return JSON.parse(import_node_fs11.default.readFileSync(pkgPath, "utf8"));
+  } catch {
+    return null;
+  }
+}
+function hasPythonTests(rootPath) {
+  if (import_node_fs11.default.existsSync(import_node_path12.default.join(rootPath, "pytest.ini")) || import_node_fs11.default.existsSync(import_node_path12.default.join(rootPath, "pyproject.toml")) || import_node_fs11.default.existsSync(import_node_path12.default.join(rootPath, "setup.cfg"))) {
     return true;
+  }
+  const testsDir = import_node_path12.default.join(rootPath, "tests");
+  if (import_node_fs11.default.existsSync(testsDir) && import_node_fs11.default.statSync(testsDir).isDirectory()) {
+    try {
+      return import_node_fs11.default.readdirSync(testsDir).some((f3) => f3.endsWith(".py"));
+    } catch {
+      return false;
+    }
   }
   return false;
 }
-function getRedirectUri(callbackPath = "/auth/callback") {
-  return `${getAppUrl()}${callbackPath}`;
+function inferScriptCategory(name) {
+  const lower2 = name.toLowerCase();
+  if (lower2.startsWith("test")) return "test";
+  if (lower2.includes("lint")) return "lint";
+  if (lower2.includes("typecheck") || lower2 === "check" || lower2 === "tsc") return "typecheck";
+  if (lower2.includes("build") || lower2.includes("compile")) return "build";
+  return "script";
 }
-function sha256Hex2(value) {
-  return import_node_crypto5.default.createHash("sha256").update(value, "utf8").digest("hex");
+function detectProjectVerificationWorkflows(projectId) {
+  const project = getProjectById(projectId);
+  if (!project) throw new Error("Project not found");
+  if (!import_node_fs11.default.existsSync(project.rootPath)) return [];
+  const settings = getProjectSettings(project.id);
+  const workflows = [];
+  const pkg = readPackageJsonSafe(project.rootPath);
+  const pushWorkflow = (id, label, category, command, sourceManifest) => {
+    const risk = classifyCommandRisk(command, {
+      workspaceRoot: project.rootPath,
+      cwd: project.rootPath,
+      approvalPolicy: settings.terminalApprovalPolicy ?? "standard"
+    });
+    if (risk.blockedReason) return;
+    workflows.push({
+      id,
+      label,
+      category,
+      command,
+      cwd: project.rootPath,
+      sourceManifest,
+      classification: risk.classification,
+      requiresApproval: risk.requiresApproval,
+      approvalReason: risk.reasons
+    });
+  };
+  if (pkg?.scripts && typeof pkg.scripts === "object") {
+    const priorityOrder = ["test", "typecheck", "lint", "build"];
+    const entries = Object.entries(pkg.scripts).filter(
+      ([name, val]) => typeof val === "string" && val.trim().length > 0 && !val.includes("no test specified")
+    );
+    entries.sort(([a], [b]) => {
+      const ia = priorityOrder.indexOf(a);
+      const ib = priorityOrder.indexOf(b);
+      if (ia !== -1 || ib !== -1) {
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      }
+      return a.localeCompare(b);
+    });
+    for (const [scriptName] of entries) {
+      if (!/^[a-zA-Z0-9:_-]+$/.test(scriptName)) continue;
+      const cat = inferScriptCategory(scriptName);
+      if (cat === "script" && !/^(verify|check|ci|package|format:check)/i.test(scriptName)) {
+        continue;
+      }
+      const cmd = scriptName === "test" ? "npm test" : `npm run ${scriptName}`;
+      pushWorkflow(`npm:${scriptName}`, `NPM: ${scriptName}`, cat, cmd, "package.json");
+    }
+  }
+  if (import_node_fs11.default.existsSync(import_node_path12.default.join(project.rootPath, "tsconfig.json")) && !workflows.some((w) => w.category === "typecheck") && (import_node_fs11.default.existsSync(import_node_path12.default.join(project.rootPath, "node_modules", ".bin", "tsc")) || pkg?.devDependencies?.["typescript"] || pkg?.dependencies?.["typescript"])) {
+    pushWorkflow("tsc:noEmit", "TypeScript Type Check", "typecheck", "npx tsc --noEmit", "tsconfig.json");
+  }
+  if (hasPythonTests(project.rootPath)) {
+    const pyManifest = import_node_fs11.default.existsSync(import_node_path12.default.join(project.rootPath, "pyproject.toml")) ? "pyproject.toml" : import_node_fs11.default.existsSync(import_node_path12.default.join(project.rootPath, "pytest.ini")) ? "pytest.ini" : "tests/*.py";
+    pushWorkflow("py:pytest", "Python Pytest", "test", "python3 -m pytest", pyManifest);
+  }
+  if (import_node_fs11.default.existsSync(import_node_path12.default.join(project.rootPath, ".git"))) {
+    pushWorkflow("git:status", "Git Working Tree Status", "git", "git status", ".git");
+  }
+  return workflows;
 }
-function createOAuthState() {
-  const now = Date.now();
-  for (const [key, entry] of pendingStates.entries()) {
-    if (entry.expiresAt <= now) pendingStates.delete(key);
+async function runVerificationWorkflow(projectId, input) {
+  const project = getProjectById(projectId);
+  if (!project) throw new Error("Project not found");
+  let command = input.command?.trim() || "";
+  let workflowId = input.workflowId || null;
+  let cwd = input.cwd || project.rootPath;
+  if (workflowId) {
+    const detected = detectProjectVerificationWorkflows(projectId).find((w) => w.id === workflowId);
+    if (!detected) {
+      throw new Error(`Verification workflow "${workflowId}" was not found in this workspace.`);
+    }
+    command = detected.command;
+    cwd = detected.cwd;
   }
-  while (pendingStates.size >= MAX_PENDING_STATES) {
-    const oldestKey = pendingStates.keys().next().value;
-    if (!oldestKey) break;
-    pendingStates.delete(oldestKey);
+  if (!command) {
+    throw new Error("Verification workflowId or command is required.");
   }
-  const state = import_node_crypto5.default.randomBytes(32).toString("hex");
-  const nonce = import_node_crypto5.default.randomBytes(32).toString("hex");
-  pendingStates.set(state, {
-    nonceHash: sha256Hex2(nonce),
-    expiresAt: now + STATE_TTL_MS
+  const execRes = await executeWorkspaceCommand({
+    projectId: project.id,
+    command,
+    cwd,
+    approved: input.approved,
+    terminalSessionId: input.terminalSessionId,
+    sessionId: input.sessionId,
+    timeoutMs: input.timeoutMs ?? 6e4
   });
-  return { state, nonce };
-}
-function consumeOAuthState(incomingState, cookieNonce) {
-  if (!incomingState || !cookieNonce) return false;
-  const entry = pendingStates.get(incomingState);
-  if (!entry) return false;
-  pendingStates.delete(incomingState);
-  if (entry.expiresAt <= Date.now()) return false;
-  const expectedBuf = Buffer.from(entry.nonceHash, "utf8");
-  const actualBuf = Buffer.from(sha256Hex2(cookieNonce), "utf8");
-  return expectedBuf.length === actualBuf.length && import_node_crypto5.default.timingSafeEqual(expectedBuf, actualBuf);
-}
-function saveGitHubSession(sessionId, accessToken, accountLogin) {
-  const now = Date.now();
-  for (const [key, entry] of sessions.entries()) {
-    if (entry.expiresAt <= now) sessions.delete(key);
-  }
-  while (sessions.size >= MAX_SESSIONS) {
-    const oldestKey = sessions.keys().next().value;
-    if (!oldestKey) break;
-    sessions.delete(oldestKey);
-  }
-  sessions.set(sessionId, {
-    accessToken,
-    accountLogin,
-    expiresAt: now + SESSION_TTL_MS
+  const log = execRes.log;
+  const errorReport = detectErrorsFromOutput({
+    command: log.command,
+    stdout: log.stdout,
+    stderr: log.stderr,
+    exitCode: log.exitCode,
+    taskId: input.taskId ?? null
   });
-}
-function getGitHubSession(sessionId) {
-  if (!sessionId) return null;
-  const entry = sessions.get(sessionId);
-  if (!entry) return null;
-  if (entry.expiresAt <= Date.now()) {
-    sessions.delete(sessionId);
-    return null;
-  }
-  return entry;
-}
-function deleteGitHubSession(sessionId) {
-  if (sessionId) sessions.delete(sessionId);
-}
-function renderOAuthCallbackHtml(success, errorMessage) {
-  const payload = success ? { type: "OAUTH_AUTH_SUCCESS" } : { type: "OAUTH_AUTH_ERROR", error: errorMessage || "Authentication failed" };
-  const safeJson = JSON.stringify(payload).replace(/</g, "\\u003c");
-  const statusText = success ? "GitHub authentication successful. This window will close automatically." : "GitHub authentication failed. You can close this window and try again.";
-  return `<!doctype html>
-<html>
-  <head><meta charset="utf-8" /><title>SmartCode OAuth Callback</title></head>
-  <body style="font-family:sans-serif;background:#0b0f17;color:#e6edf7;padding:24px;">
-    <script>
-      (function () {
-        var msg = ${safeJson};
-        if (window.opener) {
-          window.opener.postMessage(msg, window.location.origin);
-          window.close();
-        } else {
-          window.location.href = '/';
-        }
-      })();
-    </script>
-    <p>${statusText}</p>
-  </body>
-</html>`;
+  return {
+    workflowId,
+    command: log.command,
+    cwd: log.cwd || cwd,
+    startedAt: log.startedAt,
+    finishedAt: log.finishedAt,
+    durationMs: log.durationMs ?? 0,
+    exitCode: log.exitCode,
+    passed: log.status === "completed" && log.exitCode === 0,
+    status: log.status,
+    output: log.stdout,
+    stderr: log.stderr,
+    log,
+    approval: execRes.approval,
+    errorReport
+  };
 }
 
+// server/debugEngine.ts
+var import_node_path16 = __toESM(require("node:path"), 1);
+
+// server/aiEngine.ts
+var import_node_path15 = __toESM(require("node:path"), 1);
+
+// server/workspaceSync.ts
+var import_node_fs12 = __toESM(require("node:fs"), 1);
+var import_node_path14 = __toESM(require("node:path"), 1);
+var import_node_child_process7 = require("node:child_process");
+
 // server/vscodeBridge.ts
-var import_node_crypto6 = __toESM(require("node:crypto"), 1);
-var import_node_path11 = __toESM(require("node:path"), 1);
+var import_node_crypto5 = __toESM(require("node:crypto"), 1);
+var import_node_path13 = __toESM(require("node:path"), 1);
 var import_node_child_process6 = require("node:child_process");
 var ALLOWED_VSCODE_COMMANDS = /* @__PURE__ */ new Set([
   "list_files",
@@ -82280,7 +84175,7 @@ function pushEvent(type, detail) {
   if (recentEvents.length > 60) recentEvents.pop();
 }
 function normalizePathComparable(p) {
-  const resolved = import_node_path11.default.resolve(p);
+  const resolved = import_node_path13.default.resolve(p);
   return process.platform === "win32" ? resolved.toLowerCase() : resolved;
 }
 function normalizeWorkspaceFolders(rawFolders, fallbackName, fallbackPath) {
@@ -82290,7 +84185,7 @@ function normalizeWorkspaceFolders(rawFolders, fallbackName, fallbackPath) {
       if (item && typeof item === "object") {
         const rec = item;
         const folderPath = typeof rec["path"] === "string" ? rec["path"].trim() : "";
-        const folderName = typeof rec["name"] === "string" && rec["name"].trim() ? rec["name"].trim() : folderPath ? import_node_path11.default.basename(folderPath) : "Workspace";
+        const folderName = typeof rec["name"] === "string" && rec["name"].trim() ? rec["name"].trim() : folderPath ? import_node_path13.default.basename(folderPath) : "Workspace";
         if (folderPath) {
           out.push({ name: folderName, path: folderPath });
         }
@@ -82299,14 +84194,14 @@ function normalizeWorkspaceFolders(rawFolders, fallbackName, fallbackPath) {
     if (out.length > 0) return out;
   }
   if (fallbackPath.trim()) {
-    return [{ name: fallbackName || import_node_path11.default.basename(fallbackPath), path: fallbackPath.trim() }];
+    return [{ name: fallbackName || import_node_path13.default.basename(fallbackPath), path: fallbackPath.trim() }];
   }
   return [];
 }
 function timingSafeTokenEquals(a, b) {
   const bufA = Buffer.from(a, "utf8");
   const bufB = Buffer.from(b, "utf8");
-  return bufA.length === bufB.length && import_node_crypto6.default.timingSafeEqual(bufA, bufB);
+  return bufA.length === bufB.length && import_node_crypto5.default.timingSafeEqual(bufA, bufB);
 }
 function extractBridgeToken(req) {
   const authHeader = req.headers["authorization"];
@@ -82383,7 +84278,7 @@ function attachVSCodeWebSocketBridge(server, opts) {
     }
   });
   wss.on("connection", (ws) => {
-    const clientId = `vscode_${import_node_crypto6.default.randomBytes(4).toString("hex")}`;
+    const clientId = `vscode_${import_node_crypto5.default.randomBytes(4).toString("hex")}`;
     const client = {
       clientId,
       ws,
@@ -82572,7 +84467,7 @@ function requestVSCodeAction(type, payload = {}, timeoutMs = 8e3, target) {
       new Error("No active VS Code extension connection. Connect the SmartCode VS Code Extension first.")
     );
   }
-  const requestId = `req_${import_node_crypto6.default.randomBytes(6).toString("hex")}`;
+  const requestId = `req_${import_node_crypto5.default.randomBytes(6).toString("hex")}`;
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       pendingRequests.delete(requestId);
@@ -82606,13 +84501,7 @@ function getVSCodeBridgeStatus() {
   };
 }
 
-// server/aiEngine.ts
-var import_node_path13 = __toESM(require("node:path"), 1);
-
 // server/workspaceSync.ts
-var import_node_fs10 = __toESM(require("node:fs"), 1);
-var import_node_path12 = __toESM(require("node:path"), 1);
-var import_node_child_process7 = require("node:child_process");
 function getWorkspaceEventsStreamId(projectId) {
   return `workspace:${projectId}`;
 }
@@ -82820,12 +84709,12 @@ function initializeWorkspaceSyncBridge() {
       let sizeBytes = null;
       if (event !== "deleted" && event !== "folder_created") {
         try {
-          const abs = import_node_path12.default.join(project.rootPath, cleanFile);
-          if (import_node_fs10.default.existsSync(abs) && import_node_fs10.default.statSync(abs).isFile()) {
-            const stat3 = import_node_fs10.default.statSync(abs);
+          const abs = import_node_path14.default.join(project.rootPath, cleanFile);
+          if (import_node_fs12.default.existsSync(abs) && import_node_fs12.default.statSync(abs).isFile()) {
+            const stat3 = import_node_fs12.default.statSync(abs);
             sizeBytes = stat3.size;
             if (stat3.size <= 512 * 1024) {
-              hash = computeContentHash(import_node_fs10.default.readFileSync(abs, "utf8"));
+              hash = computeContentHash(import_node_fs12.default.readFileSync(abs, "utf8"));
             }
           }
         } catch {
@@ -82850,7 +84739,7 @@ function openProjectInVSCode(projectId) {
   if (!project) {
     throw new Error("Project not found");
   }
-  if (!import_node_fs10.default.existsSync(project.rootPath)) {
+  if (!import_node_fs12.default.existsSync(project.rootPath)) {
     throw new Error(`Workspace folder does not exist on disk: ${project.rootPath}`);
   }
   const binary = detectVSCodeBinary();
@@ -82932,14 +84821,14 @@ function estimateTokens(text) {
 function validateProposedFileOperations(workspaceRoot, operations) {
   const validOps = [];
   const rejectedOps = [];
-  const dataDir = import_node_path13.default.resolve(getDataDir());
+  const dataDir = import_node_path15.default.resolve(getDataDir());
   for (const op of operations || []) {
     const rawPath = String(op.path || "").trim();
     if (!rawPath) {
       rejectedOps.push({ path: "(empty)", reason: "Empty file path proposed by AI." });
       continue;
     }
-    if (import_node_path13.default.isAbsolute(rawPath) || rawPath.startsWith("/") || rawPath.startsWith("\\") || /^[a-zA-Z]:[\\/]/.test(rawPath)) {
+    if (import_node_path15.default.isAbsolute(rawPath) || rawPath.startsWith("/") || rawPath.startsWith("\\") || /^[a-zA-Z]:[\\/]/.test(rawPath)) {
       rejectedOps.push({
         path: rawPath,
         reason: "Blocked absolute or external path proposed by AI; workspace-relative paths only."
@@ -82960,7 +84849,7 @@ function validateProposedFileOperations(workspaceRoot, operations) {
     }
     try {
       const resolved = resolveSafeWorkspacePath(workspaceRoot, rawPath);
-      if (resolved === dataDir || resolved.startsWith(`${dataDir}${import_node_path13.default.sep}`)) {
+      if (resolved === dataDir || resolved.startsWith(`${dataDir}${import_node_path15.default.sep}`)) {
         rejectedOps.push({
           path: rawPath,
           reason: "Blocked path overlapping SmartCode isolated internal data directory."
@@ -83607,10 +85496,15 @@ async function runAutonomousCodingTurn(input) {
     for (const task of createdTasks) {
       updateTask(task.id, { status: "verifying" });
     }
+    const isMatchedSafeWorkflow = Boolean(input.plannerOverride) || detectProjectVerificationWorkflows(project.id).some(
+      (wf) => !wf.requiresApproval && wf.command === verifyCmd
+    );
     const startedTerm = startStreamingWorkspaceCommand({
       projectId: project.id,
       command: verifyCmd,
       sessionId: input.sessionId,
+      forceApproval: !isMatchedSafeWorkflow,
+      forceApprovalReason: !isMatchedSafeWorkflow ? "AI-proposed command is not an approved workspace verification workflow and requires explicit approval." : void 0,
       onStdout: (chunk) => emit("terminal_output", { stream: "stdout", chunk, command: verifyCmd }),
       onStderr: (chunk) => emit("terminal_output", { stream: "stderr", chunk, command: verifyCmd })
     });
@@ -83946,6 +85840,613 @@ function startStreamingAutonomousRun(input) {
   };
 }
 
+// server/debugEngine.ts
+var DEBUG_SYSTEM_PROMPT = `You are SMARTCODE's Autonomous Debugging Engine.
+Rules:
+1. Perform root-cause analysis strictly from the captured terminal error, stack trace, workspace files, and retrieved project memory.
+2. Propose minimal, targeted repairs as complete updated fileContents inside fileOperations.
+3. Never edit .git/, .env, private keys, or files outside the project workspace.
+4. Propose a safe verification command that actually tests the fix.
+5. Return strictly valid JSON matching the requested schema.`;
+function toWorkspaceRelativePath(workspaceRoot, rawPath) {
+  if (!rawPath) return null;
+  const cleaned = rawPath.trim().replace(/^file:\/\//, "");
+  if (!cleaned) return null;
+  try {
+    const absRoot = import_node_path16.default.resolve(workspaceRoot);
+    if (import_node_path16.default.isAbsolute(cleaned) || /^[a-zA-Z]:[/\\]/.test(cleaned)) {
+      const resolved = import_node_path16.default.resolve(cleaned);
+      const rel = import_node_path16.default.relative(absRoot, resolved).replace(/\\/g, "/");
+      if (!rel || rel.startsWith("..") || import_node_path16.default.isAbsolute(rel)) {
+        return null;
+      }
+      resolveSafeWorkspacePath(absRoot, rel);
+      return rel;
+    }
+    const normalized = cleaned.replace(/\\/g, "/").replace(/^\.\//, "").replace(/^\/+/, "");
+    resolveSafeWorkspacePath(absRoot, normalized);
+    return normalized;
+  } catch {
+    return null;
+  }
+}
+function buildExcerptAroundLine(content, line) {
+  const lines = content.split(/\r?\n/);
+  if (lines.length === 0) return "";
+  if (!line || line < 1) {
+    return lines.slice(0, 80).join("\n");
+  }
+  const start = Math.max(0, line - 18);
+  const end = Math.min(lines.length, line + 22);
+  return lines.slice(start, end).map((l, idx) => `${start + idx + 1}: ${l}`).join("\n");
+}
+function pickVerificationCommand(projectId, executedCommand, candidateCommand) {
+  const workflows = detectProjectVerificationWorkflows(projectId);
+  if (candidateCommand && candidateCommand.trim()) {
+    const matched = workflows.find((w) => w.command === candidateCommand.trim());
+    if (matched) return matched.command;
+  }
+  if (executedCommand && /\b(test|lint|build|tsc|pytest|unittest|node\s+--test)\b/i.test(executedCommand)) {
+    return executedCommand;
+  }
+  const testWf = workflows.find((w) => w.category === "test");
+  if (testWf) return testWf.command;
+  const typeWf = workflows.find((w) => w.category === "typecheck" || w.category === "build");
+  if (typeWf) return typeWf.command;
+  return executedCommand || "git status";
+}
+function buildDeterministicLocalRootCause(errorReport, fileEntries, priorMemories) {
+  const primary = errorReport.errors[0];
+  if (!primary) {
+    return {
+      rootCauseAnalysis: "Command failed without a specific stack trace pattern; inspect the full terminal output and workspace files.",
+      repairPlan: [
+        "Inspect command stderr and exit code.",
+        "Check recent file edits or backups before re-running verification."
+      ],
+      proposedSolution: "Review the captured terminal stderr output and update the failing target."
+    };
+  }
+  const locationPart = primary.filePath ? ` at ${primary.filePath}${primary.line ? `:${primary.line}` : ""}${primary.column ? `:${primary.column}` : ""}` : "";
+  const excerpt = primary.filePath ? fileEntries.find((f3) => f3.path === primary.filePath || f3.path.endsWith(primary.filePath)) : fileEntries[0];
+  const codeContext = excerpt ? `
+
+Inspected file (${excerpt.path}):
+${buildExcerptAroundLine(excerpt.content, primary.line)}` : "";
+  const memoryHint = priorMemories.length > 0 ? `
+
+Related project memory (${priorMemories[0].category}): ${priorMemories[0].title} \u2014 ${priorMemories[0].content.slice(0, 220)}` : "";
+  const rootCauseAnalysis = `[LOCAL ANALYSIS \u2014 ${primary.category}${primary.code ? ` (${primary.code})` : ""}]${locationPart}: ${primary.message}${codeContext}${memoryHint}`;
+  const repairPlan = [
+    `Inspect ${primary.filePath || "failing module"}${primary.line ? ` around line ${primary.line}` : ""} for ${primary.category.replace(/_/g, " ")}.`,
+    primary.suggestedNextStep,
+    "Stage or edit the fix, inspect diffs, and re-run workspace verification to confirm resolution."
+  ];
+  const proposedSolution = primary.suggestedNextStep + " (LOCAL MODE active: no source files were sent to an external AI provider; switch to CLOUD AI MODE or connect an authorized provider for automated patch generation.)";
+  return { rootCauseAnalysis, repairPlan, proposedSolution };
+}
+function stageValidatedOperations(projectId, workspaceRoot, incidentId, operations, agentRunId) {
+  const { validOps } = validateProposedFileOperations(workspaceRoot, operations || []);
+  const staged = [];
+  for (const op of validOps.slice(0, 8)) {
+    if (op.action === "write" && typeof op.content === "string") {
+      let beforeContent = "";
+      let baseHash = null;
+      try {
+        const existing = readWorkspaceFile(workspaceRoot, op.path);
+        beforeContent = existing.content;
+        baseHash = existing.hash;
+      } catch {
+      }
+      staged.push(
+        createStagedChange({
+          projectId,
+          sessionId: null,
+          runId: agentRunId ?? null,
+          action: "write",
+          path: op.path,
+          proposedContent: op.content,
+          baseHash,
+          reason: `[Debug ${incidentId}] ${op.reason || "Proposed repair patch"}`,
+          diff: computeLineDiff(beforeContent, op.content)
+        })
+      );
+    }
+  }
+  return staged;
+}
+async function createOrAnalyzeDebugIncident(input) {
+  const project = getProjectById(input.projectId);
+  if (!project) throw new Error("Project not found");
+  if (input.taskId) {
+    assertTaskBelongsToProject(input.taskId, project.id);
+  }
+  if (input.terminalSessionId) {
+    assertTerminalSessionBelongsToProject(input.terminalSessionId, project.id);
+  }
+  let terminalLog = null;
+  if (input.terminalLogId) {
+    terminalLog = assertTerminalLogBelongsToProject(input.terminalLogId, project.id);
+  }
+  const command = (input.command ?? terminalLog?.command ?? "").trim() || "verification";
+  const stdout = input.stdout ?? terminalLog?.stdout ?? "";
+  const stderr = input.stderr ?? terminalLog?.stderr ?? "";
+  const exitCode = input.exitCode !== void 0 ? input.exitCode : terminalLog?.exitCode ?? -1;
+  const terminalSessionId = input.terminalSessionId ?? terminalLog?.terminalSessionId ?? null;
+  const errorReport = detectErrorsFromOutput({
+    command,
+    stdout,
+    stderr,
+    exitCode,
+    taskId: input.taskId ?? null
+  });
+  const primaryCategory = errorReport.primaryCategory || "unknown_error";
+  const defaultVerifyCmd = pickVerificationCommand(project.id, command);
+  let incident = createDebuggingIncident({
+    projectId: project.id,
+    taskId: input.taskId ?? null,
+    terminalSessionId,
+    terminalLogId: terminalLog?.id ?? null,
+    agentRunId: input.agentRunId ?? null,
+    commandExecuted: command,
+    errorCategory: primaryCategory,
+    errorDetails: errorReport.errors,
+    verificationCommand: defaultVerifyCmd,
+    maxRetries: input.maxRetries ?? 2,
+    resolutionStatus: "analyzing"
+  });
+  const queryTerms = [
+    command,
+    primaryCategory,
+    ...errorReport.errors.map((e2) => `${e2.code || ""} ${e2.filePath || ""} ${e2.message.slice(0, 80)}`)
+  ].filter(Boolean).join(" ");
+  const memoryContext = retrieveProjectContext(project.id, queryTerms, 3200);
+  const memoryRetrieval = retrieveRelevantMemories(project.id, { query: queryTerms, maxItems: 8 });
+  const priorMemories = memoryRetrieval.matches.map((m2) => m2.memory);
+  const referencedRelPaths = /* @__PURE__ */ new Set();
+  for (const errItem of errorReport.errors) {
+    const rel = toWorkspaceRelativePath(project.rootPath, errItem.filePath);
+    if (rel && !isSensitiveSecretFile(rel)) {
+      referencedRelPaths.add(rel);
+    }
+  }
+  for (const rel of memoryContext.matchedFiles) {
+    if (!isSensitiveSecretFile(rel)) referencedRelPaths.add(rel);
+  }
+  const fileEntries = [];
+  for (const rel of Array.from(referencedRelPaths).slice(0, 6)) {
+    try {
+      const f3 = readWorkspaceFile(project.rootPath, rel);
+      fileEntries.push({ path: f3.path, content: f3.content.slice(0, 4500) });
+    } catch {
+    }
+  }
+  let rootCauseAnalysis = "";
+  let repairPlan = [];
+  let proposedSolution = "";
+  let stagedChanges = [];
+  let resolvedVerifyCmd = defaultVerifyCmd;
+  let aiTransmissionUsed = false;
+  let aiProviderNotice = null;
+  const settings = getProjectSettings(project.id);
+  const policy = getExecutionPolicy();
+  const provider = normalizeProviderId(input.provider || settings.defaultProvider);
+  if (input.plannerOverride) {
+    const plan = await input.plannerOverride({
+      incident,
+      errorReport,
+      fileEntries,
+      memorySummary: memoryContext.assembledPromptContext
+    });
+    rootCauseAnalysis = redactSecrets(plan.analysis || "");
+    repairPlan = (plan.tasks || []).map((t2) => redactSecrets(`${t2.title}: ${t2.description}`));
+    proposedSolution = redactSecrets(plan.architectureNotes || plan.sessionSummary || plan.analysis || "");
+    resolvedVerifyCmd = pickVerificationCommand(project.id, command, plan.verificationCommand);
+    stagedChanges = stageValidatedOperations(
+      project.id,
+      project.rootPath,
+      incident.id,
+      plan.fileOperations || [],
+      input.agentRunId
+    );
+  } else if (policy.executionMode === "cloud_ai" && policy.cloudAiAuthorized) {
+    try {
+      const overview = analyzeProjectContext(project.id);
+      const debugPrompt = [
+        `Diagnose and fix this failing workspace command:`,
+        `Command: ${redactSecrets(command)} (exit code ${exitCode})`,
+        `Detected Errors:
+${JSON.stringify(errorReport.errors, null, 2)}`,
+        `Stderr:
+${redactSecrets(stderr).slice(0, 2500)}`,
+        `Stdout:
+${redactSecrets(stdout).slice(0, 1500)}`
+      ].join("\n\n");
+      const budget = prepareContextBudget({
+        provider,
+        systemPrompt: DEBUG_SYSTEM_PROMPT,
+        overviewText: overview.summaryText,
+        memoryContext: memoryContext.assembledPromptContext,
+        sessionSummary: "",
+        recentHistory: [],
+        fileEntries,
+        userPrompt: debugPrompt,
+        applyChanges: true
+      });
+      const response = await getProviderAdapter(provider).executePlan({
+        workspaceRoot: project.rootPath,
+        systemPrompt: DEBUG_SYSTEM_PROMPT,
+        promptPayload: budget.fullPrompt
+      });
+      aiTransmissionUsed = true;
+      rootCauseAnalysis = redactSecrets(response.plan.analysis || "");
+      repairPlan = (response.plan.tasks || []).map(
+        (t2) => redactSecrets(`${t2.title}: ${t2.description}`)
+      );
+      proposedSolution = redactSecrets(
+        response.plan.architectureNotes || response.plan.sessionSummary || response.plan.analysis || ""
+      );
+      resolvedVerifyCmd = pickVerificationCommand(
+        project.id,
+        command,
+        response.plan.verificationCommand
+      );
+      stagedChanges = stageValidatedOperations(
+        project.id,
+        project.rootPath,
+        incident.id,
+        response.plan.fileOperations || [],
+        input.agentRunId
+      );
+    } catch (err) {
+      aiProviderNotice = redactSecrets(
+        err instanceof Error ? err.message : "External AI provider call failed; using local analysis."
+      );
+      const local = buildDeterministicLocalRootCause(errorReport, fileEntries, priorMemories);
+      rootCauseAnalysis = `${local.rootCauseAnalysis}
+
+[Provider Fallback Note]: ${aiProviderNotice}`;
+      repairPlan = local.repairPlan;
+      proposedSolution = local.proposedSolution;
+    }
+  } else {
+    aiProviderNotice = "LOCAL MODE active: performed local structured diagnosis without transmitting workspace files to external AI providers.";
+    const local = buildDeterministicLocalRootCause(errorReport, fileEntries, priorMemories);
+    rootCauseAnalysis = local.rootCauseAnalysis;
+    repairPlan = local.repairPlan;
+    proposedSolution = local.proposedSolution;
+  }
+  incident = updateDebuggingIncident(incident.id, {
+    rootCauseAnalysis,
+    repairPlan,
+    proposedSolution,
+    stagedChangeIds: stagedChanges.map((s2) => s2.id),
+    verificationCommand: resolvedVerifyCmd,
+    resolutionStatus: stagedChanges.length > 0 ? "staged" : "unresolved"
+  });
+  if (input.taskId) {
+    updateTask(input.taskId, {
+      status: stagedChanges.length > 0 ? "waiting_for_review" : "failed",
+      verificationOutput: `Debugging incident ${incident.id} (${primaryCategory}): ${errorReport.summary}`
+    });
+  }
+  logActivity(
+    project.id,
+    "debugging",
+    `Analyzed failure (${primaryCategory}) in incident ${incident.id}: staged ${stagedChanges.length} fix diff(s).`,
+    stagedChanges.length > 0 ? "info" : "warning"
+  );
+  return {
+    incident,
+    errorReport,
+    stagedChanges,
+    memoryMatchesCount: priorMemories.length,
+    aiTransmissionUsed,
+    aiProviderNotice
+  };
+}
+function applyDebugIncidentFix(incidentId, projectId, opts) {
+  const incident = assertDebuggingIncidentBelongsToProject(incidentId, projectId);
+  const appliedPaths = [...incident.appliedChanges];
+  for (const changeId of incident.stagedChangeIds) {
+    try {
+      const res = applyStagedChange(projectId, changeId, {
+        forceOverwrite: opts?.forceOverwrite
+      });
+      if (!appliedPaths.includes(res.staged.path)) {
+        appliedPaths.push(res.staged.path);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      if (!msg.includes("already accepted")) {
+        throw err;
+      }
+    }
+  }
+  const updated = updateDebuggingIncident(incident.id, {
+    appliedChanges: appliedPaths
+  });
+  if (updated.taskId) {
+    updateTask(updated.taskId, {
+      status: "applying_changes",
+      filesTouched: appliedPaths
+    });
+  }
+  return { incident: updated, appliedPaths };
+}
+async function verifyDebugIncidentFix(incidentId, projectId, opts) {
+  const incident = assertDebuggingIncidentBelongsToProject(incidentId, projectId);
+  if (incident.attemptCount >= incident.maxRetries) {
+    const blocked = updateDebuggingIncident(incident.id, {
+      resolutionStatus: "retry_limit_reached"
+    });
+    logActivity(
+      projectId,
+      "debugging",
+      `Debugging incident ${incident.id} reached retry limit (${incident.attemptCount}/${incident.maxRetries}).`,
+      "warning"
+    );
+    return {
+      incident: blocked,
+      verification: null,
+      retryLimitReached: true,
+      memoryEntry: null
+    };
+  }
+  const cmd = (opts?.command || incident.verificationCommand || incident.commandExecuted).trim();
+  if (incident.taskId) {
+    updateTask(incident.taskId, { status: "verifying" });
+  }
+  const verification = await runVerificationWorkflow(projectId, {
+    command: cmd,
+    approved: opts?.approved,
+    terminalSessionId: incident.terminalSessionId,
+    taskId: incident.taskId
+  });
+  if (verification.approval) {
+    return {
+      incident,
+      verification,
+      retryLimitReached: false,
+      memoryEntry: null
+    };
+  }
+  const nextAttempts = incident.attemptCount + 1;
+  const verifText = redactSecrets(
+    [verification.output, verification.stderr].filter(Boolean).join("\n")
+  ).slice(0, 6e3);
+  if (verification.passed) {
+    const resolvedAt = nowIso();
+    let memoryEntry = null;
+    try {
+      memoryEntry = createMemoryEntry({
+        projectId,
+        category: "resolved_bugs",
+        title: `Verified fix (${incident.errorCategory}): ${incident.commandExecuted.slice(0, 80)}`,
+        content: [
+          `Root Cause: ${incident.rootCauseAnalysis.slice(0, 400)}`,
+          `Applied Changes: ${incident.appliedChanges.join(", ") || "None"}`,
+          `Verified By: ${cmd} (exit 0 on attempt ${nextAttempts})`
+        ].join("\n"),
+        sourceReference: `debug_incident:${incident.id}`,
+        importanceScore: 85,
+        verificationStatus: "verified_fact",
+        relatedFiles: incident.appliedChanges,
+        relatedTaskIds: incident.taskId ? [incident.taskId] : [],
+        relatedRunId: incident.agentRunId,
+        changedBy: "autonomous_debugger",
+        changeReason: `Verified debugging resolution via ${cmd}`
+      });
+      syncProjectKnowledgeGraph(projectId);
+    } catch {
+    }
+    const resolved = updateDebuggingIncident(incident.id, {
+      attemptCount: nextAttempts,
+      verificationCommand: cmd,
+      verificationResult: verifText || "Passed with exit code 0",
+      verificationExitCode: 0,
+      resolutionStatus: "resolved",
+      resolvedAt,
+      memoryEntryId: memoryEntry?.id ?? null
+    });
+    if (resolved.taskId) {
+      updateTask(resolved.taskId, {
+        status: "completed",
+        verificationOutput: verifText || `Verified with exit code 0 via ${cmd}`
+      });
+    }
+    logActivity(
+      projectId,
+      "debugging",
+      `Resolved debugging incident ${incident.id} after verification (${cmd}, exit 0).`,
+      "success"
+    );
+    return {
+      incident: resolved,
+      verification,
+      retryLimitReached: false,
+      memoryEntry
+    };
+  }
+  const prevErrCount = incident.errorDetails.length;
+  const newErrCount = verification.errorReport.errors.length;
+  const prevPrimary = incident.errorDetails[0]?.category;
+  const newPrimary = verification.errorReport.primaryCategory;
+  const improved = prevErrCount > 0 && newErrCount < prevErrCount || Boolean(prevPrimary && newPrimary && newPrimary !== prevPrimary);
+  const nextStatus = nextAttempts >= incident.maxRetries ? "retry_limit_reached" : improved ? "partially_resolved" : "unresolved";
+  const updated = updateDebuggingIncident(incident.id, {
+    attemptCount: nextAttempts,
+    verificationCommand: cmd,
+    verificationResult: verifText || `Failed with exit code ${verification.exitCode}`,
+    verificationExitCode: verification.exitCode,
+    resolutionStatus: nextStatus
+  });
+  if (updated.taskId) {
+    updateTask(updated.taskId, {
+      status: "failed",
+      verificationOutput: verifText || `Verification failed (exit ${verification.exitCode})`
+    });
+  }
+  logActivity(
+    projectId,
+    "debugging",
+    `Debugging verification attempt ${nextAttempts}/${updated.maxRetries} for ${updated.id} finished as "${nextStatus}".`,
+    "warning"
+  );
+  return {
+    incident: updated,
+    verification,
+    retryLimitReached: nextStatus === "retry_limit_reached",
+    memoryEntry: null
+  };
+}
+async function retryDebugIncident(incidentId, projectId, opts) {
+  const existing = assertDebuggingIncidentBelongsToProject(incidentId, projectId);
+  if (existing.attemptCount >= existing.maxRetries) {
+    updateDebuggingIncident(existing.id, { resolutionStatus: "retry_limit_reached" });
+    throw new Error(
+      `Retry limit reached (${existing.attemptCount}/${existing.maxRetries} verification attempts). Review diagnostics manually before retrying.`
+    );
+  }
+  const latestLog = existing.terminalLogId ? getTerminalLogById(existing.terminalLogId) : null;
+  const stderrToAnalyze = existing.verificationResult || latestLog?.stderr || "";
+  const analysis = await createOrAnalyzeDebugIncident({
+    projectId,
+    terminalLogId: null,
+    command: existing.verificationCommand || existing.commandExecuted,
+    stdout: latestLog?.stdout || "",
+    stderr: stderrToAnalyze,
+    exitCode: existing.verificationExitCode ?? -1,
+    taskId: existing.taskId,
+    agentRunId: existing.agentRunId,
+    terminalSessionId: existing.terminalSessionId,
+    provider: opts?.provider,
+    maxRetries: existing.maxRetries,
+    plannerOverride: opts?.plannerOverride
+  });
+  const merged = updateDebuggingIncident(analysis.incident.id, {
+    attemptCount: existing.attemptCount
+  });
+  return {
+    ...analysis,
+    incident: merged
+  };
+}
+
+// server/oauthHelpers.ts
+var import_node_crypto6 = __toESM(require("node:crypto"), 1);
+var STATE_TTL_MS = 10 * 60 * 1e3;
+var MAX_PENDING_STATES = 1e3;
+var SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
+var MAX_SESSIONS = 5e3;
+var globalStore = globalThis;
+var pendingStates = globalStore.__smartcodeOAuthPendingStates ??= /* @__PURE__ */ new Map();
+var sessions = globalStore.__smartcodeGitHubSessions ??= /* @__PURE__ */ new Map();
+var STATE_COOKIE_NAME = "oauth_state_nonce";
+var SESSION_COOKIE_NAME = "oauth_session";
+function getAppUrl() {
+  const raw = process.env["APP_URL"] || "http://localhost:3000";
+  return raw.replace(/\/+$/, "");
+}
+function getExpectedOrigin() {
+  return new URL(getAppUrl()).origin;
+}
+function isAllowedRequestOrigin(originHeader) {
+  if (!originHeader) return false;
+  const expected = getExpectedOrigin();
+  if (originHeader === expected) return true;
+  if (expected === "http://localhost:3000" && (originHeader === "http://127.0.0.1:3000" || originHeader === "http://localhost:3000")) {
+    return true;
+  }
+  return false;
+}
+function getRedirectUri(callbackPath = "/auth/callback") {
+  return `${getAppUrl()}${callbackPath}`;
+}
+function sha256Hex2(value) {
+  return import_node_crypto6.default.createHash("sha256").update(value, "utf8").digest("hex");
+}
+function createOAuthState() {
+  const now = Date.now();
+  for (const [key, entry] of pendingStates.entries()) {
+    if (entry.expiresAt <= now) pendingStates.delete(key);
+  }
+  while (pendingStates.size >= MAX_PENDING_STATES) {
+    const oldestKey = pendingStates.keys().next().value;
+    if (!oldestKey) break;
+    pendingStates.delete(oldestKey);
+  }
+  const state = import_node_crypto6.default.randomBytes(32).toString("hex");
+  const nonce = import_node_crypto6.default.randomBytes(32).toString("hex");
+  pendingStates.set(state, {
+    nonceHash: sha256Hex2(nonce),
+    expiresAt: now + STATE_TTL_MS
+  });
+  return { state, nonce };
+}
+function consumeOAuthState(incomingState, cookieNonce) {
+  if (!incomingState || !cookieNonce) return false;
+  const entry = pendingStates.get(incomingState);
+  if (!entry) return false;
+  pendingStates.delete(incomingState);
+  if (entry.expiresAt <= Date.now()) return false;
+  const expectedBuf = Buffer.from(entry.nonceHash, "utf8");
+  const actualBuf = Buffer.from(sha256Hex2(cookieNonce), "utf8");
+  return expectedBuf.length === actualBuf.length && import_node_crypto6.default.timingSafeEqual(expectedBuf, actualBuf);
+}
+function saveGitHubSession(sessionId, accessToken, accountLogin) {
+  const now = Date.now();
+  for (const [key, entry] of sessions.entries()) {
+    if (entry.expiresAt <= now) sessions.delete(key);
+  }
+  while (sessions.size >= MAX_SESSIONS) {
+    const oldestKey = sessions.keys().next().value;
+    if (!oldestKey) break;
+    sessions.delete(oldestKey);
+  }
+  sessions.set(sessionId, {
+    accessToken,
+    accountLogin,
+    expiresAt: now + SESSION_TTL_MS
+  });
+}
+function getGitHubSession(sessionId) {
+  if (!sessionId) return null;
+  const entry = sessions.get(sessionId);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    sessions.delete(sessionId);
+    return null;
+  }
+  return entry;
+}
+function deleteGitHubSession(sessionId) {
+  if (sessionId) sessions.delete(sessionId);
+}
+function renderOAuthCallbackHtml(success, errorMessage) {
+  const payload = success ? { type: "OAUTH_AUTH_SUCCESS" } : { type: "OAUTH_AUTH_ERROR", error: errorMessage || "Authentication failed" };
+  const safeJson = JSON.stringify(payload).replace(/</g, "\\u003c");
+  const statusText = success ? "GitHub authentication successful. This window will close automatically." : "GitHub authentication failed. You can close this window and try again.";
+  return `<!doctype html>
+<html>
+  <head><meta charset="utf-8" /><title>SmartCode OAuth Callback</title></head>
+  <body style="font-family:sans-serif;background:#0b0f17;color:#e6edf7;padding:24px;">
+    <script>
+      (function () {
+        var msg = ${safeJson};
+        if (window.opener) {
+          window.opener.postMessage(msg, window.location.origin);
+          window.close();
+        } else {
+          window.location.href = '/';
+        }
+      })();
+    </script>
+    <p>${statusText}</p>
+  </body>
+</html>`;
+}
+
 // server/integrations.ts
 function buildIntegrationStatuses(githubSessionCookie) {
   const codex = getCodexDetailedStatus();
@@ -84049,12 +86550,12 @@ function buildIntegrationStatuses(githubSessionCookie) {
 
 // server/setupProbe.ts
 var import_node_child_process8 = require("node:child_process");
-var import_node_fs11 = __toESM(require("node:fs"), 1);
+var import_node_fs13 = __toESM(require("node:fs"), 1);
 var import_node_os = __toESM(require("node:os"), 1);
-var import_node_path14 = __toESM(require("node:path"), 1);
+var import_node_path17 = __toESM(require("node:path"), 1);
 function readAppVersion() {
   try {
-    const pkg = JSON.parse(import_node_fs11.default.readFileSync(import_node_path14.default.resolve("package.json"), "utf8"));
+    const pkg = JSON.parse(import_node_fs13.default.readFileSync(import_node_path17.default.resolve("package.json"), "utf8"));
     return pkg.version || "1.0.0";
   } catch {
     return "1.0.0";
@@ -84076,8 +86577,8 @@ function probeBinaryVersion(bin, args) {
 }
 function isDirectoryWritable(dirPath) {
   try {
-    if (!import_node_fs11.default.existsSync(dirPath)) return false;
-    import_node_fs11.default.accessSync(dirPath, import_node_fs11.default.constants.W_OK | import_node_fs11.default.constants.R_OK);
+    if (!import_node_fs13.default.existsSync(dirPath)) return false;
+    import_node_fs13.default.accessSync(dirPath, import_node_fs13.default.constants.W_OK | import_node_fs13.default.constants.R_OK);
     return true;
   } catch {
     return false;
@@ -84155,18 +86656,18 @@ function probeHostEnvironment() {
   candidateMap.set(workspacesDir, {
     path: workspacesDir,
     label: "Active SmartCode Workspaces Root",
-    exists: import_node_fs11.default.existsSync(workspacesDir),
+    exists: import_node_fs13.default.existsSync(workspacesDir),
     writable: isDirectoryWritable(workspacesDir),
     projectCount: projects.filter((p) => p.rootPath.startsWith(workspacesDir)).length
   });
-  const docsWorkspaces = import_node_path14.default.join(import_node_os.default.homedir(), "Documents", "SmartCodeWorkspaces");
+  const docsWorkspaces = import_node_path17.default.join(import_node_os.default.homedir(), "Documents", "SmartCodeWorkspaces");
   if (!candidateMap.has(docsWorkspaces)) {
-    const exists = import_node_fs11.default.existsSync(docsWorkspaces);
+    const exists = import_node_fs13.default.existsSync(docsWorkspaces);
     candidateMap.set(docsWorkspaces, {
       path: docsWorkspaces,
       label: "Windows Default (Documents\\SmartCodeWorkspaces)",
       exists,
-      writable: exists ? isDirectoryWritable(docsWorkspaces) : isDirectoryWritable(import_node_path14.default.dirname(docsWorkspaces)),
+      writable: exists ? isDirectoryWritable(docsWorkspaces) : isDirectoryWritable(import_node_path17.default.dirname(docsWorkspaces)),
       projectCount: projects.filter((p) => p.rootPath.startsWith(docsWorkspaces)).length
     });
   }
@@ -84175,7 +86676,7 @@ function probeHostEnvironment() {
       candidateMap.set(proj.rootPath, {
         path: proj.rootPath,
         label: `Project: ${proj.name}`,
-        exists: import_node_fs11.default.existsSync(proj.rootPath),
+        exists: import_node_fs13.default.existsSync(proj.rootPath),
         writable: isDirectoryWritable(proj.rootPath),
         projectCount: 1
       });
@@ -85825,51 +88326,206 @@ function createApp() {
     const cancelled = cancelAutonomousRun(runId);
     res.json({ runId, cancelled });
   });
-  app.get("/api/projects/:id/terminal/logs", requireAuth, (req, res) => {
-    const projectId = String(req.params["id"]);
+  app.get("/api/projects/:id/terminal/sessions", requireAuth, (req, res) => {
+    const project = getProjectById(String(req.params["id"]));
+    if (!project) {
+      res.status(404).json({ error: "Project not found" });
+      return;
+    }
+    const includeClosed = req.query["includeClosed"] === "1" || req.query["includeClosed"] === "true";
     res.json({
-      logs: listTerminalLogs(projectId),
-      running: listRunningProcesses(projectId),
+      sessions: listTerminalSessions(project.id, { includeClosed }),
       capabilities: detectShellCapabilities()
     });
+  });
+  app.post("/api/projects/:id/terminal/sessions", requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params["id"]);
+      const { title, shell, cwd } = req.body || {};
+      const session = createTerminalSession({ projectId, title, shell, cwd });
+      res.status(201).json({ session });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : "Unable to create terminal session" });
+    }
+  });
+  app.post("/api/projects/:id/terminal/sessions/:sessionId/restart", requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params["id"]);
+      const sessionId = String(req.params["sessionId"]);
+      const { shell, title } = req.body || {};
+      const session = restartTerminalSession(projectId, sessionId, { shell, title });
+      res.json({ session });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Unable to restart terminal session";
+      res.status(msg.includes("isolation violation") ? 403 : 400).json({ error: msg });
+    }
+  });
+  app.post("/api/projects/:id/terminal/sessions/:sessionId/close", requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params["id"]);
+      const sessionId = String(req.params["sessionId"]);
+      const session = closeTerminalSession(projectId, sessionId);
+      res.json({ session });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Unable to close terminal session";
+      res.status(msg.includes("isolation violation") ? 403 : 400).json({ error: msg });
+    }
+  });
+  app.post("/api/projects/:id/terminal/sessions/:sessionId/cwd", requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params["id"]);
+      const sessionId = String(req.params["sessionId"]);
+      const cwd = String(req.body?.cwd || "");
+      const session = updateTerminalSessionCwd(projectId, sessionId, cwd);
+      res.json({ session });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Unable to update working directory";
+      res.status(msg.includes("isolation violation") ? 403 : 400).json({ error: msg });
+    }
+  });
+  app.get("/api/projects/:id/terminal/sessions/:sessionId/stream", requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params["id"]);
+      const sessionId = String(req.params["sessionId"]);
+      assertTerminalSessionBelongsToProject(sessionId, projectId);
+      const streamId = getTerminalSessionStreamId(sessionId);
+      const headerLastId = Number(req.headers["last-event-id"] || 0);
+      const queryLastId = Number(req.query["lastEventId"] || 0);
+      const lastEventId = Math.max(
+        Number.isFinite(headerLastId) ? headerLastId : 0,
+        Number.isFinite(queryLastId) ? queryLastId : 0
+      );
+      const attached = attachSseResponse(streamId, res, lastEventId);
+      if (!attached) {
+        res.status(404).json({ error: "Terminal session stream not active." });
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Forbidden terminal session stream";
+      res.status(msg.includes("isolation violation") ? 403 : 404).json({ error: msg });
+    }
+  });
+  app.get("/api/projects/:id/terminal/logs", requireAuth, (req, res) => {
+    const projectId = String(req.params["id"]);
+    const terminalSessionId = typeof req.query["terminalSessionId"] === "string" && req.query["terminalSessionId"].trim() ? req.query["terminalSessionId"].trim() : void 0;
+    const limit = Math.max(1, Math.min(200, Number(req.query["limit"] || 50)));
+    res.json({
+      logs: listTerminalLogs(projectId, limit, terminalSessionId),
+      running: listRunningProcesses(projectId),
+      sessions: listTerminalSessions(projectId),
+      capabilities: detectShellCapabilities()
+    });
+  });
+  app.get("/api/projects/:id/terminal/logs/:logId/output", requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params["id"]);
+      const logId = String(req.params["logId"]);
+      const stream = req.query["stream"] === "stderr" ? "stderr" : "stdout";
+      const offset = Number(req.query["offset"] || 0);
+      const limit = Number(req.query["limit"] || 64e3);
+      res.json(getTerminalLogOutputPage(logId, projectId, { stream, offset, limit }));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Unable to read terminal output page";
+      res.status(msg.includes("isolation violation") ? 403 : 404).json({ error: msg });
+    }
   });
   app.post("/api/projects/:id/terminal/exec", requireAuth, async (req, res) => {
     try {
       const projectId = String(req.params["id"]);
-      const { command, shell, sessionId } = req.body;
+      const { command, shell, sessionId, terminalSessionId, cwd } = req.body;
       const result = await executeWorkspaceCommand({
         projectId,
         command: String(command || ""),
         shell,
-        sessionId
+        sessionId,
+        terminalSessionId,
+        cwd
       });
       res.json(result);
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : "Command failed" });
+      const msg = err instanceof Error ? err.message : "Command failed";
+      res.status(msg.includes("isolation violation") ? 403 : 400).json({ error: msg });
     }
   });
   app.post("/api/projects/:id/terminal/start", requireAuth, (req, res) => {
     try {
       const projectId = String(req.params["id"]);
-      const { command, shell, sessionId, timeoutMs } = req.body;
+      const { command, shell, sessionId, terminalSessionId, cwd, timeoutMs } = req.body;
       const started = startStreamingWorkspaceCommand({
         projectId,
         command: String(command || ""),
         shell,
         sessionId,
+        terminalSessionId,
+        cwd,
         timeoutMs: typeof timeoutMs === "number" && timeoutMs >= 1e3 && timeoutMs <= 6e5 ? timeoutMs : void 0
       });
       res.status(202).json({
         log: started.log,
         approval: started.approval,
-        streamUrl: started.streamUrl
+        terminalSessionId: started.terminalSessionId,
+        cwd: started.cwd,
+        classification: started.classification,
+        streamUrl: started.streamUrl,
+        scopedStreamUrl: `/api/projects/${encodeURIComponent(projectId)}/terminal/logs/${encodeURIComponent(started.log.id)}/stream`
       });
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : "Command failed to start" });
+      const msg = err instanceof Error ? err.message : "Command failed to start";
+      res.status(msg.includes("isolation violation") ? 403 : 400).json({ error: msg });
+    }
+  });
+  app.get("/api/projects/:id/terminal/logs/:logId/stream", requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params["id"]);
+      const logId = String(req.params["logId"]);
+      const meta = getStreamChannelMetadata(getTerminalStreamId(logId));
+      if (meta && typeof meta["projectId"] === "string" && meta["projectId"] !== projectId) {
+        res.status(403).json({ error: "Workspace isolation violation: terminal stream belongs to another project." });
+        return;
+      }
+      if (!meta) {
+        assertTerminalLogBelongsToProject(logId, projectId);
+      }
+      const headerLastId = Number(req.headers["last-event-id"] || 0);
+      const queryLastId = Number(req.query["lastEventId"] || 0);
+      const lastEventId = Math.max(
+        Number.isFinite(headerLastId) ? headerLastId : 0,
+        Number.isFinite(queryLastId) ? queryLastId : 0
+      );
+      const attached = attachSseResponse(getTerminalStreamId(logId), res, lastEventId);
+      if (!attached) {
+        res.status(404).json({ error: "Terminal stream not found or already closed." });
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Forbidden terminal stream";
+      res.status(msg.includes("isolation violation") ? 403 : 404).json({ error: msg });
+    }
+  });
+  app.post("/api/projects/:id/terminal/logs/:logId/cancel", requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params["id"]);
+      const logId = String(req.params["logId"]);
+      const ok = cancelRunningProcess(logId, projectId);
+      res.json({ cancelled: ok });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Cancel failed";
+      res.status(msg.includes("isolation violation") ? 403 : 400).json({ error: msg });
     }
   });
   app.get("/api/terminal/:logId/stream", requireAuth, (req, res) => {
     const logId = String(req.params["logId"]);
+    const scopedProjectId = typeof req.query["projectId"] === "string" && req.query["projectId"].trim() ? req.query["projectId"].trim() : null;
+    if (scopedProjectId) {
+      const meta = getStreamChannelMetadata(getTerminalStreamId(logId));
+      if (meta && typeof meta["projectId"] === "string" && meta["projectId"] !== scopedProjectId) {
+        res.status(403).json({ error: "Workspace isolation violation: terminal stream belongs to another project." });
+        return;
+      }
+      const log = getTerminalLogById(logId);
+      if (log && log.projectId !== scopedProjectId) {
+        res.status(403).json({ error: "Workspace isolation violation: terminal stream belongs to another project." });
+        return;
+      }
+    }
     const headerLastId = Number(req.headers["last-event-id"] || 0);
     const queryLastId = Number(req.query["lastEventId"] || 0);
     const lastEventId = Math.max(
@@ -85882,8 +88538,113 @@ function createApp() {
     }
   });
   app.post("/api/terminal/:logId/cancel", requireAuth, (req, res) => {
-    const ok = cancelRunningProcess(String(req.params["logId"]));
-    res.json({ cancelled: ok });
+    try {
+      const logId = String(req.params["logId"]);
+      const scopedProjectId = typeof req.body?.projectId === "string" ? String(req.body.projectId).trim() : void 0;
+      const ok = cancelRunningProcess(logId, scopedProjectId);
+      res.json({ cancelled: ok });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Cancel failed";
+      res.status(msg.includes("isolation violation") ? 403 : 400).json({ error: msg });
+    }
+  });
+  app.get("/api/projects/:id/verification/workflows", requireAuth, (req, res) => {
+    try {
+      res.json({ workflows: detectProjectVerificationWorkflows(String(req.params["id"])) });
+    } catch (err) {
+      res.status(404).json({ error: err instanceof Error ? err.message : "Project not found" });
+    }
+  });
+  app.post("/api/projects/:id/verification/run", requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params["id"]);
+      const body = req.body || {};
+      const result = await runVerificationWorkflow(projectId, body);
+      res.json({ result });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Verification workflow failed";
+      res.status(msg.includes("isolation violation") ? 403 : 400).json({ error: msg });
+    }
+  });
+  app.get("/api/projects/:id/debugging/incidents", requireAuth, (req, res) => {
+    const project = getProjectById(String(req.params["id"]));
+    if (!project) {
+      res.status(404).json({ error: "Project not found" });
+      return;
+    }
+    const search = typeof req.query["search"] === "string" ? req.query["search"] : void 0;
+    const status = typeof req.query["status"] === "string" ? req.query["status"] : "all";
+    const category = typeof req.query["category"] === "string" ? req.query["category"] : "all";
+    const taskId = typeof req.query["taskId"] === "string" && req.query["taskId"].trim() ? req.query["taskId"].trim() : void 0;
+    const limit = Math.max(1, Math.min(200, Number(req.query["limit"] || 50)));
+    res.json({
+      incidents: listDebuggingIncidents(project.id, { search, status, category, taskId, limit })
+    });
+  });
+  app.post("/api/projects/:id/debugging/incidents", requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params["id"]);
+      const body = req.body || {};
+      const result = await createOrAnalyzeDebugIncident({
+        projectId,
+        terminalLogId: body.terminalLogId,
+        command: body.command,
+        stdout: body.stdout,
+        stderr: body.stderr,
+        exitCode: body.exitCode,
+        taskId: body.taskId,
+        agentRunId: body.agentRunId,
+        terminalSessionId: body.terminalSessionId,
+        provider: body.provider ? normalizeProviderId(body.provider) : void 0,
+        maxRetries: body.maxRetries
+      });
+      res.status(201).json(result);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Debugging analysis failed";
+      res.status(msg.includes("isolation violation") ? 403 : 400).json({ error: msg });
+    }
+  });
+  app.post("/api/projects/:id/debugging/incidents/:incidentId/apply", requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params["id"]);
+      const incidentId = String(req.params["incidentId"]);
+      const forceOverwrite = Boolean(req.body?.forceOverwrite);
+      const result = applyDebugIncidentFix(incidentId, projectId, { forceOverwrite });
+      res.json(result);
+    } catch (err) {
+      if (err instanceof FileConflictError) {
+        res.status(409).json({ error: err.message, conflict: err.conflict });
+        return;
+      }
+      const msg = err instanceof Error ? err.message : "Failed to apply debug fix";
+      res.status(msg.includes("isolation violation") ? 403 : 400).json({ error: msg });
+    }
+  });
+  app.post("/api/projects/:id/debugging/incidents/:incidentId/verify", requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params["id"]);
+      const incidentId = String(req.params["incidentId"]);
+      const body = req.body || {};
+      const result = await verifyDebugIncidentFix(incidentId, projectId, body);
+      res.json(result);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Verification failed";
+      res.status(msg.includes("isolation violation") ? 403 : 400).json({ error: msg });
+    }
+  });
+  app.post("/api/projects/:id/debugging/incidents/:incidentId/retry", requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params["id"]);
+      const incidentId = String(req.params["incidentId"]);
+      const body = req.body || {};
+      const result = await retryDebugIncident(incidentId, projectId, {
+        provider: body.provider ? normalizeProviderId(body.provider) : void 0
+      });
+      res.json(result);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Retry failed";
+      res.status(msg.includes("isolation violation") ? 403 : 400).json({ error: msg });
+    }
   });
   app.get("/api/projects/:id/approvals", requireAuth, (req, res) => {
     res.json({ approvals: listApprovals(String(req.params["id"])) });
@@ -85920,7 +88681,11 @@ function createApp() {
           String(approval.payload["terminalLogId"]),
           approval.projectId,
           String(approval.payload["command"]),
-          String(approval.payload["shell"] || "bash")
+          String(approval.payload["shell"] || "bash"),
+          {
+            cwd: approval.payload["cwd"] ? String(approval.payload["cwd"]) : void 0,
+            terminalSessionId: approval.payload["terminalSessionId"] ? String(approval.payload["terminalSessionId"]) : null
+          }
         );
       } else if (approval.actionType === "file_delete") {
         const project = getProjectById(approval.projectId);
@@ -86262,15 +89027,27 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = process.env["SMARTCODE_STATIC_DIR"] ? import_node_path15.default.resolve(process.env["SMARTCODE_STATIC_DIR"]) : import_node_path15.default.resolve("dist");
+    const distPath = process.env["SMARTCODE_STATIC_DIR"] ? import_node_path18.default.resolve(process.env["SMARTCODE_STATIC_DIR"]) : import_node_path18.default.resolve("dist");
     app.use(import_express.default.static(distPath));
     app.get(/.*/, (_req, res) => {
-      res.sendFile(import_node_path15.default.join(distPath, "index.html"));
+      res.sendFile(import_node_path18.default.join(distPath, "index.html"));
     });
   }
   server.listen(port, host, () => {
     console.log(`SmartCode core server listening on http://${host}:${port}`);
   });
+  const handleShutdown = () => {
+    try {
+      shutdownAllTerminalProcesses();
+    } catch {
+    }
+    server.close(() => {
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(0), 2e3).unref?.();
+  };
+  process.once("SIGINT", handleShutdown);
+  process.once("SIGTERM", handleShutdown);
 }
 var isDirectRun = process.argv[1] && (process.argv[1].endsWith("server.ts") || process.argv[1].endsWith("server.js") || process.argv[1].endsWith("server.cjs"));
 if (isDirectRun) {

@@ -305,7 +305,11 @@ export type KnowledgeNodeType =
   | 'conversation'
   | 'decision'
   | 'bug'
-  | 'test';
+  | 'test'
+  | 'commit'
+  | 'branch'
+  | 'issue'
+  | 'pull_request';
 
 export interface KnowledgeNodeRecord {
   id: string;
@@ -428,7 +432,16 @@ export interface ApprovalRecord {
   id: string;
   projectId: string;
   sessionId: string | null;
-  actionType: 'terminal_command' | 'file_delete' | 'file_write' | 'git_push' | 'github_pr';
+  actionType:
+    | 'terminal_command'
+    | 'file_delete'
+    | 'file_write'
+    | 'git_push'
+    | 'git_push_force'
+    | 'git_branch_delete'
+    | 'github_pr'
+    | 'github_pr_merge'
+    | 'github_issue_write';
   title: string;
   description: string;
   payload: Record<string, unknown>;
@@ -438,16 +451,46 @@ export interface ApprovalRecord {
   resolvedAt: string | null;
 }
 
+export type CommandClassification = 'safe' | 'review_required' | 'high_risk';
+
+export type TerminalApprovalPolicy = 'auto_safe' | 'standard' | 'strict_review_all';
+
+export type TerminalSessionStatus = 'ready' | 'running' | 'closed' | 'crashed';
+
+export interface TerminalSessionRecord {
+  id: string;
+  projectId: string;
+  title: string;
+  shell: string;
+  cwd: string;
+  status: TerminalSessionStatus;
+  pid: number | null;
+  activeLogId: string | null;
+  lastExitCode: number | null;
+  lastCommand: string | null;
+  createdAt: string;
+  updatedAt: string;
+  closedAt: string | null;
+}
+
 export interface TerminalLogRecord {
   id: string;
   projectId: string;
+  terminalSessionId?: string | null;
+  cwd?: string;
+  pid?: number | null;
   command: string;
   shell: string;
+  classification?: CommandClassification;
   status: 'pending_approval' | 'running' | 'completed' | 'failed' | 'cancelled' | 'rejected';
   requiresApproval: boolean;
   exitCode: number | null;
   stdout: string;
   stderr: string;
+  stdoutTruncated?: boolean;
+  stderrTruncated?: boolean;
+  stdoutTotalBytes?: number;
+  stderrTotalBytes?: number;
   startedAt: string;
   finishedAt: string | null;
   durationMs?: number | null;
@@ -534,6 +577,7 @@ export interface ProjectSettingsRecord {
   defaultProvider: AiProviderId;
   defaultShell: string;
   maxIndexFiles: number;
+  terminalApprovalPolicy?: TerminalApprovalPolicy;
   updatedAt: string;
 }
 
@@ -665,7 +709,10 @@ export interface CodexDetailedStatus {
 
 export interface RunningCommandSummary {
   logId: string;
+  terminalSessionId?: string | null;
   projectId: string;
+  pid?: number | null;
+  cwd?: string;
   command: string;
   startedAt: string;
 }
@@ -730,13 +777,112 @@ export interface VSCodeBridgeStatus {
   bridgeEndpoint: string;
 }
 
+export interface GitInstallationInfo {
+  installed: boolean;
+  version: string | null;
+}
+
+export interface GitChangedFileEntry {
+  status: string;
+  indexStatus: string;
+  workTreeStatus: string;
+  path: string;
+  previousPath?: string | null;
+  staged: boolean;
+  unstaged: boolean;
+  untracked: boolean;
+  conflicted: boolean;
+}
+
+export interface GitCommitSummary {
+  hash: string;
+  fullHash?: string;
+  message: string;
+  author: string;
+  authorEmail?: string;
+  date: string;
+}
+
+export interface GitRemoteInfo {
+  name: string;
+  fetchUrl: string;
+  pushUrl: string;
+}
+
+export interface GitBranchDetail {
+  name: string;
+  current: boolean;
+  remote: boolean;
+  upstream: string | null;
+  ahead: number;
+  behind: number;
+}
+
 export interface GitLocalStatus {
+  gitInstalled?: boolean;
+  gitVersion?: string | null;
   isGitRepo: boolean;
+  gitRoot?: string | null;
+  isSubdirectoryOfRepo?: boolean;
   branch: string | null;
+  upstream?: string | null;
+  ahead?: number;
+  behind?: number;
   branches: string[];
+  branchDetails?: GitBranchDetail[];
+  remotes?: GitRemoteInfo[];
   changedFiles: Array<{ status: string; path: string }>;
-  commits: Array<{ hash: string; message: string; author: string; date: string }>;
+  stagedFiles?: GitChangedFileEntry[];
+  unstagedFiles?: GitChangedFileEntry[];
+  untrackedFiles?: GitChangedFileEntry[];
+  conflictedFiles?: GitChangedFileEntry[];
+  inMergeConflict?: boolean;
+  diffStats?: { additions: number; deletions: number; filesChanged: number };
+  commits: GitCommitSummary[];
   remoteUrl: string | null;
+  ownerRepo?: string | null;
+}
+
+export interface GitFileDiffResult {
+  filePath: string;
+  staged: boolean;
+  baseRef?: string | null;
+  targetRef?: string | null;
+  additions: number;
+  deletions: number;
+  diffText: string;
+  lines: DiffLine[];
+  truncated: boolean;
+}
+
+export interface GitCommitDetail {
+  hash: string;
+  fullHash: string;
+  author: string;
+  authorEmail: string;
+  date: string;
+  subject: string;
+  body: string;
+  files: Array<{ status: string; path: string; additions: number; deletions: number }>;
+  diffText: string;
+}
+
+export interface GitConflictDetail {
+  path: string;
+  workingContent: string;
+  oursContent: string | null;
+  theirsContent: string | null;
+  baseContent: string | null;
+  conflictBlockCount: number;
+}
+
+export interface GitHubIssueComment {
+  id: number;
+  author: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+  htmlUrl: string;
 }
 
 export interface GitHubIssueSummary {
@@ -745,20 +891,131 @@ export interface GitHubIssueSummary {
   state: string;
   body: string;
   labels: string[];
+  assignees?: string[];
+  author?: string;
+  commentsCount?: number;
   htmlUrl: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface GitHubRepoSummary {
   id: number;
   fullName: string;
   name: string;
+  owner?: string;
+  description?: string | null;
   private: boolean;
   defaultBranch: string;
   htmlUrl: string;
   cloneUrl: string;
   openIssuesCount: number;
+  stargazersCount?: number;
   updatedAt: string;
+}
+
+export interface GitHubPullRequestSummary {
+  number: number;
+  title: string;
+  state: string;
+  draft: boolean;
+  body: string;
+  headRef: string;
+  baseRef: string;
+  author: string;
+  merged: boolean;
+  mergeable: boolean | null;
+  mergeableState: string | null;
+  reviewState: string | null;
+  ciState: string | null;
+  changedFilesCount: number;
+  commitsCount: number;
+  additions: number;
+  deletions: number;
+  htmlUrl: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GitHubPullRequestDetail extends GitHubPullRequestSummary {
+  files: Array<{
+    filename: string;
+    status: string;
+    additions: number;
+    deletions: number;
+    patch?: string;
+  }>;
+  commits: Array<{ sha: string; message: string; author: string; date: string }>;
+  comments: GitHubIssueComment[];
+  checks: Array<{ name: string; status: string; conclusion: string | null; detailsUrl?: string | null }>;
+}
+
+export interface GitHubAuthStatus {
+  connected: boolean;
+  accountLogin: string | null;
+  accountName?: string | null;
+  grantedScopes: string[];
+  requiredScopes: string[];
+  oauthConfigured: boolean;
+  pkceSupported: boolean;
+  tokenValid: boolean | null;
+  tokenState: 'connected' | 'disconnected' | 'expired_or_revoked' | 'unconfigured';
+  callbackUrl: string;
+  warning?: string | null;
+}
+
+export interface GitHubIssueRunRecord {
+  id: string;
+  projectId: string;
+  ownerRepo: string;
+  issueNumber: number;
+  issueTitle: string;
+  issueUrl: string;
+  taskId: string | null;
+  status: 'analyzing' | 'staged' | 'verifying' | 'verified' | 'failed';
+  analysis: string;
+  plan: string[];
+  affectedFiles: string[];
+  stagedChangeIds: string[];
+  verificationCommand: string | null;
+  verificationPassed: boolean;
+  verificationOutput: string | null;
+  prNumber: number | null;
+  prUrl: string | null;
+  memoryEntryId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GitHubPrDraftRecord {
+  id: string;
+  projectId: string;
+  ownerRepo: string;
+  headBranch: string;
+  baseBranch: string;
+  title: string;
+  description: string;
+  changedFiles: string[];
+  verificationSummary: string;
+  risks: string[];
+  linkedIssues: number[];
+  status: 'draft' | 'approval_pending' | 'published';
+  prNumber: number | null;
+  prUrl: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GitHubWebhookEventRecord {
+  id: string;
+  deliveryId: string;
+  projectId: string | null;
+  eventType: string;
+  repoFullName: string;
+  action: string | null;
+  summary: string;
+  verifiedSignature: boolean;
+  receivedAt: string;
 }
 
 export interface DashboardSummary {
@@ -783,4 +1040,114 @@ export interface DashboardSummary {
   recentActivity: ActivityLogRecord[];
   gitStatus: GitLocalStatus | null;
   backupsCount: number;
+}
+
+// --- Phase 7: Error Detection, Test Automation & Autonomous Debugging ---
+
+export type DetectedErrorCategory =
+  | 'typescript_error'
+  | 'javascript_runtime_error'
+  | 'python_exception'
+  | 'python_import_error'
+  | 'missing_dependency'
+  | 'npm_error'
+  | 'build_failure'
+  | 'test_failure'
+  | 'lint_failure'
+  | 'port_conflict'
+  | 'missing_env_config'
+  | 'database_error'
+  | 'permission_error'
+  | 'git_error'
+  | 'vscode_extension_error'
+  | 'unknown_error';
+
+export type DetectedErrorSeverity = 'fatal' | 'error' | 'warning';
+
+export interface DetectedErrorItem {
+  id: string;
+  category: DetectedErrorCategory;
+  code: string | null;
+  message: string;
+  filePath: string | null;
+  line: number | null;
+  column: number | null;
+  stackTrace: string | null;
+  command: string;
+  taskId: string | null;
+  severity: DetectedErrorSeverity;
+  suggestedNextStep: string;
+}
+
+export interface ErrorDetectionReport {
+  hasErrors: boolean;
+  primaryCategory: DetectedErrorCategory | null;
+  errors: DetectedErrorItem[];
+  warnings: DetectedErrorItem[];
+  summary: string;
+}
+
+export type DebuggingResolutionStatus =
+  | 'unresolved'
+  | 'analyzing'
+  | 'staged'
+  | 'partially_resolved'
+  | 'resolved'
+  | 'failed'
+  | 'retry_limit_reached';
+
+export interface DebuggingIncidentRecord {
+  id: string;
+  projectId: string;
+  taskId: string | null;
+  terminalSessionId: string | null;
+  terminalLogId: string | null;
+  agentRunId: string | null;
+  commandExecuted: string;
+  errorCategory: DetectedErrorCategory;
+  errorDetails: DetectedErrorItem[];
+  rootCauseAnalysis: string;
+  repairPlan: string[];
+  proposedSolution: string;
+  stagedChangeIds: string[];
+  appliedChanges: string[];
+  verificationCommand: string | null;
+  verificationResult: string | null;
+  verificationExitCode: number | null;
+  attemptCount: number;
+  maxRetries: number;
+  resolutionStatus: DebuggingResolutionStatus;
+  memoryEntryId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  resolvedAt: string | null;
+}
+
+export interface DetectedVerificationWorkflow {
+  id: string;
+  label: string;
+  category: 'test' | 'lint' | 'build' | 'typecheck' | 'git' | 'script';
+  command: string;
+  cwd: string;
+  sourceManifest: string;
+  classification: CommandClassification;
+  requiresApproval: boolean;
+  approvalReason: string[];
+}
+
+export interface VerificationRunResult {
+  workflowId: string | null;
+  command: string;
+  cwd: string;
+  startedAt: string;
+  finishedAt: string | null;
+  durationMs: number;
+  exitCode: number | null;
+  passed: boolean;
+  status: TerminalLogRecord['status'];
+  output: string;
+  stderr: string;
+  log: TerminalLogRecord;
+  approval?: ApprovalRecord;
+  errorReport: ErrorDetectionReport;
 }
