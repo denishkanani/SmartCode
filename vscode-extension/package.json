@@ -1,0 +1,108 @@
+{
+  "name": "smartcode-vscode-bridge",
+  "displayName": "SmartCode Local Bridge",
+  "description": "Connects local VS Code workspaces to the SmartCode autonomous software development desktop application.",
+  "version": "1.1.0",
+  "publisher": "smartcode-local",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "smartcode.connect",
+        "title": "SmartCode: Connect Workspace"
+      },
+      {
+        "command": "smartcode.disconnect",
+        "title": "SmartCode: Disconnect Workspace"
+      },
+      {
+        "command": "smartcode.openSmartCode",
+        "title": "SmartCode: Open SmartCode"
+      },
+      {
+        "command": "smartcode.analyzeProject",
+        "title": "SmartCode: Analyze Current Project"
+      },
+      {
+        "command": "smartcode.explainSelection",
+        "title": "SmartCode: Explain Selected Code"
+      },
+      {
+        "command": "smartcode.fixSelection",
+        "title": "SmartCode: Fix Selected Code"
+      },
+      {
+        "command": "smartcode.sendSelectionToAi",
+        "title": "SmartCode: Send Selection to AI"
+      },
+      {
+        "command": "smartcode.continueCurrentTask",
+        "title": "SmartCode: Continue Current Task"
+      },
+      {
+        "command": "smartcode.viewProjectMemory",
+        "title": "SmartCode: View Project Memory"
+      },
+      {
+        "command": "smartcode.syncDiagnostics",
+        "title": "SmartCode: Sync Workspace Diagnostics"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "smartcode.explainSelection",
+          "group": "smartcode@1",
+          "when": "editorHasSelection"
+        },
+        {
+          "command": "smartcode.fixSelection",
+          "group": "smartcode@2",
+          "when": "editorHasSelection"
+        },
+        {
+          "command": "smartcode.sendSelectionToAi",
+          "group": "smartcode@3",
+          "when": "editorHasSelection"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "SmartCode Bridge",
+      "properties": {
+        "smartcode.bridgeUrl": {
+          "type": "string",
+          "default": "ws://127.0.0.1:3000/ws/vscode",
+          "description": "Local WebSocket endpoint exposed by the SmartCode desktop application."
+        },
+        "smartcode.appUrl": {
+          "type": "string",
+          "default": "http://127.0.0.1:3000",
+          "description": "Local SmartCode desktop / web UI URL opened by SmartCode: Open SmartCode."
+        },
+        "smartcode.bridgeToken": {
+          "type": "string",
+          "default": "",
+          "description": "Pairing token from SmartCode Workspace > VS Code Extension Bridge (required to authenticate)."
+        },
+        "smartcode.requireDeleteConfirmation": {
+          "type": "boolean",
+          "default": true,
+          "description": "Always show a confirmation prompt before deleting workspace files."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./tsconfig.json"
+  }
+}

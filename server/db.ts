@@ -1,0 +1,2298 @@
+import { DatabaseSync } from 'node:sqlite';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { assertNotInsideWorkspace, generateSecureToken, sanitizeProjectSlug } from './security.ts';
+import type {
+  ActivityLogRecord,
+  AgentRunRecord,
+  AgentRunState,
+  AiProviderId,
+  AiSessionRecord,
+  ApprovalRecord,
+  BackupRecord,
+  ErrorHistoryEntry,
+  ExecutionMode,
+  ExecutionPolicy,
+  FileChangeHistoryRecord,
+  MemoryDecision,
+  MemoryIssue,
+  ProjectMemoryRecord,
+  ProjectRecord,
+  ProjectSettingsRecord,
+  ProviderErrorCode,
+  ProviderUsageMetadata,
+  SessionMessageRecord,
+  SmartCodeUser,
+  StagedChangeRecord,
+  TaskRecord,
+  TerminalLogRecord,
+} from '../src/types/smartcode.ts';
+
+export function getDataDir(): string {
+  const configured = process.env['SMARTCODE_DATA_DIR']?.trim();
+  const dir = configured ? path.resolve(configured) : path.resolve('.smartcode-appdata');
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+export function getWorkspacesDir(): string {
+  const configured = process.env['SMARTCODE_WORKSPACES_DIR']?.trim();
+  const dir = configured ? path.resolve(configured) : path.resolve('workspaces');
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+let dbInstance: DatabaseSync | null = null;
+let currentDbPath: string | null = null;
+
+export function getDb(customPath?: string): DatabaseSync {
+  const targetPath = customPath || path.join(getDataDir(), 'smartcode.sqlite');
+  if (dbInstance && currentDbPath === targetPath) {
+    return dbInstance;
+  }
+
+  if (targetPath !== ':memory:') {
+    fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+  }
+
+  const db = new DatabaseSync(targetPath);
+  db.exec('PRAGMA journal_mode = WAL;');
+  db.exec('PRAGMA foreign_keys = ON;');
+  initSchema(db);
+  dbInstance = db;
+  currentDbPath = targetPath;
+  return db;
+}
+
+export function resetDbForTests(): void {
+  if (dbInstance) {
+    try {
+      dbInstance.close();
+    } catch {
+      // ignore close errors
+    }
+  }
+  dbInstance = null;
+  currentDbPath = null;
+}
+
+function initSchema(db: DatabaseSync): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY,
+      email TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      salt TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'owner',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS auth_sessions (
+      token_hash TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      expires_at INTEGER NOT NULL,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS projects (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      slug TEXT NOT NULL UNIQUE,
+      root_path TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      tech_stack_json TEXT NOT NULL DEFAULT '[]',
+      status TEXT NOT NULL DEFAULT 'active',
+      active_session_id TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS project_memory (
+      project_id TEXT PRIMARY KEY,
+      overview TEXT NOT NULL DEFAULT '',
+      requirements_json TEXT NOT NULL DEFAULT '[]',
+      tech_stack_json TEXT NOT NULL DEFAULT '[]',
+      folder_structure_json TEXT NOT NULL DEFAULT '[]',
+      architecture TEXT NOT NULL DEFAULT '',
+      decisions_json TEXT NOT NULL DEFAULT '[]',
+      known_issues_json TEXT NOT NULL DEFAULT '[]',
+      error_history_json TEXT NOT NULL DEFAULT '[]',
+      last_working_state TEXT NOT NULL DEFAULT '',
+      current_task_id TEXT,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS ai_sessions (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      provider TEXT NOT NULL DEFAULT 'gemini',
+      status TEXT NOT NULL DEFAULT 'active',
+      summary TEXT NOT NULL DEFAULT '',
+      current_task_id TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS session_messages (
+      id TEXT PRIMARY KEY,
+      session_id TEXT NOT NULL,
+      role TEXT NOT NULL,
+      content TEXT NOT NULL,
+      metadata_json TEXT,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (session_id) REFERENCES ai_sessions(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS tasks (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      session_id TEXT,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'pending',
+      priority TEXT NOT NULL DEFAULT 'medium',
+      files_touched_json TEXT NOT NULL DEFAULT '[]',
+      verification_output TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS approvals (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      session_id TEXT,
+      action_type TEXT NOT NULL,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL,
+      payload_json TEXT NOT NULL DEFAULT '{}',
+      risk_level TEXT NOT NULL DEFAULT 'medium',
+      status TEXT NOT NULL DEFAULT 'pending',
+      created_at TEXT NOT NULL,
+      resolved_at TEXT,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS terminal_logs (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      command TEXT NOT NULL,
+      shell TEXT NOT NULL,
+      status TEXT NOT NULL,
+      requires_approval INTEGER NOT NULL DEFAULT 0,
+      exit_code INTEGER,
+      stdout TEXT NOT NULL DEFAULT '',
+      stderr TEXT NOT NULL DEFAULT '',
+      started_at TEXT NOT NULL,
+      finished_at TEXT,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS backups (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      label TEXT NOT NULL,
+      trigger_type TEXT NOT NULL,
+      snapshot_dir TEXT NOT NULL,
+      file_count INTEGER NOT NULL DEFAULT 0,
+      summary TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS activity_logs (
+      id TEXT PRIMARY KEY,
+      project_id TEXT,
+      category TEXT NOT NULL,
+      message TEXT NOT NULL,
+      severity TEXT NOT NULL DEFAULT 'info',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS app_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS project_settings (
+      project_id TEXT PRIMARY KEY,
+      excluded_patterns_json TEXT NOT NULL DEFAULT '[]',
+      auto_sync_vscode INTEGER NOT NULL DEFAULT 1,
+      review_changes_before_apply INTEGER NOT NULL DEFAULT 1,
+      default_provider TEXT NOT NULL DEFAULT 'gemini',
+      default_shell TEXT NOT NULL DEFAULT '',
+      max_index_files INTEGER NOT NULL DEFAULT 12000,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS file_change_history (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      path TEXT NOT NULL,
+      event_type TEXT NOT NULL,
+      source TEXT NOT NULL,
+      previous_path TEXT,
+      content_hash TEXT,
+      size_bytes INTEGER,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_file_history_project_created
+      ON file_change_history(project_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS staged_changes (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      session_id TEXT,
+      run_id TEXT,
+      action TEXT NOT NULL,
+      path TEXT NOT NULL,
+      proposed_content TEXT,
+      base_hash TEXT,
+      reason TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'pending',
+      diff_json TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT NOT NULL,
+      resolved_at TEXT,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_staged_changes_project_status
+      ON staged_changes(project_id, status, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS agent_runs (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      session_id TEXT NOT NULL,
+      provider TEXT NOT NULL,
+      model TEXT NOT NULL DEFAULT '',
+      prompt TEXT NOT NULL,
+      state TEXT NOT NULL DEFAULT 'queued',
+      plan_steps_json TEXT NOT NULL DEFAULT '[]',
+      context_tokens INTEGER NOT NULL DEFAULT 0,
+      context_limit INTEGER NOT NULL DEFAULT 32000,
+      context_trimmed INTEGER NOT NULL DEFAULT 0,
+      context_warning TEXT,
+      usage_json TEXT,
+      error_code TEXT,
+      error_message TEXT,
+      recovery_steps_json TEXT NOT NULL DEFAULT '[]',
+      staged_count INTEGER NOT NULL DEFAULT 0,
+      applied_count INTEGER NOT NULL DEFAULT 0,
+      verified INTEGER NOT NULL DEFAULT 0,
+      started_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      finished_at TEXT,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
+      FOREIGN KEY (session_id) REFERENCES ai_sessions(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_agent_runs_project_started
+      ON agent_runs(project_id, started_at DESC);
+
+    -- Phase 6: Structured Project Memory, Versioning, Proposals, Summaries & Knowledge Graph
+    CREATE TABLE IF NOT EXISTS memory_entries (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      category TEXT NOT NULL,
+      title TEXT NOT NULL,
+      content TEXT NOT NULL,
+      source_reference TEXT NOT NULL DEFAULT '',
+      importance_score INTEGER NOT NULL DEFAULT 50,
+      verification_status TEXT NOT NULL DEFAULT 'ai_assumption',
+      related_files_json TEXT NOT NULL DEFAULT '[]',
+      related_task_ids_json TEXT NOT NULL DEFAULT '[]',
+      related_session_ids_json TEXT NOT NULL DEFAULT '[]',
+      related_run_id TEXT,
+      conflict_with_ids_json TEXT NOT NULL DEFAULT '[]',
+      superseded_by_id TEXT,
+      outdated_reason TEXT,
+      version INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_memory_entries_project_cat_updated
+      ON memory_entries(project_id, category, updated_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_memory_entries_project_status_imp
+      ON memory_entries(project_id, verification_status, importance_score DESC);
+
+    CREATE VIRTUAL TABLE IF NOT EXISTS memory_entries_fts USING fts5(
+      memory_id UNINDEXED,
+      project_id UNINDEXED,
+      category UNINDEXED,
+      title,
+      content,
+      related_files,
+      source_reference
+    );
+
+    CREATE TABLE IF NOT EXISTS memory_versions (
+      id TEXT PRIMARY KEY,
+      memory_id TEXT NOT NULL,
+      project_id TEXT NOT NULL,
+      version INTEGER NOT NULL,
+      category TEXT NOT NULL,
+      title TEXT NOT NULL,
+      content TEXT NOT NULL,
+      importance_score INTEGER NOT NULL DEFAULT 50,
+      verification_status TEXT NOT NULL,
+      related_files_json TEXT NOT NULL DEFAULT '[]',
+      change_reason TEXT NOT NULL DEFAULT '',
+      changed_by TEXT NOT NULL DEFAULT 'user',
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (memory_id) REFERENCES memory_entries(id) ON DELETE CASCADE,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_memory_versions_memory_ver
+      ON memory_versions(memory_id, version DESC);
+
+    CREATE TABLE IF NOT EXISTS memory_proposals (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      session_id TEXT,
+      run_id TEXT,
+      target_memory_id TEXT,
+      category TEXT NOT NULL,
+      title TEXT NOT NULL,
+      content TEXT NOT NULL,
+      source_reference TEXT NOT NULL DEFAULT '',
+      importance_score INTEGER NOT NULL DEFAULT 50,
+      verification_status TEXT NOT NULL DEFAULT 'ai_assumption',
+      related_files_json TEXT NOT NULL DEFAULT '[]',
+      related_task_ids_json TEXT NOT NULL DEFAULT '[]',
+      contradiction_reason TEXT,
+      conflicting_memory_ids_json TEXT NOT NULL DEFAULT '[]',
+      status TEXT NOT NULL DEFAULT 'pending',
+      created_at TEXT NOT NULL,
+      resolved_at TEXT,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_memory_proposals_project_status
+      ON memory_proposals(project_id, status, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS conversation_summaries (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      session_id TEXT NOT NULL,
+      objective TEXT NOT NULL DEFAULT '',
+      key_requirements_json TEXT NOT NULL DEFAULT '[]',
+      implementation_decisions_json TEXT NOT NULL DEFAULT '[]',
+      unresolved_questions_json TEXT NOT NULL DEFAULT '[]',
+      completed_tasks_json TEXT NOT NULL DEFAULT '[]',
+      pending_tasks_json TEXT NOT NULL DEFAULT '[]',
+      related_files_json TEXT NOT NULL DEFAULT '[]',
+      summary_text TEXT NOT NULL,
+      estimated_tokens INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
+      FOREIGN KEY (session_id) REFERENCES ai_sessions(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_conv_summaries_project_session
+      ON conversation_summaries(project_id, session_id, created_at DESC);
+
+    CREATE VIRTUAL TABLE IF NOT EXISTS session_messages_fts USING fts5(
+      message_id UNINDEXED,
+      session_id UNINDEXED,
+      project_id UNINDEXED,
+      role UNINDEXED,
+      content
+    );
+
+    CREATE TABLE IF NOT EXISTS knowledge_nodes (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      node_type TEXT NOT NULL,
+      label TEXT NOT NULL,
+      external_ref TEXT NOT NULL,
+      summary TEXT NOT NULL DEFAULT '',
+      metadata_json TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_knowledge_nodes_unique
+      ON knowledge_nodes(project_id, node_type, external_ref);
+    CREATE INDEX IF NOT EXISTS idx_knowledge_nodes_project_type
+      ON knowledge_nodes(project_id, node_type);
+
+    CREATE TABLE IF NOT EXISTS knowledge_edges (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      from_node_id TEXT NOT NULL,
+      to_node_id TEXT NOT NULL,
+      relation TEXT NOT NULL,
+      weight REAL NOT NULL DEFAULT 1.0,
+      metadata_json TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
+      FOREIGN KEY (from_node_id) REFERENCES knowledge_nodes(id) ON DELETE CASCADE,
+      FOREIGN KEY (to_node_id) REFERENCES knowledge_nodes(id) ON DELETE CASCADE
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_knowledge_edges_unique
+      ON knowledge_edges(project_id, from_node_id, to_node_id, relation);
+    CREATE INDEX IF NOT EXISTS idx_knowledge_edges_from
+      ON knowledge_edges(project_id, from_node_id);
+    CREATE INDEX IF NOT EXISTS idx_knowledge_edges_to
+      ON knowledge_edges(project_id, to_node_id);
+
+    CREATE INDEX IF NOT EXISTS idx_session_messages_session_created
+      ON session_messages(session_id, created_at ASC);
+    CREATE INDEX IF NOT EXISTS idx_tasks_project_session
+      ON tasks(project_id, session_id);
+  `);
+
+  // Safe idempotent column migrations for existing Phase 1-5 SQLite databases
+  const sessionCols = (
+    db.prepare('PRAGMA table_info(ai_sessions)').all() as Array<Record<string, unknown>>
+  ).map((c) => String(c['name']));
+  if (!sessionCols.includes('provider_thread_id')) {
+    db.exec('ALTER TABLE ai_sessions ADD COLUMN provider_thread_id TEXT');
+  }
+  if (!sessionCols.includes('context_tokens')) {
+    db.exec('ALTER TABLE ai_sessions ADD COLUMN context_tokens INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!sessionCols.includes('context_limit')) {
+    db.exec('ALTER TABLE ai_sessions ADD COLUMN context_limit INTEGER NOT NULL DEFAULT 32000');
+  }
+  if (!sessionCols.includes('context_warning')) {
+    db.exec('ALTER TABLE ai_sessions ADD COLUMN context_warning TEXT');
+  }
+  if (!sessionCols.includes('model')) {
+    db.exec("ALTER TABLE ai_sessions ADD COLUMN model TEXT NOT NULL DEFAULT ''");
+  }
+  if (!sessionCols.includes('pinned')) {
+    db.exec('ALTER TABLE ai_sessions ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!sessionCols.includes('archived')) {
+    db.exec('ALTER TABLE ai_sessions ADD COLUMN archived INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!sessionCols.includes('archived_at')) {
+    db.exec('ALTER TABLE ai_sessions ADD COLUMN archived_at TEXT');
+  }
+  if (!sessionCols.includes('parent_session_id')) {
+    db.exec('ALTER TABLE ai_sessions ADD COLUMN parent_session_id TEXT');
+  }
+  if (!sessionCols.includes('continuation_summary_id')) {
+    db.exec('ALTER TABLE ai_sessions ADD COLUMN continuation_summary_id TEXT');
+  }
+  if (!sessionCols.includes('related_files_json')) {
+    db.exec("ALTER TABLE ai_sessions ADD COLUMN related_files_json TEXT NOT NULL DEFAULT '[]'");
+  }
+
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_ai_sessions_project_pinned_updated
+      ON ai_sessions(project_id, archived, pinned DESC, updated_at DESC);
+  `);
+
+  // Idempotent FTS backfill for existing session_messages on upgraded databases
+  const msgCountRow = db
+    .prepare('SELECT COUNT(*) AS cnt FROM session_messages')
+    .get() as Record<string, unknown>;
+  const ftsCountRow = db
+    .prepare('SELECT COUNT(*) AS cnt FROM session_messages_fts')
+    .get() as Record<string, unknown>;
+  if (Number(msgCountRow?.['cnt'] ?? 0) > 0 && Number(ftsCountRow?.['cnt'] ?? 0) === 0) {
+    db.exec(`
+      INSERT INTO session_messages_fts (message_id, session_id, project_id, role, content)
+      SELECT m.id, m.session_id, s.project_id, m.role, m.content
+      FROM session_messages m
+      JOIN ai_sessions s ON s.id = m.session_id
+    `);
+  }
+}
+
+function safeJsonParse<T>(raw: unknown, fallback: T): T {
+  if (typeof raw !== 'string') return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export function newId(prefix: string): string {
+  return `${prefix}_${crypto.randomBytes(6).toString('hex')}`;
+}
+
+export function nowIso(): string {
+  return new Date().toISOString();
+}
+
+export function logActivity(
+  projectId: string | null,
+  category: string,
+  message: string,
+  severity: 'info' | 'success' | 'warning' | 'error' = 'info',
+): ActivityLogRecord {
+  const db = getDb();
+  const id = newId('act');
+  const createdAt = nowIso();
+  db.prepare(
+    'INSERT INTO activity_logs (id, project_id, category, message, severity, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+  ).run(id, projectId, category, message, severity, createdAt);
+  return { id, projectId, category, message, severity, createdAt };
+}
+
+export function listActivity(projectId?: string | null, limit = 30): ActivityLogRecord[] {
+  const db = getDb();
+  const rows = projectId
+    ? (db
+        .prepare(
+          'SELECT * FROM activity_logs WHERE project_id = ? OR project_id IS NULL ORDER BY created_at DESC LIMIT ?',
+        )
+        .all(projectId, limit) as Record<string, unknown>[])
+    : (db
+        .prepare('SELECT * FROM activity_logs ORDER BY created_at DESC LIMIT ?')
+        .all(limit) as Record<string, unknown>[]);
+
+  return rows.map((row) => ({
+    id: String(row['id']),
+    projectId: row['project_id'] ? String(row['project_id']) : null,
+    category: String(row['category']),
+    message: String(row['message']),
+    severity: String(row['severity']) as ActivityLogRecord['severity'],
+    createdAt: String(row['created_at']),
+  }));
+}
+
+export function listRecentFileChanges(projectId: string | null, limit = 10): ActivityLogRecord[] {
+  const db = getDb();
+  const rows = projectId
+    ? (db
+        .prepare(
+          `SELECT * FROM activity_logs
+           WHERE project_id = ? AND (category = 'files' OR (category = 'ai_agent' AND message LIKE 'Updated %'))
+           ORDER BY created_at DESC LIMIT ?`,
+        )
+        .all(projectId, limit) as Record<string, unknown>[])
+    : (db
+        .prepare(
+          `SELECT * FROM activity_logs
+           WHERE category = 'files' OR (category = 'ai_agent' AND message LIKE 'Updated %')
+           ORDER BY created_at DESC LIMIT ?`,
+        )
+        .all(limit) as Record<string, unknown>[]);
+
+  return rows.map((row) => ({
+    id: String(row['id']),
+    projectId: row['project_id'] ? String(row['project_id']) : null,
+    category: String(row['category']),
+    message: String(row['message']),
+    severity: String(row['severity']) as ActivityLogRecord['severity'],
+    createdAt: String(row['created_at']),
+  }));
+}
+
+export function getAppSetting(key: string): string | null {
+  const db = getDb();
+  const row = db
+    .prepare('SELECT value FROM app_settings WHERE key = ?')
+    .get(key) as Record<string, unknown> | undefined;
+  return row ? String(row['value']) : null;
+}
+
+export function setAppSetting(key: string, value: string): void {
+  const db = getDb();
+  const ts = nowIso();
+  db.prepare(
+    `INSERT INTO app_settings (key, value, updated_at)
+     VALUES (?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+  ).run(key, value, ts);
+}
+
+/**
+ * Strict local-first execution policy. Defaults to LOCAL MODE with cloud transmission disabled.
+ */
+export function getExecutionPolicy(): ExecutionPolicy {
+  const rawMode = getAppSetting('execution_mode');
+  const executionMode: ExecutionMode = rawMode === 'cloud_ai' ? 'cloud_ai' : 'local';
+  const cloudAiAuthorized = getAppSetting('cloud_ai_authorized') === 'true';
+  const authorizedAt = getAppSetting('cloud_ai_authorized_at');
+  const rawProvider = getAppSetting('cloud_ai_authorized_provider');
+  const authorizedProvider: AiProviderId | 'any' | null =
+    rawProvider === 'openai_codex' ||
+    rawProvider === 'openai_api' ||
+    rawProvider === 'gemini' ||
+    rawProvider === 'any'
+      ? rawProvider
+      : null;
+
+  return {
+    executionMode,
+    cloudAiAuthorized: executionMode === 'cloud_ai' && cloudAiAuthorized,
+    authorizedAt,
+    authorizedProvider,
+  };
+}
+
+export function updateExecutionPolicy(input: {
+  executionMode: ExecutionMode;
+  cloudAiAuthorized?: boolean;
+  authorizedProvider?: AiProviderId | 'any' | null;
+}): ExecutionPolicy {
+  const mode: ExecutionMode = input.executionMode === 'cloud_ai' ? 'cloud_ai' : 'local';
+  const authorized = mode === 'cloud_ai' ? Boolean(input.cloudAiAuthorized) : false;
+
+  setAppSetting('execution_mode', mode);
+  setAppSetting('cloud_ai_authorized', authorized ? 'true' : 'false');
+  if (authorized) {
+    setAppSetting('cloud_ai_authorized_at', nowIso());
+    setAppSetting('cloud_ai_authorized_provider', input.authorizedProvider || 'any');
+  } else {
+    setAppSetting('cloud_ai_authorized_at', '');
+    setAppSetting('cloud_ai_authorized_provider', '');
+  }
+
+  logActivity(
+    null,
+    'security',
+    mode === 'local'
+      ? 'Switched to LOCAL MODE (external cloud AI source code transmission blocked)'
+      : `Enabled CLOUD AI MODE with explicit user authorization (${input.authorizedProvider || 'any'})`,
+    'info',
+  );
+
+  return getExecutionPolicy();
+}
+
+export function getOrCreateVSCodeBridgeToken(): string {
+  const existing = getAppSetting('vscode_bridge_token');
+  if (existing && existing.length >= 32) {
+    return existing;
+  }
+  const token = generateSecureToken(24);
+  setAppSetting('vscode_bridge_token', token);
+  return token;
+}
+
+export function rotateVSCodeBridgeToken(): string {
+  const token = generateSecureToken(24);
+  setAppSetting('vscode_bridge_token', token);
+  logActivity(null, 'security', 'Rotated VS Code local IPC bridge pairing token', 'info');
+  return token;
+}
+
+export function mapProjectRow(row: Record<string, unknown>): ProjectRecord {
+  return {
+    id: String(row['id']),
+    name: String(row['name']),
+    slug: String(row['slug']),
+    rootPath: String(row['root_path']),
+    description: String(row['description'] ?? ''),
+    techStack: safeJsonParse<string[]>(row['tech_stack_json'], []),
+    status: String(row['status']) as ProjectRecord['status'],
+    activeSessionId: row['active_session_id'] ? String(row['active_session_id']) : null,
+    createdAt: String(row['created_at']),
+    updatedAt: String(row['updated_at']),
+  };
+}
+
+export function listProjects(): ProjectRecord[] {
+  const db = getDb();
+  const rows = db
+    .prepare('SELECT * FROM projects ORDER BY updated_at DESC')
+    .all() as Record<string, unknown>[];
+  return rows.map(mapProjectRow);
+}
+
+export function getProjectById(projectId: string): ProjectRecord | null {
+  const db = getDb();
+  const row = db
+    .prepare('SELECT * FROM projects WHERE id = ?')
+    .get(projectId) as Record<string, unknown> | undefined;
+  return row ? mapProjectRow(row) : null;
+}
+
+export function createProjectRecord(input: {
+  name: string;
+  description?: string;
+  techStack?: string[];
+  customPath?: string;
+  overview?: string;
+  requirements?: string[];
+  architecture?: string;
+}): ProjectRecord {
+  const db = getDb();
+  const id = newId('proj');
+  const baseSlug = sanitizeProjectSlug(input.name);
+  let slug = baseSlug;
+  let suffix = 1;
+  while (db.prepare('SELECT id FROM projects WHERE slug = ?').get(slug)) {
+    slug = `${baseSlug}-${suffix++}`;
+  }
+
+  const rootPath = input.customPath?.trim()
+    ? path.resolve(input.customPath.trim())
+    : path.join(getWorkspacesDir(), slug);
+
+  // Enforce strict invariant: internal app data dir must never live inside workspace
+  assertNotInsideWorkspace(getDataDir(), rootPath);
+  fs.mkdirSync(rootPath, { recursive: true });
+
+  const ts = nowIso();
+  const techStack = input.techStack?.length ? input.techStack : ['TypeScript', 'Node.js'];
+  const description = input.description?.trim() || 'Local software workspace managed by SmartCode.';
+
+  db.prepare(
+    `INSERT INTO projects (id, name, slug, root_path, description, tech_stack_json, status, active_session_id, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, 'active', NULL, ?, ?)`,
+  ).run(id, input.name.trim(), slug, rootPath, description, JSON.stringify(techStack), ts, ts);
+
+  // Initialize starter README if directory is empty
+  if (fs.readdirSync(rootPath).length === 0) {
+    fs.writeFileSync(
+      path.join(rootPath, 'README.md'),
+      `# ${input.name.trim()}\n\n${description}\n`,
+      'utf8',
+    );
+    fs.writeFileSync(
+      path.join(rootPath, 'package.json'),
+      JSON.stringify(
+        {
+          name: slug,
+          version: '0.1.0',
+          private: true,
+          type: 'module',
+          scripts: {
+            test: 'node --test',
+          },
+        },
+        null,
+        2,
+      ) + '\n',
+      'utf8',
+    );
+  }
+
+  // Initialize project memory
+  db.prepare(
+    `INSERT INTO project_memory
+      (project_id, overview, requirements_json, tech_stack_json, folder_structure_json, architecture, decisions_json, known_issues_json, error_history_json, last_working_state, current_task_id, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, '[]', '[]', '[]', ?, NULL, ?)`,
+  ).run(
+    id,
+    input.overview || description,
+    JSON.stringify(input.requirements || []),
+    JSON.stringify(techStack),
+    JSON.stringify([]),
+    input.architecture || 'Modular TypeScript source layout with local unit tests.',
+    'Initial workspace scaffold created.',
+    ts,
+  );
+
+  // Create initial AI session
+  const session = createAiSession(id, 'Initial Architecture & Planning', 'gemini');
+  db.prepare('UPDATE projects SET active_session_id = ? WHERE id = ?').run(session.id, id);
+
+  logActivity(id, 'project', `Created local workspace "${input.name.trim()}"`, 'success');
+  return getProjectById(id)!;
+}
+
+export function getProjectMemory(projectId: string): ProjectMemoryRecord | null {
+  const db = getDb();
+  const row = db
+    .prepare('SELECT * FROM project_memory WHERE project_id = ?')
+    .get(projectId) as Record<string, unknown> | undefined;
+  if (!row) return null;
+
+  return {
+    projectId: String(row['project_id']),
+    overview: String(row['overview'] ?? ''),
+    requirements: safeJsonParse<string[]>(row['requirements_json'], []),
+    techStack: safeJsonParse<string[]>(row['tech_stack_json'], []),
+    folderStructure: safeJsonParse<string[]>(row['folder_structure_json'], []),
+    architecture: String(row['architecture'] ?? ''),
+    decisions: safeJsonParse<MemoryDecision[]>(row['decisions_json'], []),
+    knownIssues: safeJsonParse<MemoryIssue[]>(row['known_issues_json'], []),
+    errorHistory: safeJsonParse<ErrorHistoryEntry[]>(row['error_history_json'], []),
+    lastWorkingState: String(row['last_working_state'] ?? ''),
+    currentTaskId: row['current_task_id'] ? String(row['current_task_id']) : null,
+    updatedAt: String(row['updated_at']),
+  };
+}
+
+export function updateProjectMemory(
+  projectId: string,
+  patch: Partial<Omit<ProjectMemoryRecord, 'projectId' | 'updatedAt'>>,
+): ProjectMemoryRecord {
+  const current = getProjectMemory(projectId);
+  if (!current) {
+    throw new Error('Project memory record not found');
+  }
+
+  const next: ProjectMemoryRecord = {
+    ...current,
+    ...patch,
+    projectId,
+    updatedAt: nowIso(),
+  };
+
+  const db = getDb();
+  db.prepare(
+    `UPDATE project_memory
+     SET overview = ?, requirements_json = ?, tech_stack_json = ?, folder_structure_json = ?,
+         architecture = ?, decisions_json = ?, known_issues_json = ?, error_history_json = ?,
+         last_working_state = ?, current_task_id = ?, updated_at = ?
+     WHERE project_id = ?`,
+  ).run(
+    next.overview,
+    JSON.stringify(next.requirements),
+    JSON.stringify(next.techStack),
+    JSON.stringify(next.folderStructure),
+    next.architecture,
+    JSON.stringify(next.decisions),
+    JSON.stringify(next.knownIssues),
+    JSON.stringify(next.errorHistory),
+    next.lastWorkingState,
+    next.currentTaskId,
+    next.updatedAt,
+    projectId,
+  );
+
+  return next;
+}
+
+export function listTasks(projectId: string): TaskRecord[] {
+  const db = getDb();
+  const rows = db
+    .prepare('SELECT * FROM tasks WHERE project_id = ? ORDER BY created_at DESC')
+    .all(projectId) as Record<string, unknown>[];
+
+  return rows.map((row) => ({
+    id: String(row['id']),
+    projectId: String(row['project_id']),
+    sessionId: row['session_id'] ? String(row['session_id']) : null,
+    title: String(row['title']),
+    description: String(row['description'] ?? ''),
+    status: String(row['status']) as TaskRecord['status'],
+    priority: String(row['priority']) as TaskRecord['priority'],
+    filesTouched: safeJsonParse<string[]>(row['files_touched_json'], []),
+    verificationOutput: row['verification_output'] ? String(row['verification_output']) : null,
+    createdAt: String(row['created_at']),
+    updatedAt: String(row['updated_at']),
+  }));
+}
+
+export function createTask(input: {
+  projectId: string;
+  sessionId?: string | null;
+  title: string;
+  description?: string;
+  status?: TaskRecord['status'];
+  priority?: TaskRecord['priority'];
+  filesTouched?: string[];
+}): TaskRecord {
+  const db = getDb();
+  const id = newId('task');
+  const ts = nowIso();
+  const status = input.status || 'pending';
+  const priority = input.priority || 'medium';
+  db.prepare(
+    `INSERT INTO tasks (id, project_id, session_id, title, description, status, priority, files_touched_json, verification_output, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
+  ).run(
+    id,
+    input.projectId,
+    input.sessionId ?? null,
+    input.title.trim(),
+    input.description?.trim() || '',
+    status,
+    priority,
+    JSON.stringify(input.filesTouched || []),
+    ts,
+    ts,
+  );
+
+  return {
+    id,
+    projectId: input.projectId,
+    sessionId: input.sessionId ?? null,
+    title: input.title.trim(),
+    description: input.description?.trim() || '',
+    status,
+    priority,
+    filesTouched: input.filesTouched || [],
+    verificationOutput: null,
+    createdAt: ts,
+    updatedAt: ts,
+  };
+}
+
+export function updateTask(
+  taskId: string,
+  patch: Partial<
+    Pick<TaskRecord, 'title' | 'description' | 'status' | 'priority' | 'filesTouched' | 'verificationOutput'>
+  >,
+): TaskRecord {
+  const db = getDb();
+  const existing = db
+    .prepare('SELECT * FROM tasks WHERE id = ?')
+    .get(taskId) as Record<string, unknown> | undefined;
+  if (!existing) throw new Error('Task not found');
+
+  const ts = nowIso();
+  const nextTitle = patch.title ?? String(existing['title']);
+  const nextDesc = patch.description ?? String(existing['description'] ?? '');
+  const nextStatus = patch.status ?? (String(existing['status']) as TaskRecord['status']);
+  const nextPriority = patch.priority ?? (String(existing['priority']) as TaskRecord['priority']);
+  const nextFiles =
+    patch.filesTouched ?? safeJsonParse<string[]>(existing['files_touched_json'], []);
+  const nextVerif =
+    patch.verificationOutput !== undefined
+      ? patch.verificationOutput
+      : existing['verification_output']
+        ? String(existing['verification_output'])
+        : null;
+
+  db.prepare(
+    `UPDATE tasks
+     SET title = ?, description = ?, status = ?, priority = ?, files_touched_json = ?, verification_output = ?, updated_at = ?
+     WHERE id = ?`,
+  ).run(
+    nextTitle,
+    nextDesc,
+    nextStatus,
+    nextPriority,
+    JSON.stringify(nextFiles),
+    nextVerif,
+    ts,
+    taskId,
+  );
+
+  return {
+    id: taskId,
+    projectId: String(existing['project_id']),
+    sessionId: existing['session_id'] ? String(existing['session_id']) : null,
+    title: nextTitle,
+    description: nextDesc,
+    status: nextStatus,
+    priority: nextPriority,
+    filesTouched: nextFiles,
+    verificationOutput: nextVerif,
+    createdAt: String(existing['created_at']),
+    updatedAt: ts,
+  };
+}
+
+function mapAiSessionRow(row: Record<string, unknown>): AiSessionRecord {
+  return {
+    id: String(row['id']),
+    projectId: String(row['project_id']),
+    title: String(row['title']),
+    provider: String(row['provider']),
+    model: String(row['model'] ?? ''),
+    status: String(row['status']) as AiSessionRecord['status'],
+    summary: String(row['summary'] ?? ''),
+    currentTaskId: row['current_task_id'] ? String(row['current_task_id']) : null,
+    providerThreadId: row['provider_thread_id'] ? String(row['provider_thread_id']) : null,
+    contextTokens: Number(row['context_tokens'] ?? 0),
+    contextLimit: Number(row['context_limit'] ?? 32000),
+    contextWarning: row['context_warning'] ? String(row['context_warning']) : null,
+    pinned: Boolean(row['pinned']),
+    archived: Boolean(row['archived']),
+    archivedAt: row['archived_at'] ? String(row['archived_at']) : null,
+    parentSessionId: row['parent_session_id'] ? String(row['parent_session_id']) : null,
+    continuationSummaryId: row['continuation_summary_id']
+      ? String(row['continuation_summary_id'])
+      : null,
+    relatedFiles: safeJsonParse<string[]>(row['related_files_json'], []),
+    lastTaskStatus: row['last_task_status']
+      ? (String(row['last_task_status']) as TaskRecord['status'])
+      : null,
+    messageCount: Number(row['message_count'] ?? 0),
+    createdAt: String(row['created_at']),
+    updatedAt: String(row['updated_at']),
+  };
+}
+
+export function listAiSessions(
+  projectId: string,
+  opts?: { includeArchived?: boolean; archivedOnly?: boolean; limit?: number; offset?: number },
+): AiSessionRecord[] {
+  const db = getDb();
+  const limit = Math.max(1, Math.min(200, opts?.limit ?? 100));
+  const offset = Math.max(0, opts?.offset ?? 0);
+
+  let archiveClause = 'AND s.archived = 0';
+  if (opts?.archivedOnly) {
+    archiveClause = 'AND s.archived = 1';
+  } else if (opts?.includeArchived) {
+    archiveClause = '';
+  }
+
+  const rows = db
+    .prepare(
+      `SELECT s.*,
+              (SELECT COUNT(*) FROM session_messages m WHERE m.session_id = s.id) AS message_count,
+              (SELECT t.status FROM tasks t WHERE t.session_id = s.id ORDER BY t.updated_at DESC LIMIT 1) AS last_task_status
+       FROM ai_sessions s
+       WHERE s.project_id = ? ${archiveClause}
+       ORDER BY s.pinned DESC, s.updated_at DESC
+       LIMIT ? OFFSET ?`,
+    )
+    .all(projectId, limit, offset) as Record<string, unknown>[];
+
+  return rows.map(mapAiSessionRow);
+}
+
+export function getAiSessionById(sessionId: string): AiSessionRecord | null {
+  const db = getDb();
+  const row = db
+    .prepare(
+      `SELECT s.*,
+              (SELECT COUNT(*) FROM session_messages m WHERE m.session_id = s.id) AS message_count,
+              (SELECT t.status FROM tasks t WHERE t.session_id = s.id ORDER BY t.updated_at DESC LIMIT 1) AS last_task_status
+       FROM ai_sessions s WHERE s.id = ?`,
+    )
+    .get(sessionId) as Record<string, unknown> | undefined;
+  return row ? mapAiSessionRow(row) : null;
+}
+
+export function createAiSession(
+  projectId: string,
+  title: string,
+  provider = 'gemini',
+  extra?: {
+    model?: string;
+    pinned?: boolean;
+    parentSessionId?: string | null;
+    continuationSummaryId?: string | null;
+    relatedFiles?: string[];
+    summary?: string;
+  },
+): AiSessionRecord {
+  const db = getDb();
+  const id = newId('sess');
+  const ts = nowIso();
+  const cleanTitle = title.trim() || 'New Development Session';
+  const model = extra?.model?.trim() || '';
+  const pinned = extra?.pinned ? 1 : 0;
+  const parentSessionId = extra?.parentSessionId ?? null;
+  const continuationSummaryId = extra?.continuationSummaryId ?? null;
+  const relatedFiles = Array.from(new Set(extra?.relatedFiles || [])).slice(0, 50);
+  const summary = extra?.summary?.trim() || '';
+
+  db.prepare(
+    `INSERT INTO ai_sessions
+      (id, project_id, title, provider, model, status, summary, current_task_id, provider_thread_id,
+       context_tokens, context_limit, context_warning, pinned, archived, archived_at,
+       parent_session_id, continuation_summary_id, related_files_json, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, 'active', ?, NULL, NULL, 0, 32000, NULL, ?, 0, NULL, ?, ?, ?, ?, ?)`,
+  ).run(
+    id,
+    projectId,
+    cleanTitle,
+    provider,
+    model,
+    summary,
+    pinned,
+    parentSessionId,
+    continuationSummaryId,
+    JSON.stringify(relatedFiles),
+    ts,
+    ts,
+  );
+
+  db.prepare('UPDATE projects SET active_session_id = ?, updated_at = ? WHERE id = ?').run(
+    id,
+    ts,
+    projectId,
+  );
+
+  return getAiSessionById(id)!;
+}
+
+export function updateAiSession(
+  sessionId: string,
+  patch: Partial<
+    Pick<
+      AiSessionRecord,
+      | 'title'
+      | 'status'
+      | 'summary'
+      | 'provider'
+      | 'model'
+      | 'currentTaskId'
+      | 'providerThreadId'
+      | 'contextTokens'
+      | 'contextLimit'
+      | 'contextWarning'
+      | 'pinned'
+      | 'archived'
+      | 'archivedAt'
+      | 'parentSessionId'
+      | 'continuationSummaryId'
+      | 'relatedFiles'
+    >
+  >,
+): AiSessionRecord {
+  const db = getDb();
+  const existing = db
+    .prepare('SELECT * FROM ai_sessions WHERE id = ?')
+    .get(sessionId) as Record<string, unknown> | undefined;
+  if (!existing) throw new Error('Session not found');
+
+  const ts = nowIso();
+  const nextTitle = patch.title ?? String(existing['title']);
+  const nextStatus = patch.status ?? (String(existing['status']) as AiSessionRecord['status']);
+  const nextSummary = patch.summary ?? String(existing['summary'] ?? '');
+  const nextProvider = patch.provider ?? String(existing['provider']);
+  const nextModel = patch.model ?? String(existing['model'] ?? '');
+  const nextTaskId =
+    patch.currentTaskId !== undefined
+      ? patch.currentTaskId
+      : existing['current_task_id']
+        ? String(existing['current_task_id'])
+        : null;
+  const nextThreadId =
+    patch.providerThreadId !== undefined
+      ? patch.providerThreadId
+      : existing['provider_thread_id']
+        ? String(existing['provider_thread_id'])
+        : null;
+  const nextContextTokens =
+    patch.contextTokens !== undefined ? patch.contextTokens : Number(existing['context_tokens'] ?? 0);
+  const nextContextLimit =
+    patch.contextLimit !== undefined ? patch.contextLimit : Number(existing['context_limit'] ?? 32000);
+  const nextContextWarning =
+    patch.contextWarning !== undefined
+      ? patch.contextWarning
+      : existing['context_warning']
+        ? String(existing['context_warning'])
+        : null;
+  const nextPinned =
+    patch.pinned !== undefined ? (patch.pinned ? 1 : 0) : Number(existing['pinned'] ?? 0);
+  const nextArchived =
+    patch.archived !== undefined ? (patch.archived ? 1 : 0) : Number(existing['archived'] ?? 0);
+  const nextArchivedAt =
+    patch.archived !== undefined
+      ? patch.archived
+        ? patch.archivedAt ?? ts
+        : null
+      : existing['archived_at']
+        ? String(existing['archived_at'])
+        : null;
+  const nextParentId =
+    patch.parentSessionId !== undefined
+      ? patch.parentSessionId
+      : existing['parent_session_id']
+        ? String(existing['parent_session_id'])
+        : null;
+  const nextSummaryId =
+    patch.continuationSummaryId !== undefined
+      ? patch.continuationSummaryId
+      : existing['continuation_summary_id']
+        ? String(existing['continuation_summary_id'])
+        : null;
+  const nextRelatedFiles =
+    patch.relatedFiles !== undefined
+      ? Array.from(new Set(patch.relatedFiles)).slice(0, 60)
+      : safeJsonParse<string[]>(existing['related_files_json'], []);
+
+  db.prepare(
+    `UPDATE ai_sessions
+     SET title = ?, status = ?, summary = ?, provider = ?, model = ?, current_task_id = ?,
+         provider_thread_id = ?, context_tokens = ?, context_limit = ?, context_warning = ?,
+         pinned = ?, archived = ?, archived_at = ?, parent_session_id = ?,
+         continuation_summary_id = ?, related_files_json = ?, updated_at = ?
+     WHERE id = ?`,
+  ).run(
+    nextTitle,
+    nextStatus,
+    nextSummary,
+    nextProvider,
+    nextModel,
+    nextTaskId,
+    nextThreadId,
+    nextContextTokens,
+    nextContextLimit,
+    nextContextWarning,
+    nextPinned,
+    nextArchived,
+    nextArchivedAt,
+    nextParentId,
+    nextSummaryId,
+    JSON.stringify(nextRelatedFiles),
+    ts,
+    sessionId,
+  );
+
+  return getAiSessionById(sessionId)!;
+}
+
+export function deleteAiSessionRecord(sessionId: string, projectId: string): { deleted: boolean } {
+  const db = getDb();
+  const existing = getAiSessionById(sessionId);
+  if (!existing || existing.projectId !== projectId) {
+    throw new Error('Workspace isolation violation: session does not belong to the requested project.');
+  }
+
+  // Explicitly preserve tasks, project memory, backups, and accepted code changes.
+  // Detach task.session_id and staged_changes.session_id references rather than deleting them.
+  db.prepare('UPDATE tasks SET session_id = NULL WHERE session_id = ? AND project_id = ?').run(
+    sessionId,
+    projectId,
+  );
+  db.prepare(
+    'UPDATE staged_changes SET session_id = NULL WHERE session_id = ? AND project_id = ?',
+  ).run(sessionId, projectId);
+  db.prepare(
+    'UPDATE memory_proposals SET session_id = NULL WHERE session_id = ? AND project_id = ?',
+  ).run(sessionId, projectId);
+  db.prepare(
+    'UPDATE ai_sessions SET parent_session_id = NULL WHERE parent_session_id = ? AND project_id = ?',
+  ).run(sessionId, projectId);
+
+  // Clean up FTS rows for this session's messages
+  db.prepare('DELETE FROM session_messages_fts WHERE session_id = ? AND project_id = ?').run(
+    sessionId,
+    projectId,
+  );
+
+  // Delete the chat itself (cascades only session_messages & conversation_summaries of this chat)
+  db.prepare('DELETE FROM ai_sessions WHERE id = ? AND project_id = ?').run(sessionId, projectId);
+
+  // If this was the project's active_session_id, point to another active session (or null)
+  const proj = getProjectById(projectId);
+  if (proj && proj.activeSessionId === sessionId) {
+    const remaining = listAiSessions(projectId, { includeArchived: false, limit: 1 });
+    db.prepare('UPDATE projects SET active_session_id = ?, updated_at = ? WHERE id = ?').run(
+      remaining[0]?.id ?? null,
+      nowIso(),
+      projectId,
+    );
+  }
+
+  return { deleted: true };
+}
+
+export function addSessionMessage(
+  sessionId: string,
+  role: SessionMessageRecord['role'],
+  content: string,
+  metadata?: Record<string, unknown> | null,
+): SessionMessageRecord {
+  const db = getDb();
+  const id = newId('msg');
+  const ts = nowIso();
+  const sessRow = db
+    .prepare('SELECT project_id FROM ai_sessions WHERE id = ?')
+    .get(sessionId) as Record<string, unknown> | undefined;
+
+  db.prepare(
+    `INSERT INTO session_messages (id, session_id, role, content, metadata_json, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+  ).run(id, sessionId, role, content, metadata ? JSON.stringify(metadata) : null, ts);
+
+  if (sessRow?.['project_id']) {
+    db.prepare(
+      `INSERT INTO session_messages_fts (message_id, session_id, project_id, role, content)
+       VALUES (?, ?, ?, ?, ?)`,
+    ).run(id, sessionId, String(sessRow['project_id']), role, content);
+  }
+
+  db.prepare('UPDATE ai_sessions SET updated_at = ? WHERE id = ?').run(ts, sessionId);
+
+  return {
+    id,
+    sessionId,
+    role,
+    content,
+    metadata: metadata ?? null,
+    createdAt: ts,
+  };
+}
+
+export function listSessionMessages(
+  sessionId: string,
+  opts?: { limit?: number; offset?: number },
+): SessionMessageRecord[] {
+  const db = getDb();
+  const rows =
+    opts?.limit !== undefined
+      ? (db
+          .prepare(
+            'SELECT * FROM session_messages WHERE session_id = ? ORDER BY created_at ASC LIMIT ? OFFSET ?',
+          )
+          .all(
+            sessionId,
+            Math.max(1, Math.min(500, opts.limit)),
+            Math.max(0, opts.offset ?? 0),
+          ) as Record<string, unknown>[])
+      : (db
+          .prepare('SELECT * FROM session_messages WHERE session_id = ? ORDER BY created_at ASC')
+          .all(sessionId) as Record<string, unknown>[]);
+
+  return rows.map((row) => ({
+    id: String(row['id']),
+    sessionId: String(row['session_id']),
+    role: String(row['role']) as SessionMessageRecord['role'],
+    content: String(row['content']),
+    metadata: safeJsonParse<Record<string, unknown> | null>(row['metadata_json'], null),
+    createdAt: String(row['created_at']),
+  }));
+}
+
+export function createApproval(input: {
+  projectId: string;
+  sessionId?: string | null;
+  actionType: ApprovalRecord['actionType'];
+  title: string;
+  description: string;
+  payload: Record<string, unknown>;
+  riskLevel: ApprovalRecord['riskLevel'];
+}): ApprovalRecord {
+  const db = getDb();
+  const id = newId('apr');
+  const ts = nowIso();
+  db.prepare(
+    `INSERT INTO approvals (id, project_id, session_id, action_type, title, description, payload_json, risk_level, status, created_at, resolved_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, NULL)`,
+  ).run(
+    id,
+    input.projectId,
+    input.sessionId ?? null,
+    input.actionType,
+    input.title,
+    input.description,
+    JSON.stringify(input.payload),
+    input.riskLevel,
+    ts,
+  );
+
+  return {
+    id,
+    projectId: input.projectId,
+    sessionId: input.sessionId ?? null,
+    actionType: input.actionType,
+    title: input.title,
+    description: input.description,
+    payload: input.payload,
+    riskLevel: input.riskLevel,
+    status: 'pending',
+    createdAt: ts,
+    resolvedAt: null,
+  };
+}
+
+export function listApprovals(projectId?: string): ApprovalRecord[] {
+  const db = getDb();
+  const rows = projectId
+    ? (db
+        .prepare('SELECT * FROM approvals WHERE project_id = ? ORDER BY created_at DESC')
+        .all(projectId) as Record<string, unknown>[])
+    : (db
+        .prepare('SELECT * FROM approvals ORDER BY created_at DESC')
+        .all() as Record<string, unknown>[]);
+
+  return rows.map((row) => ({
+    id: String(row['id']),
+    projectId: String(row['project_id']),
+    sessionId: row['session_id'] ? String(row['session_id']) : null,
+    actionType: String(row['action_type']) as ApprovalRecord['actionType'],
+    title: String(row['title']),
+    description: String(row['description']),
+    payload: safeJsonParse<Record<string, unknown>>(row['payload_json'], {}),
+    riskLevel: String(row['risk_level']) as ApprovalRecord['riskLevel'],
+    status: String(row['status']) as ApprovalRecord['status'],
+    createdAt: String(row['created_at']),
+    resolvedAt: row['resolved_at'] ? String(row['resolved_at']) : null,
+  }));
+}
+
+export function getApprovalById(id: string): ApprovalRecord | null {
+  const db = getDb();
+  const row = db
+    .prepare('SELECT * FROM approvals WHERE id = ?')
+    .get(id) as Record<string, unknown> | undefined;
+  if (!row) return null;
+  return {
+    id: String(row['id']),
+    projectId: String(row['project_id']),
+    sessionId: row['session_id'] ? String(row['session_id']) : null,
+    actionType: String(row['action_type']) as ApprovalRecord['actionType'],
+    title: String(row['title']),
+    description: String(row['description']),
+    payload: safeJsonParse<Record<string, unknown>>(row['payload_json'], {}),
+    riskLevel: String(row['risk_level']) as ApprovalRecord['riskLevel'],
+    status: String(row['status']) as ApprovalRecord['status'],
+    createdAt: String(row['created_at']),
+    resolvedAt: row['resolved_at'] ? String(row['resolved_at']) : null,
+  };
+}
+
+export function resolveApprovalStatus(
+  id: string,
+  status: 'approved' | 'rejected',
+): ApprovalRecord {
+  const db = getDb();
+  const ts = nowIso();
+  db.prepare('UPDATE approvals SET status = ?, resolved_at = ? WHERE id = ?').run(status, ts, id);
+  return getApprovalById(id)!;
+}
+
+export function listTerminalLogs(projectId: string, limit = 50): TerminalLogRecord[] {
+  const db = getDb();
+  const rows = db
+    .prepare('SELECT * FROM terminal_logs WHERE project_id = ? ORDER BY started_at DESC LIMIT ?')
+    .all(projectId, limit) as Record<string, unknown>[];
+
+  return rows.map((row) => {
+    const startedAt = String(row['started_at']);
+    const finishedAt = row['finished_at'] ? String(row['finished_at']) : null;
+    const startMs = Date.parse(startedAt);
+    const endMs = finishedAt ? Date.parse(finishedAt) : NaN;
+    const durationMs =
+      Number.isFinite(startMs) && Number.isFinite(endMs) ? Math.max(0, endMs - startMs) : null;
+
+    return {
+      id: String(row['id']),
+      projectId: String(row['project_id']),
+      command: String(row['command']),
+      shell: String(row['shell']),
+      status: String(row['status']) as TerminalLogRecord['status'],
+      requiresApproval: Boolean(row['requires_approval']),
+      exitCode: row['exit_code'] !== null && row['exit_code'] !== undefined ? Number(row['exit_code']) : null,
+      stdout: String(row['stdout'] ?? ''),
+      stderr: String(row['stderr'] ?? ''),
+      startedAt,
+      finishedAt,
+      durationMs,
+    };
+  });
+}
+
+/**
+ * Recovers interrupted state after an unexpected application crash or forced termination:
+ * - Marks any orphaned 'running' terminal commands as 'failed' with a clear recovery note.
+ * - Marks any orphaned 'in_progress' or 'verifying' tasks as 'interrupted' so the user can safely resume.
+ */
+export function recoverInterruptedStateOnStartup(): {
+  recoveredCommands: number;
+  recoveredTasks: number;
+  recoveredRuns: number;
+} {
+  const db = getDb();
+  const ts = nowIso();
+
+  const runningCmds = db
+    .prepare(`SELECT id, project_id, stderr FROM terminal_logs WHERE status = 'running'`)
+    .all() as Array<Record<string, unknown>>;
+
+  for (const row of runningCmds) {
+    const prevStderr = String(row['stderr'] ?? '');
+    const note = prevStderr
+      ? `${prevStderr}\n[Recovered on startup: process interrupted by previous app shutdown/crash]`
+      : '[Recovered on startup: process interrupted by previous app shutdown/crash]';
+    db.prepare(
+      `UPDATE terminal_logs SET status = 'failed', exit_code = -1, stderr = ?, finished_at = ? WHERE id = ?`,
+    ).run(note, ts, String(row['id']));
+  }
+
+  const runningTasks = db
+    .prepare(
+      `SELECT id, project_id, title FROM tasks
+       WHERE status IN ('queued', 'analyzing', 'running', 'in_progress', 'applying_changes', 'verifying')`,
+    )
+    .all() as Array<Record<string, unknown>>;
+
+  for (const row of runningTasks) {
+    db.prepare(`UPDATE tasks SET status = 'interrupted', updated_at = ? WHERE id = ?`).run(
+      ts,
+      String(row['id']),
+    );
+  }
+
+  const orphanedRuns = db
+    .prepare(
+      `SELECT id, project_id FROM agent_runs
+       WHERE state IN ('queued', 'analyzing', 'running', 'applying_changes', 'verifying')`,
+    )
+    .all() as Array<Record<string, unknown>>;
+
+  for (const row of orphanedRuns) {
+    db.prepare(
+      `UPDATE agent_runs
+       SET state = 'failed',
+           error_code = COALESCE(error_code, 'CONNECTION_INTERRUPTED'),
+           error_message = COALESCE(error_message, 'Application restarted while this multi-step AI run was in progress. Review workspace state and retry.'),
+           updated_at = ?,
+           finished_at = COALESCE(finished_at, ?)
+       WHERE id = ?`,
+    ).run(ts, ts, String(row['id']));
+  }
+
+  if (runningCmds.length > 0 || runningTasks.length > 0 || orphanedRuns.length > 0) {
+    logActivity(
+      null,
+      'recovery',
+      `Startup crash recovery marked ${runningTasks.length} interrupted task(s), ${orphanedRuns.length} interrupted AI run(s), and ${runningCmds.length} orphaned command(s) for safe resumption.`,
+      'warning',
+    );
+  }
+
+  return {
+    recoveredCommands: runningCmds.length,
+    recoveredTasks: runningTasks.length,
+    recoveredRuns: orphanedRuns.length,
+  };
+}
+
+export function listBackups(projectId: string): BackupRecord[] {
+  const db = getDb();
+  const rows = db
+    .prepare('SELECT * FROM backups WHERE project_id = ? ORDER BY created_at DESC')
+    .all(projectId) as Record<string, unknown>[];
+
+  return rows.map((row) => ({
+    id: String(row['id']),
+    projectId: String(row['project_id']),
+    label: String(row['label']),
+    triggerType: String(row['trigger_type']) as BackupRecord['triggerType'],
+    fileCount: Number(row['file_count'] ?? 0),
+    summary: String(row['summary'] ?? ''),
+    createdAt: String(row['created_at']),
+  }));
+}
+
+export function getProjectSettings(projectId: string): ProjectSettingsRecord {
+  const db = getDb();
+  const row = db
+    .prepare('SELECT * FROM project_settings WHERE project_id = ?')
+    .get(projectId) as Record<string, unknown> | undefined;
+
+  if (!row) {
+    const ts = nowIso();
+    return {
+      projectId,
+      excludedPatterns: [],
+      autoSyncVSCode: true,
+      reviewChangesBeforeApply: false,
+      defaultProvider: 'gemini',
+      defaultShell: process.platform === 'win32' ? 'powershell.exe' : 'bash',
+      maxIndexFiles: 12000,
+      updatedAt: ts,
+    };
+  }
+
+  return {
+    projectId: String(row['project_id']),
+    excludedPatterns: safeJsonParse<string[]>(row['excluded_patterns_json'], []),
+    autoSyncVSCode: Boolean(row['auto_sync_vscode']),
+    reviewChangesBeforeApply: Boolean(row['review_changes_before_apply']),
+    defaultProvider:
+      row['default_provider'] === 'openai_codex' || row['default_provider'] === 'openai_api'
+        ? (row['default_provider'] as AiProviderId)
+        : 'gemini',
+    defaultShell:
+      String(row['default_shell'] || (process.platform === 'win32' ? 'powershell.exe' : 'bash')),
+    maxIndexFiles: Number(row['max_index_files'] || 12000),
+    updatedAt: String(row['updated_at']),
+  };
+}
+
+export function updateProjectSettings(
+  projectId: string,
+  patch: Partial<Omit<ProjectSettingsRecord, 'projectId' | 'updatedAt'>>,
+): ProjectSettingsRecord {
+  const project = getProjectById(projectId);
+  if (!project) throw new Error('Project not found');
+
+  const current = getProjectSettings(projectId);
+  const next: ProjectSettingsRecord = {
+    projectId,
+    excludedPatterns: Array.isArray(patch.excludedPatterns)
+      ? patch.excludedPatterns.map((p) => String(p).trim()).filter(Boolean).slice(0, 100)
+      : current.excludedPatterns,
+    autoSyncVSCode:
+      patch.autoSyncVSCode !== undefined ? Boolean(patch.autoSyncVSCode) : current.autoSyncVSCode,
+    reviewChangesBeforeApply:
+      patch.reviewChangesBeforeApply !== undefined
+        ? Boolean(patch.reviewChangesBeforeApply)
+        : current.reviewChangesBeforeApply,
+    defaultProvider:
+      patch.defaultProvider === 'openai_codex' ||
+      patch.defaultProvider === 'openai_api' ||
+      patch.defaultProvider === 'gemini'
+        ? patch.defaultProvider
+        : current.defaultProvider,
+    defaultShell:
+      typeof patch.defaultShell === 'string' && patch.defaultShell.trim()
+        ? patch.defaultShell.trim()
+        : current.defaultShell,
+    maxIndexFiles:
+      typeof patch.maxIndexFiles === 'number' && Number.isFinite(patch.maxIndexFiles)
+        ? Math.max(500, Math.min(50000, Math.round(patch.maxIndexFiles)))
+        : current.maxIndexFiles,
+    updatedAt: nowIso(),
+  };
+
+  const db = getDb();
+  db.prepare(
+    `INSERT INTO project_settings
+      (project_id, excluded_patterns_json, auto_sync_vscode, review_changes_before_apply, default_provider, default_shell, max_index_files, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(project_id) DO UPDATE SET
+      excluded_patterns_json = excluded.excluded_patterns_json,
+      auto_sync_vscode = excluded.auto_sync_vscode,
+      review_changes_before_apply = excluded.review_changes_before_apply,
+      default_provider = excluded.default_provider,
+      default_shell = excluded.default_shell,
+      max_index_files = excluded.max_index_files,
+      updated_at = excluded.updated_at`,
+  ).run(
+    next.projectId,
+    JSON.stringify(next.excludedPatterns),
+    next.autoSyncVSCode ? 1 : 0,
+    next.reviewChangesBeforeApply ? 1 : 0,
+    next.defaultProvider,
+    next.defaultShell,
+    next.maxIndexFiles,
+    next.updatedAt,
+  );
+
+  return next;
+}
+
+export function recordFileChangeHistory(input: {
+  projectId: string;
+  path: string;
+  eventType: FileChangeHistoryRecord['eventType'];
+  source: FileChangeHistoryRecord['source'];
+  previousPath?: string | null;
+  contentHash?: string | null;
+  sizeBytes?: number | null;
+}): FileChangeHistoryRecord {
+  const db = getDb();
+  const id = newId('fchg');
+  const createdAt = nowIso();
+  db.prepare(
+    `INSERT INTO file_change_history
+      (id, project_id, path, event_type, source, previous_path, content_hash, size_bytes, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    id,
+    input.projectId,
+    input.path,
+    input.eventType,
+    input.source,
+    input.previousPath ?? null,
+    input.contentHash ?? null,
+    input.sizeBytes ?? null,
+    createdAt,
+  );
+
+  return {
+    id,
+    projectId: input.projectId,
+    path: input.path,
+    eventType: input.eventType,
+    source: input.source,
+    previousPath: input.previousPath ?? null,
+    contentHash: input.contentHash ?? null,
+    sizeBytes: input.sizeBytes ?? null,
+    createdAt,
+  };
+}
+
+export function listFileChangeHistory(
+  projectId: string,
+  opts?: { path?: string; limit?: number },
+): FileChangeHistoryRecord[] {
+  const db = getDb();
+  const limit = Math.max(1, Math.min(opts?.limit ?? 50, 200));
+  const rows = opts?.path
+    ? (db
+        .prepare(
+          `SELECT * FROM file_change_history WHERE project_id = ? AND path = ? ORDER BY created_at DESC LIMIT ?`,
+        )
+        .all(projectId, opts.path, limit) as Record<string, unknown>[])
+    : (db
+        .prepare(
+          `SELECT * FROM file_change_history WHERE project_id = ? ORDER BY created_at DESC LIMIT ?`,
+        )
+        .all(projectId, limit) as Record<string, unknown>[]);
+
+  return rows.map((row) => ({
+    id: String(row['id']),
+    projectId: String(row['project_id']),
+    path: String(row['path']),
+    eventType: String(row['event_type']) as FileChangeHistoryRecord['eventType'],
+    source: String(row['source']) as FileChangeHistoryRecord['source'],
+    previousPath: row['previous_path'] ? String(row['previous_path']) : null,
+    contentHash: row['content_hash'] ? String(row['content_hash']) : null,
+    sizeBytes:
+      row['size_bytes'] !== null && row['size_bytes'] !== undefined
+        ? Number(row['size_bytes'])
+        : null,
+    createdAt: String(row['created_at']),
+  }));
+}
+
+export function createStagedChange(input: {
+  projectId: string;
+  sessionId?: string | null;
+  runId?: string | null;
+  action: 'write' | 'delete';
+  path: string;
+  proposedContent?: string | null;
+  baseHash?: string | null;
+  reason: string;
+  diff: StagedChangeRecord['diff'];
+}): StagedChangeRecord {
+  const db = getDb();
+  const id = newId('stg');
+  const createdAt = nowIso();
+  db.prepare(
+    `INSERT INTO staged_changes
+      (id, project_id, session_id, run_id, action, path, proposed_content, base_hash, reason, status, diff_json, created_at, resolved_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, NULL)`,
+  ).run(
+    id,
+    input.projectId,
+    input.sessionId ?? null,
+    input.runId ?? null,
+    input.action,
+    input.path,
+    input.proposedContent ?? null,
+    input.baseHash ?? null,
+    input.reason,
+    JSON.stringify(input.diff || []),
+    createdAt,
+  );
+
+  return {
+    id,
+    projectId: input.projectId,
+    sessionId: input.sessionId ?? null,
+    runId: input.runId ?? null,
+    action: input.action,
+    path: input.path,
+    proposedContent: input.proposedContent ?? null,
+    baseHash: input.baseHash ?? null,
+    reason: input.reason,
+    status: 'pending',
+    diff: input.diff || [],
+    createdAt,
+    resolvedAt: null,
+  };
+}
+
+function mapStagedChangeRow(row: Record<string, unknown>): StagedChangeRecord {
+  return {
+    id: String(row['id']),
+    projectId: String(row['project_id']),
+    sessionId: row['session_id'] ? String(row['session_id']) : null,
+    runId: row['run_id'] ? String(row['run_id']) : null,
+    action: row['action'] === 'delete' ? 'delete' : 'write',
+    path: String(row['path']),
+    proposedContent:
+      row['proposed_content'] !== null && row['proposed_content'] !== undefined
+        ? String(row['proposed_content'])
+        : null,
+    baseHash: row['base_hash'] ? String(row['base_hash']) : null,
+    reason: String(row['reason'] ?? ''),
+    status: String(row['status']) as StagedChangeRecord['status'],
+    diff: safeJsonParse<StagedChangeRecord['diff']>(row['diff_json'], []),
+    createdAt: String(row['created_at']),
+    resolvedAt: row['resolved_at'] ? String(row['resolved_at']) : null,
+  };
+}
+
+export function listStagedChanges(
+  projectId: string,
+  status?: 'pending' | 'accepted' | 'rejected',
+): StagedChangeRecord[] {
+  const db = getDb();
+  const rows = status
+    ? (db
+        .prepare(
+          `SELECT * FROM staged_changes WHERE project_id = ? AND status = ? ORDER BY created_at DESC`,
+        )
+        .all(projectId, status) as Record<string, unknown>[])
+    : (db
+        .prepare(`SELECT * FROM staged_changes WHERE project_id = ? ORDER BY created_at DESC LIMIT 60`)
+        .all(projectId) as Record<string, unknown>[]);
+  return rows.map(mapStagedChangeRow);
+}
+
+export function getStagedChangeById(changeId: string): StagedChangeRecord | null {
+  const db = getDb();
+  const row = db
+    .prepare('SELECT * FROM staged_changes WHERE id = ?')
+    .get(changeId) as Record<string, unknown> | undefined;
+  return row ? mapStagedChangeRow(row) : null;
+}
+
+export function resolveStagedChangeStatus(
+  changeId: string,
+  status: 'accepted' | 'rejected',
+): StagedChangeRecord {
+  const db = getDb();
+  const resolvedAt = nowIso();
+  db.prepare('UPDATE staged_changes SET status = ?, resolved_at = ? WHERE id = ?').run(
+    status,
+    resolvedAt,
+    changeId,
+  );
+  return getStagedChangeById(changeId)!;
+}
+
+export function findProjectByRootPath(targetPath: string): ProjectRecord | null {
+  const normalizedTarget = path.resolve(targetPath);
+  const targetComparable =
+    process.platform === 'win32' ? normalizedTarget.toLowerCase() : normalizedTarget;
+  for (const project of listProjects()) {
+    const pResolved = path.resolve(project.rootPath);
+    const pComparable = process.platform === 'win32' ? pResolved.toLowerCase() : pResolved;
+    if (pComparable === targetComparable) {
+      return project;
+    }
+  }
+  return null;
+}
+
+export function assertSessionBelongsToProject(sessionId: string, projectId: string): void {
+  const db = getDb();
+  const row = db
+    .prepare('SELECT project_id FROM ai_sessions WHERE id = ?')
+    .get(sessionId) as Record<string, unknown> | undefined;
+  if (!row || String(row['project_id']) !== projectId) {
+    throw new Error('Workspace isolation violation: session does not belong to the requested project.');
+  }
+}
+
+export function assertTaskBelongsToProject(taskId: string, projectId: string): void {
+  const db = getDb();
+  const row = db
+    .prepare('SELECT project_id FROM tasks WHERE id = ?')
+    .get(taskId) as Record<string, unknown> | undefined;
+  if (!row || String(row['project_id']) !== projectId) {
+    throw new Error('Workspace isolation violation: task does not belong to the requested project.');
+  }
+}
+
+export function assertBackupBelongsToProject(backupId: string, projectId: string): void {
+  const db = getDb();
+  const row = db
+    .prepare('SELECT project_id FROM backups WHERE id = ?')
+    .get(backupId) as Record<string, unknown> | undefined;
+  if (!row || String(row['project_id']) !== projectId) {
+    throw new Error('Workspace isolation violation: backup does not belong to the requested project.');
+  }
+}
+
+export function assertStagedChangeBelongsToProject(changeId: string, projectId: string): StagedChangeRecord {
+  const change = getStagedChangeById(changeId);
+  if (!change || change.projectId !== projectId) {
+    throw new Error('Workspace isolation violation: staged change does not belong to the requested project.');
+  }
+  return change;
+}
+
+function mapAgentRunRow(row: Record<string, unknown>): AgentRunRecord {
+  const rawProvider = String(row['provider']);
+  const provider: AiProviderId =
+    rawProvider === 'openai_codex' || rawProvider === 'openai_api' ? rawProvider : 'gemini';
+  return {
+    id: String(row['id']),
+    projectId: String(row['project_id']),
+    sessionId: String(row['session_id']),
+    provider,
+    model: String(row['model'] ?? ''),
+    prompt: String(row['prompt'] ?? ''),
+    state: String(row['state']) as AgentRunState,
+    planSteps: safeJsonParse<string[]>(row['plan_steps_json'], []),
+    contextTokens: Number(row['context_tokens'] ?? 0),
+    contextLimit: Number(row['context_limit'] ?? 32000),
+    contextTrimmed: Boolean(row['context_trimmed']),
+    contextWarning: row['context_warning'] ? String(row['context_warning']) : null,
+    usage: safeJsonParse<ProviderUsageMetadata | null>(row['usage_json'], null),
+    errorCode: row['error_code'] ? (String(row['error_code']) as ProviderErrorCode) : null,
+    errorMessage: row['error_message'] ? String(row['error_message']) : null,
+    recoverySteps: safeJsonParse<string[]>(row['recovery_steps_json'], []),
+    stagedCount: Number(row['staged_count'] ?? 0),
+    appliedCount: Number(row['applied_count'] ?? 0),
+    verified: Boolean(row['verified']),
+    startedAt: String(row['started_at']),
+    updatedAt: String(row['updated_at']),
+    finishedAt: row['finished_at'] ? String(row['finished_at']) : null,
+  };
+}
+
+export function createAgentRun(input: {
+  id?: string;
+  projectId: string;
+  sessionId: string;
+  provider: AiProviderId;
+  model: string;
+  prompt: string;
+  state?: AgentRunState;
+  contextTokens?: number;
+  contextLimit?: number;
+}): AgentRunRecord {
+  const db = getDb();
+  const id = input.id || newId('run');
+  const ts = nowIso();
+  const state: AgentRunState = input.state || 'queued';
+  db.prepare(
+    `INSERT INTO agent_runs
+      (id, project_id, session_id, provider, model, prompt, state, plan_steps_json, context_tokens, context_limit,
+       context_trimmed, context_warning, usage_json, error_code, error_message, recovery_steps_json,
+       staged_count, applied_count, verified, started_at, updated_at, finished_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, 0, NULL, NULL, NULL, NULL, '[]', 0, 0, 0, ?, ?, NULL)`,
+  ).run(
+    id,
+    input.projectId,
+    input.sessionId,
+    input.provider,
+    input.model,
+    input.prompt.slice(0, 12000),
+    state,
+    input.contextTokens ?? 0,
+    input.contextLimit ?? 32000,
+    ts,
+    ts,
+  );
+  return getAgentRunById(id)!;
+}
+
+export function getAgentRunById(runId: string): AgentRunRecord | null {
+  const db = getDb();
+  const row = db
+    .prepare('SELECT * FROM agent_runs WHERE id = ?')
+    .get(runId) as Record<string, unknown> | undefined;
+  return row ? mapAgentRunRow(row) : null;
+}
+
+export function assertAgentRunBelongsToProject(runId: string, projectId: string): AgentRunRecord {
+  const run = getAgentRunById(runId);
+  if (!run || run.projectId !== projectId) {
+    throw new Error('Workspace isolation violation: AI run does not belong to the requested project.');
+  }
+  return run;
+}
+
+export function updateAgentRun(
+  runId: string,
+  patch: Partial<
+    Pick<
+      AgentRunRecord,
+      | 'state'
+      | 'model'
+      | 'planSteps'
+      | 'contextTokens'
+      | 'contextLimit'
+      | 'contextTrimmed'
+      | 'contextWarning'
+      | 'usage'
+      | 'errorCode'
+      | 'errorMessage'
+      | 'recoverySteps'
+      | 'stagedCount'
+      | 'appliedCount'
+      | 'verified'
+      | 'finishedAt'
+    >
+  >,
+): AgentRunRecord {
+  const existing = getAgentRunById(runId);
+  if (!existing) throw new Error('Agent run not found');
+  const next: AgentRunRecord = {
+    ...existing,
+    ...patch,
+    updatedAt: nowIso(),
+  };
+  const db = getDb();
+  db.prepare(
+    `UPDATE agent_runs
+     SET state = ?, model = ?, plan_steps_json = ?, context_tokens = ?, context_limit = ?,
+         context_trimmed = ?, context_warning = ?, usage_json = ?, error_code = ?, error_message = ?,
+         recovery_steps_json = ?, staged_count = ?, applied_count = ?, verified = ?,
+         updated_at = ?, finished_at = ?
+     WHERE id = ?`,
+  ).run(
+    next.state,
+    next.model,
+    JSON.stringify(next.planSteps),
+    next.contextTokens,
+    next.contextLimit,
+    next.contextTrimmed ? 1 : 0,
+    next.contextWarning,
+    next.usage ? JSON.stringify(next.usage) : null,
+    next.errorCode,
+    next.errorMessage,
+    JSON.stringify(next.recoverySteps),
+    next.stagedCount,
+    next.appliedCount,
+    next.verified ? 1 : 0,
+    next.updatedAt,
+    next.finishedAt,
+    runId,
+  );
+  return next;
+}
+
+export function listAgentRuns(projectId: string, limit = 25): AgentRunRecord[] {
+  const db = getDb();
+  const safeLimit = Math.max(1, Math.min(100, limit));
+  const rows = db
+    .prepare('SELECT * FROM agent_runs WHERE project_id = ? ORDER BY started_at DESC LIMIT ?')
+    .all(projectId, safeLimit) as Record<string, unknown>[];
+  return rows.map(mapAgentRunRow);
+}
+
+export function getUserCount(): number {
+  const db = getDb();
+  const row = db.prepare('SELECT COUNT(*) AS cnt FROM users').get() as Record<string, unknown>;
+  return Number(row?.['cnt'] ?? 0);
+}
+
+export function mapUserRow(row: Record<string, unknown>): SmartCodeUser {
+  return {
+    id: String(row['id']),
+    email: String(row['email']),
+    name: String(row['name']),
+    role: String(row['role']),
+    createdAt: String(row['created_at']),
+  };
+}
+
+/**
+ * Seeds one clean, real local workspace with real runnable unit tests and a real Git repo
+ * when no projects exist yet, so every feature works end-to-end on real files on disk.
+ */
+export function ensureStarterWorkspace(): ProjectRecord {
+  const existing = listProjects();
+  if (existing.length > 0) {
+    return existing[0];
+  }
+
+  const rootPath = path.join(getWorkspacesDir(), 'invoice-api-starter');
+  assertNotInsideWorkspace(getDataDir(), rootPath);
+  fs.mkdirSync(path.join(rootPath, 'src'), { recursive: true });
+  fs.mkdirSync(path.join(rootPath, 'tests'), { recursive: true });
+
+  fs.writeFileSync(
+    path.join(rootPath, 'package.json'),
+    JSON.stringify(
+      {
+        name: 'invoice-api-starter',
+        version: '1.0.0',
+        private: true,
+        type: 'module',
+        scripts: {
+          test: 'node --test tests/*.test.mjs',
+        },
+      },
+      null,
+      2,
+    ) + '\n',
+    'utf8',
+  );
+
+  fs.writeFileSync(
+    path.join(rootPath, 'README.md'),
+    `# Invoice API Starter\n\nA local Node.js billing and invoice calculation library managed inside SmartCode.\n\n## Run Tests\n\n\`\`\`bash\nnode --test tests/*.test.mjs\n\`\`\`\n`,
+    'utf8',
+  );
+
+  fs.writeFileSync(
+    path.join(rootPath, 'src', 'invoice.mjs'),
+    `/**
+ * Pure invoice calculation utilities.
+ */
+
+export function calculateSubtotal(items) {
+  if (!Array.isArray(items)) {
+    throw new TypeError('items must be an array');
+  }
+  return items.reduce((sum, item) => {
+    const qty = Number(item.quantity ?? 0);
+    const price = Number(item.unitPriceCents ?? 0);
+    if (qty < 0 || price < 0) {
+      throw new RangeError('quantity and unitPriceCents must be non-negative');
+    }
+    return sum + qty * price;
+  }, 0);
+}
+
+export function calculateInvoiceTotal(items, taxRate = 0.08, discountCents = 0) {
+  const subtotal = calculateSubtotal(items);
+  const clampedDiscount = Math.min(Math.max(0, Math.round(discountCents)), subtotal);
+  const taxable = subtotal - clampedDiscount;
+  const taxCents = Math.round(taxable * taxRate);
+  return {
+    subtotalCents: subtotal,
+    discountCents: clampedDiscount,
+    taxCents,
+    totalCents: taxable + taxCents,
+  };
+}
+`,
+    'utf8',
+  );
+
+  fs.writeFileSync(
+    path.join(rootPath, 'src', 'formatter.mjs'),
+    `export function formatCurrencyCents(cents, currency = 'USD') {
+  const amount = (Number(cents) / 100).toFixed(2);
+  return currency === 'USD' ? \`$\${amount}\` : \`\${amount} \${currency}\`;
+}
+`,
+    'utf8',
+  );
+
+  fs.writeFileSync(
+    path.join(rootPath, 'tests', 'invoice.test.mjs'),
+    `import test from 'node:test';
+import assert from 'node:assert/strict';
+import { calculateInvoiceTotal, calculateSubtotal } from '../src/invoice.mjs';
+import { formatCurrencyCents } from '../src/formatter.mjs';
+
+test('calculates subtotal accurately for line items', () => {
+  const subtotal = calculateSubtotal([
+    { description: 'Design Sprint', quantity: 2, unitPriceCents: 15000 },
+    { description: 'Cloud Hosting', quantity: 1, unitPriceCents: 4900 },
+  ]);
+  assert.equal(subtotal, 34900);
+});
+
+test('applies discount before tax and rounds cleanly', () => {
+  const totals = calculateInvoiceTotal(
+    [{ description: 'Annual License', quantity: 1, unitPriceCents: 10000 }],
+    0.1,
+    1000,
+  );
+  assert.deepEqual(totals, {
+    subtotalCents: 10000,
+    discountCents: 1000,
+    taxCents: 900,
+    totalCents: 9900,
+  });
+});
+
+test('formats currency values in cents', () => {
+  assert.equal(formatCurrencyCents(9900), '$99.00');
+});
+`,
+    'utf8',
+  );
+
+  // Initialize a local git repo if git is available and not yet initialized
+  if (!fs.existsSync(path.join(rootPath, '.git'))) {
+    try {
+      execFileSync('git', ['init', '-b', 'main'], { cwd: rootPath, stdio: 'ignore', windowsHide: true });
+      execFileSync('git', ['config', 'user.name', 'SmartCode Local'], {
+        cwd: rootPath,
+        stdio: 'ignore',
+        windowsHide: true,
+      });
+      execFileSync('git', ['config', 'user.email', 'local@smartcode.dev'], {
+        cwd: rootPath,
+        stdio: 'ignore',
+        windowsHide: true,
+      });
+      execFileSync('git', ['add', '.'], { cwd: rootPath, stdio: 'ignore', windowsHide: true });
+      execFileSync('git', ['commit', '-m', 'Initial invoice calculation starter'], {
+        cwd: rootPath,
+        stdio: 'ignore',
+        windowsHide: true,
+      });
+    } catch {
+      // Git init optional if git binary is unavailable
+    }
+  }
+
+  const project = createProjectRecord({
+    name: 'Invoice API Starter',
+    description: 'Local Node.js billing and invoice calculation library with runnable unit tests.',
+    techStack: ['Node.js', 'ES Modules', 'node:test', 'Git'],
+    customPath: rootPath,
+    overview:
+      'Pure JavaScript/Node.js billing library responsible for subtotal, discount clamping, tax calculation, and currency formatting.',
+    requirements: [
+      'Maintain exact integer cent arithmetic to avoid floating-point drift.',
+      'Validate negative line-item quantities and prices with RangeError.',
+      'Keep 100% unit test coverage using Node built-in test runner.',
+    ],
+    architecture:
+      'Modular src/ directory separating domain math (src/invoice.mjs) from presentation formatters (src/formatter.mjs), verified by tests/invoice.test.mjs.',
+  });
+
+  updateProjectMemory(project.id, {
+    folderStructure: ['README.md', 'package.json', 'src/invoice.mjs', 'src/formatter.mjs', 'tests/invoice.test.mjs'],
+    decisions: [
+      {
+        id: newId('dec'),
+        title: 'Store all monetary amounts in integer cents',
+        rationale: 'Eliminates IEEE-754 floating-point rounding drift during tax and discount calculations.',
+        createdAt: nowIso(),
+      },
+    ],
+    knownIssues: [
+      {
+        id: newId('iss'),
+        title: 'Multi-currency formatting only formats USD symbol prefix',
+        severity: 'low',
+        status: 'open',
+        notes: 'Extend formatter.mjs to use Intl.NumberFormat for EUR, GBP, and JPY.',
+      },
+    ],
+    lastWorkingState: 'All 3 unit tests in tests/invoice.test.mjs pass on main branch.',
+  });
+
+  const t1 = createTask({
+    projectId: project.id,
+    sessionId: project.activeSessionId,
+    title: 'Implement core cent-based subtotal & tax calculator',
+    description: 'Create calculateSubtotal and calculateInvoiceTotal in src/invoice.mjs with unit tests.',
+    status: 'completed',
+    priority: 'high',
+    filesTouched: ['src/invoice.mjs', 'tests/invoice.test.mjs'],
+  });
+  updateTask(t1.id, {
+    verificationOutput: '3/3 unit tests passing via `node --test tests/*.test.mjs`.',
+  });
+
+  const t2 = createTask({
+    projectId: project.id,
+    sessionId: project.activeSessionId,
+    title: 'Add Intl.NumberFormat multi-currency support',
+    description: 'Support EUR, GBP, and JPY formatting in src/formatter.mjs and add regression tests.',
+    status: 'pending',
+    priority: 'medium',
+    filesTouched: ['src/formatter.mjs'],
+  });
+
+  createTask({
+    projectId: project.id,
+    sessionId: project.activeSessionId,
+    title: 'Add late-fee calculation helper with grace period',
+    description: 'Support configurable overdue days and percentage late fees without mutating base subtotal.',
+    status: 'pending',
+    priority: 'low',
+    filesTouched: ['src/invoice.mjs'],
+  });
+
+  updateProjectMemory(project.id, { currentTaskId: t2.id });
+
+  if (project.activeSessionId) {
+    updateAiSession(project.activeSessionId, {
+      summary:
+        'Workspace initialized with cent-based invoice engine and verified unit test suite. Next priority is Intl.NumberFormat multi-currency formatting.',
+      currentTaskId: t2.id,
+    });
+  }
+
+  return getProjectById(project.id)!;
+}

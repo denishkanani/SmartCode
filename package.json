@@ -1,0 +1,49 @@
+{
+  "name": "smartcode-desktop",
+  "private": true,
+  "version": "1.0.0",
+  "main": "electron/dist/main.js",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx server.ts",
+    "start": "node server.ts",
+    "build": "vite build",
+    "preview": "vite preview",
+    "clean": "rm -rf dist dist-server server.js",
+    "lint": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "icons:generate": "node scripts/generate-icons.mjs",
+    "server:bundle": "esbuild server.ts --bundle --platform=node --target=node22 --format=cjs --outfile=dist-server/server.cjs --external:vite --external:node:sqlite",
+    "electron:compile": "tsc -p electron/tsconfig.json",
+    "vscode:compile": "tsc -p vscode-extension/tsconfig.json",
+    "vscode:package": "node scripts/package-vsix.mjs",
+    "electron:package:win": "npx electron-builder --win nsis --x64"
+  },
+  "dependencies": {
+    "@google/genai": "^3.9.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.1.1",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2",
+    "lucide-react": "^0.546.0",
+    "motion": "^12.23.24",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "vite": "^8.3.0",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.4.21",
+    "esbuild": "^0.25.0",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2",
+    "@types/express": "^4.17.21"
+  }
+}

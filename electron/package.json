@@ -1,0 +1,14 @@
+{
+  "name": "smartcode-electron-shell",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Windows 10/11 Electron desktop shell for SmartCode",
+  "main": "dist/main.js",
+  "scripts": {
+    "compile": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "electron": "^35.0.0"
+  }
+}

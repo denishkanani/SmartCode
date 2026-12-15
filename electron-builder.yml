@@ -1,0 +1,43 @@
+appId: dev.smartcode.desktop
+productName: SmartCode
+copyright: Copyright (c) 2026 SmartCode
+directories:
+  buildResources: build
+  output: release
+asar: true
+files:
+  - dist/**/*
+  - dist-server/**/*
+  - electron/dist/**/*
+  - package.json
+  - "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}"
+  - "!workspaces/**/*"
+  - "!.smartcode-appdata/**/*"
+  - "!tests/**/*"
+  - "!vscode-extension/**/*"
+extraMetadata:
+  main: electron/dist/main.js
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: SmartCode-Setup-${version}-win-${arch}.${ext}
+  requestedExecutionLevel: asInvoker
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: SmartCode
+  uninstallDisplayName: SmartCode Autonomous AI Development Platform
+  deleteAppDataOnUninstall: false
+  runAfterFinish: true
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  installerHeaderIcon: build/icon.ico
+  include: build/installer.nsh
+  differentialPackage: true

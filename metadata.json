@@ -1,0 +1,6 @@
+{
+  "name": "SmartCode",
+  "description": "Autonomous AI software development platform with local SQLite project memory, VS Code extension bridge, terminal agent, backup recovery, and GitHub workflow integration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

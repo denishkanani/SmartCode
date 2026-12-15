@@ -1,0 +1,102 @@
+name: SmartCode Windows Desktop & VSIX Build
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    name: Build Windows x64 Installer & VS Code VSIX
+    runs-on: windows-latest
+    timeout-minutes: 25
+
+    env:
+      # Never expose secrets; CI builds and tests run strictly offline in LOCAL MODE
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      NODE_ENV: 'production'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+          cache: 'npm'
+
+      - name: Install root dependencies
+        run: npm ci
+
+      - name: Install Electron desktop dependencies
+        working-directory: electron
+        run: npm install --no-audit --no-fund
+
+      - name: Install VS Code extension dependencies
+        working-directory: vscode-extension
+        run: npm install --no-audit --no-fund
+
+      - name: Install electron-builder (dev tooling)
+        run: npm install --no-save --no-audit --no-fund electron-builder
+
+      - name: Verify Windows application icons exist
+        shell: pwsh
+        run: |
+          if (!(Test-Path "build/icon.ico") -or !(Test-Path "build/icon.png")) {
+            npm run icons:generate
+          }
+          Get-Item build/icon.ico, build/icon.png | Select-Object Name, Length
+
+      - name: Type-check web frontend and core backend
+        run: npm run lint
+
+      - name: Run complete automated test suite on Windows
+        run: npm test
+
+      - name: Build React renderer bundle
+        run: npm run build
+
+      - name: Bundle standalone Node.js core server (Vite-free)
+        run: npm run server:bundle
+
+      - name: Compile Electron TypeScript main/preload/lifecycle/ipc
+        run: npm run electron:compile
+
+      - name: Compile & package VS Code Extension (.vsix)
+        run: |
+          npm run vscode:compile
+          npm run vscode:package
+
+      - name: Build Windows x64 NSIS Installer (.exe)
+        run: npm run electron:package:win
+
+      - name: Verify generated Windows artifacts
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path release -File | Select-Object Name, Length
+          if (!(Get-ChildItem -Path release -Filter "*.exe")) {
+            Write-Error "Expected Windows NSIS .exe installer in release/ directory"
+            exit 1
+          }
+          if (!(Get-ChildItem -Path release -Filter "*.vsix")) {
+            Write-Error "Expected VS Code .vsix package in release/ directory"
+            exit 1
+          }
+
+      - name: Upload Windows Installer & VSIX artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: smartcode-windows-x64-artifacts
+          path: |
+            release/*.exe
+            release/*.blockmap
+            release/*.vsix
+          if-no-files-found: error
+          retention-days: 14
