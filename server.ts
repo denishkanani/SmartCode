@@ -10,6 +10,7 @@ import {
   assertBackupBelongsToProject,
   assertGitHubIssueRunBelongsToProject,
   assertGitHubPrDraftBelongsToProject,
+  assertMultiAgentWorkflowBelongsToProject,
   assertSessionBelongsToProject,
   assertTaskBelongsToProject,
   assertTerminalLogBelongsToProject,
@@ -20,10 +21,16 @@ import {
   createTask,
   ensureStarterWorkspace,
   getAgentRunById,
+  getAiUsageSummary,
   getApprovalById,
   getDataDir,
   getDb,
   getExecutionPolicy,
+  getLatestDependencyReport,
+  getLatestHealthSnapshot,
+  getLatestPerformanceReport,
+  getLatestProjectAnalysisReport,
+  getLatestRegressionReport,
   getOrCreateVSCodeBridgeToken,
   getProjectById,
   getProjectMemory,
@@ -33,15 +40,26 @@ import {
   getWorkspacesDir,
   listActivity,
   listAgentRuns,
+  listAiCodeReviews,
+  listAiExecutionCheckpoints,
+  listAiExecutionPlans,
   listAiSessions,
   listApprovals,
+  listAutomationWorkflowRuns,
   listBackups,
+  listChatGptBridgeSessions,
+  listDocumentationArtifacts,
   listFileChangeHistory,
   listGitHubIssueRuns,
   listGitHubPrDrafts,
   listGitHubWebhookEvents,
+  listHealthSnapshots,
+  listMultiAgentWorkflows,
+  listProjectAnalysisHistory,
   listProjects,
   listRecentFileChanges,
+  listRefactoringProposals,
+  listSecurityAuditReports,
   listSessionMessages,
   listStagedChanges,
   listTasks,
@@ -267,12 +285,79 @@ import { buildIntegrationStatuses } from './server/integrations.ts';
 import { validateExistingWorkspacePath } from './server/security.ts';
 import { markSetupWizardCompleted, probeHostEnvironment } from './server/setupProbe.ts';
 import { attachSseResponse, getStreamChannelMetadata } from './server/streamHub.ts';
+import { analyzeCodebaseIntelligence } from './server/ai/codebaseIntelligence.ts';
+import { runAiCodeReview } from './server/ai/codeReview.ts';
+import { createCodingExecutionPlan, executeCodingPlan } from './server/ai/codingAgent.ts';
+import { runContextualChatTurn, startStreamingContextualChat } from './server/ai/contextualChat.ts';
+import { investigateDebuggingIncident } from './server/ai/debuggingAgent.ts';
+import {
+  getOrchestratorHealthSummary,
+  listOrchestratorModelCapabilities,
+  selectOptimalModel,
+} from './server/ai/orchestrator.ts';
+import {
+  decomposeRequirementIntoTasks,
+  resumeInterruptedTask,
+  updateTaskDependencies,
+} from './server/ai/taskPlanner.ts';
+import { analyzeTestCoverageGaps, generateTestProposal } from './server/ai/testGenerator.ts';
+import { runArchitectAgent } from './server/agents/architectAgent.ts';
+import {
+  applyDeveloperStagedChanges,
+  buildDeveloperChatGptPrompt,
+  runDeveloperAgent,
+  type DeveloperTemplateKind,
+} from './server/agents/developerAgent.ts';
+import { runTesterAgent } from './server/agents/testerAgent.ts';
+import { runSecurityAuditorAgent } from './server/agents/securityAuditorAgent.ts';
+import { runCodeReviewerAgent } from './server/agents/codeReviewerAgent.ts';
+import {
+  approveChatGptBridgeSession,
+  buildDebuggingChatGptPrompt,
+  createChatGptBridgeSession,
+  importChatGptBridgeResponse,
+  rejectChatGptBridgeSession,
+} from './server/agents/chatgptBridge.ts';
+import {
+  cancelMultiAgentWorkflow,
+  createMultiAgentWorkflow,
+  listRegisteredLocalAgents,
+  recoverMultiAgentWorkflow,
+  runOrAdvanceMultiAgentWorkflow,
+} from './server/agents/localOrchestrator.ts';
+import { runProjectMappingEngine } from './server/intelligence/projectMapper.ts';
+import { runDependencyAnalysis } from './server/intelligence/dependencyAnalyzer.ts';
+import {
+  applyRefactoringProposal,
+  proposeRefactoring,
+  rejectRefactoringProposal,
+} from './server/intelligence/refactoringEngine.ts';
+import { runRegressionAnalysis } from './server/intelligence/regressionAnalyzer.ts';
+import { runPerformanceAnalysis } from './server/intelligence/performanceAnalyzer.ts';
+import { generateProjectDocumentation } from './server/intelligence/documentationGenerator.ts';
+import { runErrorCorrelation } from './server/intelligence/errorCorrelation.ts';
+import { syncProjectMemoryIntelligence } from './server/intelligence/memoryIntelligence.ts';
+import {
+  ALLOWLISTED_AUTOMATION_STEPS,
+  advanceAutomationWorkflowRun,
+  cancelAutomationWorkflowRun,
+  createCustomAutomationWorkflow,
+  ensureBuiltInAutomationWorkflows,
+  recoverAutomationWorkflowRun,
+  startAutomationWorkflowRun,
+} from './server/intelligence/workflowAutomation.ts';
+import { computeProjectHealthSnapshot } from './server/intelligence/projectHealth.ts';
 import type {
   AiProviderId,
   AiSessionRecord,
+  AiTaskComplexity,
+  AiTaskKind,
+  CodeReviewScope,
   DashboardSummary,
+  DocumentationSectionKey,
   ExecutionMode,
   ProjectMemoryRecord,
+  RefactorKind,
   TaskRecord,
 } from './src/types/smartcode.ts';
 
@@ -4205,6 +4290,1231 @@ export function createApp() {
       res.json({ result });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'VS Code action failed' });
+    }
+  });
+
+  // --- Phase 9: AI Orchestrator, Codebase Intelligence, Coding Agent, Debugger, Code Review, Planner & Test Generator ---
+  app.get('/api/ai/orchestrator/models', requireAuth, (_req, res) => {
+    res.json(getOrchestratorHealthSummary());
+  });
+
+  app.get('/api/ai/orchestrator/usage', requireAuth, (req, res) => {
+    const projectId =
+      typeof req.query['projectId'] === 'string' && req.query['projectId'].trim()
+        ? req.query['projectId'].trim()
+        : null;
+    const limit = Math.max(1, Math.min(100, Number(req.query['limit'] || 30)));
+    res.json({ usage: getAiUsageSummary(projectId, limit) });
+  });
+
+  app.post('/api/ai/orchestrator/select', requireAuth, (req, res) => {
+    try {
+      const body = (req.body || {}) as {
+        taskKind?: AiTaskKind;
+        complexity?: AiTaskComplexity;
+        preferredProvider?: AiProviderId;
+        preferredModel?: string;
+      };
+      const decision = selectOptimalModel({
+        taskKind: body.taskKind || 'coding',
+        complexity: body.complexity,
+        preferredProvider: body.preferredProvider
+          ? normalizeProviderId(body.preferredProvider)
+          : undefined,
+        preferredModel: body.preferredModel,
+      });
+      res.json({ decision, catalog: listOrchestratorModelCapabilities() });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Model selection failed' });
+    }
+  });
+
+  app.get('/api/projects/:id/intelligence', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const report = analyzeCodebaseIntelligence(projectId, { syncKnowledgeGraph: false });
+      res.json({ report });
+    } catch (err) {
+      res.status(404).json({ error: err instanceof Error ? err.message : 'Intelligence report failed' });
+    }
+  });
+
+  app.post('/api/projects/:id/intelligence/analyze', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const forceRefresh = (req.body as { forceRefresh?: boolean } | undefined)?.forceRefresh !== false;
+      const report = analyzeCodebaseIntelligence(projectId, {
+        forceRefresh,
+        syncKnowledgeGraph: true,
+      });
+      res.json({ report });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Codebase analysis failed' });
+    }
+  });
+
+  app.post('/api/projects/:id/ai/chat', requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const project = getProjectById(projectId);
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const body = (req.body || {}) as {
+        sessionId?: string;
+        message?: string;
+        selectedFiles?: string[];
+        includeGit?: boolean;
+        includeErrors?: boolean;
+        preferredProvider?: AiProviderId;
+        preferredModel?: string;
+      };
+      const cleanProvider = body.preferredProvider
+        ? normalizeProviderId(body.preferredProvider)
+        : undefined;
+      const activeSessionId =
+        body.sessionId ||
+        project.activeSessionId ||
+        createAiSession(project.id, 'Contextual Assistant', cleanProvider || 'gemini').id;
+      const result = await runContextualChatTurn({
+        projectId: project.id,
+        sessionId: activeSessionId,
+        message: String(body.message || ''),
+        selectedFiles: Array.isArray(body.selectedFiles) ? body.selectedFiles.slice(0, 10) : undefined,
+        includeGit: body.includeGit,
+        includeErrors: body.includeErrors,
+        preferredProvider: cleanProvider,
+        preferredModel: body.preferredModel,
+      });
+      res.json({ result });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Contextual chat failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/ai/chat/stream', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const project = getProjectById(projectId);
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const body = (req.body || {}) as {
+        sessionId?: string;
+        message?: string;
+        selectedFiles?: string[];
+        includeGit?: boolean;
+        includeErrors?: boolean;
+        preferredProvider?: AiProviderId;
+        preferredModel?: string;
+      };
+      const cleanProvider = body.preferredProvider
+        ? normalizeProviderId(body.preferredProvider)
+        : undefined;
+      const activeSessionId =
+        body.sessionId ||
+        project.activeSessionId ||
+        createAiSession(project.id, 'Contextual Assistant', cleanProvider || 'gemini').id;
+      const started = startStreamingContextualChat({
+        projectId: project.id,
+        sessionId: activeSessionId,
+        message: String(body.message || ''),
+        selectedFiles: Array.isArray(body.selectedFiles) ? body.selectedFiles.slice(0, 10) : undefined,
+        includeGit: body.includeGit,
+        includeErrors: body.includeErrors,
+        preferredProvider: cleanProvider,
+        preferredModel: body.preferredModel,
+      });
+      res.status(202).json({
+        streamId: started.streamId,
+        sessionId: activeSessionId,
+        streamUrl: `/api/projects/${encodeURIComponent(project.id)}/ai/chat/stream/${encodeURIComponent(
+          started.streamId,
+        )}`,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to start contextual chat stream';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.get('/api/projects/:id/ai/chat/stream/:streamId', requireAuth, (req, res) => {
+    const streamId = String(req.params['streamId']);
+    const headerLastId = Number(req.headers['last-event-id'] || 0);
+    const queryLastId = Number(req.query['lastEventId'] || 0);
+    const lastEventId = Math.max(
+      Number.isFinite(headerLastId) ? headerLastId : 0,
+      Number.isFinite(queryLastId) ? queryLastId : 0,
+    );
+    const attached = attachSseResponse(streamId, res, lastEventId);
+    if (!attached) {
+      res.status(404).json({ error: 'Contextual chat stream not found or expired.' });
+    }
+  });
+
+  app.get('/api/projects/:id/ai/agent/plans', requireAuth, (req, res) => {
+    const project = getProjectById(String(req.params['id']));
+    if (!project) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    res.json({ plans: listAiExecutionPlans(project.id, 30) });
+  });
+
+  app.post('/api/projects/:id/ai/agent/plans', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const body = (req.body || {}) as {
+        sessionId?: string | null;
+        userRequest?: string;
+        selectedFiles?: string[];
+        maxIterations?: number;
+      };
+      const created = createCodingExecutionPlan({
+        projectId,
+        sessionId: body.sessionId ?? null,
+        userRequest: String(body.userRequest || ''),
+        selectedFiles: Array.isArray(body.selectedFiles) ? body.selectedFiles.slice(0, 12) : undefined,
+        maxIterations: body.maxIterations,
+      });
+      res.status(201).json(created);
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Plan creation failed' });
+    }
+  });
+
+  app.post('/api/projects/:id/ai/agent/plans/:planId/execute', requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const planId = String(req.params['planId']);
+      const body = (req.body || {}) as {
+        sessionId?: string | null;
+        provider?: AiProviderId;
+        model?: string;
+        applyApprovedChanges?: boolean;
+        verify?: boolean;
+        verificationCommand?: string;
+        maxIterationsOverride?: number;
+      };
+      const result = await executeCodingPlan({
+        projectId,
+        planId,
+        sessionId: body.sessionId,
+        provider: body.provider ? normalizeProviderId(body.provider) : undefined,
+        model: body.model,
+        applyApprovedChanges: Boolean(body.applyApprovedChanges),
+        verify: Boolean(body.verify),
+        verificationCommand: body.verificationCommand,
+        maxIterationsOverride: body.maxIterationsOverride,
+      });
+      res.json(result);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Coding agent execution failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.get('/api/projects/:id/ai/agent/checkpoints', requireAuth, (req, res) => {
+    const project = getProjectById(String(req.params['id']));
+    if (!project) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    const planId =
+      typeof req.query['planId'] === 'string' && req.query['planId'].trim()
+        ? req.query['planId'].trim()
+        : undefined;
+    res.json({ checkpoints: listAiExecutionCheckpoints(project.id, planId, 60) });
+  });
+
+  app.post('/api/projects/:id/debugging/investigate', requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const body = (req.body || {}) as {
+        terminalLogId?: string | null;
+        command?: string;
+        stdout?: string;
+        stderr?: string;
+        exitCode?: number | null;
+        stackTrace?: string;
+        taskId?: string | null;
+        provider?: AiProviderId;
+      };
+      const investigation = await investigateDebuggingIncident({
+        projectId,
+        terminalLogId: body.terminalLogId,
+        command: body.command,
+        stdout: body.stdout,
+        stderr: body.stderr,
+        exitCode: body.exitCode,
+        stackTrace: body.stackTrace,
+        taskId: body.taskId,
+        provider: body.provider ? normalizeProviderId(body.provider) : undefined,
+      });
+      res.status(201).json({ investigation });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Debugging investigation failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.get('/api/projects/:id/ai/reviews', requireAuth, (req, res) => {
+    const project = getProjectById(String(req.params['id']));
+    if (!project) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    res.json({ reviews: listAiCodeReviews(project.id, 30) });
+  });
+
+  app.post('/api/projects/:id/ai/reviews', requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const body = (req.body || {}) as {
+        scope?: CodeReviewScope;
+        targetRef?: string | null;
+        filePaths?: string[];
+        prDraftId?: string | null;
+        provider?: AiProviderId;
+      };
+      const allowedScopes = new Set<CodeReviewScope>(['unstaged', 'staged', 'commit', 'pr', 'files']);
+      const scope: CodeReviewScope =
+        body.scope && allowedScopes.has(body.scope) ? body.scope : 'unstaged';
+      const review = await runAiCodeReview({
+        projectId,
+        scope,
+        targetRef: body.targetRef ?? null,
+        filePaths: Array.isArray(body.filePaths) ? body.filePaths.slice(0, 12) : undefined,
+        prDraftId: body.prDraftId ?? null,
+        provider: body.provider ? normalizeProviderId(body.provider) : undefined,
+      });
+      res.status(201).json({ review });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Code review failed' });
+    }
+  });
+
+  app.post('/api/projects/:id/tasks/plan', requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const body = (req.body || {}) as {
+        requirement?: string;
+        sessionId?: string | null;
+        planId?: string | null;
+        preferredProvider?: AiProviderId;
+      };
+      const planned = await decomposeRequirementIntoTasks({
+        projectId,
+        requirement: String(body.requirement || ''),
+        sessionId: body.sessionId ?? null,
+        planId: body.planId ?? null,
+        preferredProvider: body.preferredProvider
+          ? normalizeProviderId(body.preferredProvider)
+          : undefined,
+      });
+      res.status(201).json(planned);
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Task planning failed' });
+    }
+  });
+
+  app.patch('/api/tasks/:taskId/dependencies', requireAuth, (req, res) => {
+    try {
+      const taskId = String(req.params['taskId']);
+      const body = (req.body || {}) as {
+        projectId?: string;
+        dependsOnTaskIds?: string[];
+      };
+      if (!body.projectId) {
+        res.status(400).json({ error: 'projectId is required.' });
+        return;
+      }
+      const task = updateTaskDependencies(
+        body.projectId,
+        taskId,
+        Array.isArray(body.dependsOnTaskIds) ? body.dependsOnTaskIds : [],
+      );
+      res.json({ task });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Dependency update failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/tasks/:taskId/resume', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const taskId = String(req.params['taskId']);
+      const result = resumeInterruptedTask(projectId, taskId);
+      res.json(result);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Task resume failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.get('/api/projects/:id/ai/tests/coverage-gaps', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      res.json({ report: analyzeTestCoverageGaps(projectId) });
+    } catch (err) {
+      res.status(404).json({ error: err instanceof Error ? err.message : 'Coverage analysis failed' });
+    }
+  });
+
+  app.post('/api/projects/:id/ai/tests/generate', requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const body = (req.body || {}) as {
+        targetFiles?: string[];
+        testType?: 'unit' | 'integration' | 'regression';
+        failureOutput?: string;
+        stageProposal?: boolean;
+        preferredProvider?: AiProviderId;
+      };
+      const proposal = await generateTestProposal({
+        projectId,
+        targetFiles: Array.isArray(body.targetFiles) ? body.targetFiles.slice(0, 6) : [],
+        testType: body.testType,
+        failureOutput: body.failureOutput,
+        stageProposal: body.stageProposal,
+        preferredProvider: body.preferredProvider
+          ? normalizeProviderId(body.preferredProvider)
+          : undefined,
+      });
+      res.status(201).json({ proposal });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Test generation failed' });
+    }
+  });
+
+  // --- Phase 10: Local-First Multi-Agent Orchestrator, Specialist Agents, Security Auditor & ChatGPT Free Bridge ---
+
+  app.get('/api/agents/registry', requireAuth, (_req, res) => {
+    res.json({ agents: listRegisteredLocalAgents() });
+  });
+
+  app.get('/api/projects/:id/multi-agent/workflows', requireAuth, (req, res) => {
+    const project = getProjectById(String(req.params['id']));
+    if (!project) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    const limit = Math.max(1, Math.min(50, Number(req.query['limit'] || 25)));
+    res.json({ workflows: listMultiAgentWorkflows(project.id, limit) });
+  });
+
+  app.post('/api/projects/:id/multi-agent/workflows', requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const body = (req.body || {}) as {
+        title?: string;
+        userRequest?: string;
+        targetFiles?: string[];
+        templateKind?: DeveloperTemplateKind;
+        maxIterations?: number;
+        requiresHumanReview?: boolean;
+        useChatGptBridge?: boolean;
+        executeApprovedTests?: boolean;
+        approvedCommandExecution?: boolean;
+        autoStart?: boolean;
+      };
+      let workflow = createMultiAgentWorkflow({
+        projectId,
+        title: body.title,
+        userRequest: String(body.userRequest || ''),
+        targetFiles: Array.isArray(body.targetFiles) ? body.targetFiles.slice(0, 12) : undefined,
+        templateKind: body.templateKind,
+        maxIterations: body.maxIterations,
+        requiresHumanReview: body.requiresHumanReview,
+        useChatGptBridge: Boolean(body.useChatGptBridge),
+      });
+      if (body.autoStart) {
+        workflow = await runOrAdvanceMultiAgentWorkflow({
+          projectId,
+          workflowId: workflow.id,
+          useChatGptBridge: Boolean(body.useChatGptBridge),
+          templateKind: body.templateKind,
+          executeApprovedTests: Boolean(body.executeApprovedTests),
+          approvedCommandExecution: Boolean(body.approvedCommandExecution),
+        });
+      }
+      res.status(201).json({ workflow });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Multi-agent workflow creation failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.get('/api/projects/:id/multi-agent/workflows/:workflowId', requireAuth, (req, res) => {
+    try {
+      const workflow = assertMultiAgentWorkflowBelongsToProject(
+        String(req.params['workflowId']),
+        String(req.params['id']),
+      );
+      res.json({ workflow });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Workflow not found';
+      res.status(msg.includes('isolation violation') ? 403 : 404).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/multi-agent/workflows/:workflowId/advance', requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const workflowId = String(req.params['workflowId']);
+      const body = (req.body || {}) as {
+        useChatGptBridge?: boolean;
+        templateKind?: DeveloperTemplateKind;
+        executeApprovedTests?: boolean;
+        approvedCommandExecution?: boolean;
+        bypassReviewGate?: boolean;
+        verificationCommand?: string;
+      };
+      const workflow = await runOrAdvanceMultiAgentWorkflow({
+        projectId,
+        workflowId,
+        useChatGptBridge: body.useChatGptBridge,
+        templateKind: body.templateKind,
+        executeApprovedTests: body.executeApprovedTests,
+        approvedCommandExecution: body.approvedCommandExecution,
+        bypassReviewGate: body.bypassReviewGate,
+        verificationCommand: body.verificationCommand,
+      });
+      res.json({ workflow });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Workflow execution failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/multi-agent/workflows/:workflowId/cancel', requireAuth, (req, res) => {
+    try {
+      const workflow = cancelMultiAgentWorkflow(
+        String(req.params['id']),
+        String(req.params['workflowId']),
+      );
+      res.json({ workflow });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Cancel workflow failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/multi-agent/workflows/:workflowId/recover', requireAuth, (req, res) => {
+    try {
+      const workflow = recoverMultiAgentWorkflow(
+        String(req.params['id']),
+        String(req.params['workflowId']),
+      );
+      res.json({ workflow });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Recover workflow failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/multi-agent/agents/architect', requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const body = (req.body || {}) as {
+        userRequest?: string;
+        targetFiles?: string[];
+        createTasks?: boolean;
+      };
+      const result = await runArchitectAgent({
+        projectId,
+        userRequest: String(body.userRequest || 'Inspect architecture and inconsistencies'),
+        targetFiles: Array.isArray(body.targetFiles) ? body.targetFiles.slice(0, 12) : undefined,
+        createTasks: Boolean(body.createTasks),
+      });
+      res.json({ result });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Architect agent failed' });
+    }
+  });
+
+  app.post('/api/projects/:id/multi-agent/agents/developer', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const body = (req.body || {}) as {
+        goal?: string;
+        targetFiles?: string[];
+        templateKind?: DeveloperTemplateKind;
+        operations?: Array<{
+          action: 'write' | 'delete';
+          path: string;
+          content?: string;
+          reason: string;
+        }>;
+        promptOnly?: boolean;
+      };
+      if (body.promptOnly) {
+        const pkg = buildDeveloperChatGptPrompt({
+          projectId,
+          goal: String(body.goal || 'Prepare implementation'),
+          targetFiles: Array.isArray(body.targetFiles) ? body.targetFiles.slice(0, 10) : undefined,
+        });
+        res.json({ promptPackage: pkg });
+        return;
+      }
+      const result = runDeveloperAgent({
+        projectId,
+        goal: String(body.goal || 'Prepare code proposal'),
+        targetFiles: Array.isArray(body.targetFiles) ? body.targetFiles.slice(0, 10) : undefined,
+        templateKind: body.templateKind,
+        operations: Array.isArray(body.operations) ? body.operations.slice(0, 12) : undefined,
+      });
+      res.json({ result });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Developer agent failed' });
+    }
+  });
+
+  app.post('/api/projects/:id/multi-agent/agents/developer/apply', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const body = (req.body || {}) as {
+        stagedChangeIds?: string[];
+        forceOverwrite?: boolean;
+      };
+      const result = applyDeveloperStagedChanges(
+        projectId,
+        Array.isArray(body.stagedChangeIds) ? body.stagedChangeIds.slice(0, 20) : [],
+        { forceOverwrite: Boolean(body.forceOverwrite) },
+      );
+      res.json(result);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Applying developer edits failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/multi-agent/agents/tester', requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const body = (req.body || {}) as {
+        executeTests?: boolean;
+        approved?: boolean;
+        workflowId?: string;
+        command?: string;
+        generateTemplatesForUntested?: boolean;
+        targetFiles?: string[];
+      };
+      const report = await runTesterAgent({
+        projectId,
+        executeTests: Boolean(body.executeTests),
+        approved: Boolean(body.approved),
+        workflowId: body.workflowId,
+        command: body.command,
+        generateTemplatesForUntested: Boolean(body.generateTemplatesForUntested),
+        targetFiles: Array.isArray(body.targetFiles) ? body.targetFiles.slice(0, 6) : undefined,
+      });
+      res.json({ report });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Tester agent failed' });
+    }
+  });
+
+  app.get('/api/projects/:id/multi-agent/security-audits', requireAuth, (req, res) => {
+    const project = getProjectById(String(req.params['id']));
+    if (!project) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    res.json({ reports: listSecurityAuditReports(project.id, 20) });
+  });
+
+  app.post('/api/projects/:id/multi-agent/agents/security-audit', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const report = runSecurityAuditorAgent({ projectId, forceRefresh: true });
+      res.status(201).json({ report });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Security audit failed' });
+    }
+  });
+
+  app.post('/api/projects/:id/multi-agent/agents/code-review', requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const body = (req.body || {}) as {
+        scope?: CodeReviewScope;
+        targetRef?: string | null;
+        filePaths?: string[];
+        prDraftId?: string | null;
+      };
+      const review = await runCodeReviewerAgent({
+        projectId,
+        scope: body.scope,
+        targetRef: body.targetRef,
+        filePaths: Array.isArray(body.filePaths) ? body.filePaths.slice(0, 12) : undefined,
+        prDraftId: body.prDraftId,
+      });
+      res.status(201).json({ review });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Code review agent failed' });
+    }
+  });
+
+  app.get('/api/projects/:id/chatgpt-bridge/sessions', requireAuth, (req, res) => {
+    const project = getProjectById(String(req.params['id']));
+    if (!project) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    res.json({ sessions: listChatGptBridgeSessions(project.id, 30) });
+  });
+
+  app.post('/api/projects/:id/chatgpt-bridge/sessions', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const body = (req.body || {}) as {
+        title?: string;
+        taskDescription?: string;
+        targetFiles?: string[];
+        workflowId?: string | null;
+        debugIncidentId?: string | null;
+      };
+      const session = createChatGptBridgeSession({
+        projectId,
+        title: body.title,
+        taskDescription: String(body.taskDescription || ''),
+        targetFiles: Array.isArray(body.targetFiles) ? body.targetFiles.slice(0, 10) : undefined,
+        workflowId: body.workflowId ?? null,
+        debugIncidentId: body.debugIncidentId ?? null,
+      });
+      res.status(201).json({ session });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Bridge session creation failed' });
+    }
+  });
+
+  app.post('/api/projects/:id/chatgpt-bridge/sessions/:sessionId/import', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const sessionId = String(req.params['sessionId']);
+      const body = (req.body || {}) as { rawResponse?: string };
+      const result = importChatGptBridgeResponse({
+        projectId,
+        sessionId,
+        rawResponse: String(body.rawResponse || ''),
+      });
+      res.json(result);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Response import failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/chatgpt-bridge/sessions/:sessionId/approve', requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const sessionId = String(req.params['sessionId']);
+      const body = (req.body || {}) as {
+        stagedChangeIds?: string[];
+        forceOverwrite?: boolean;
+        runVerification?: boolean;
+        verificationCommand?: string;
+        approvedCommandExecution?: boolean;
+      };
+      const result = await approveChatGptBridgeSession({
+        projectId,
+        sessionId,
+        stagedChangeIds: Array.isArray(body.stagedChangeIds) ? body.stagedChangeIds : undefined,
+        forceOverwrite: Boolean(body.forceOverwrite),
+        runVerification: Boolean(body.runVerification),
+        verificationCommand: body.verificationCommand,
+        approvedCommandExecution: Boolean(body.approvedCommandExecution),
+      });
+      res.json(result);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Bridge approval failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/chatgpt-bridge/sessions/:sessionId/reject', requireAuth, (req, res) => {
+    try {
+      const session = rejectChatGptBridgeSession({
+        projectId: String(req.params['id']),
+        sessionId: String(req.params['sessionId']),
+      });
+      res.json({ session });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Bridge rejection failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/debugging/export-prompt', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const body = (req.body || {}) as {
+        incidentId?: string | null;
+        command?: string;
+        stderr?: string;
+      };
+      const pkg = buildDebuggingChatGptPrompt({
+        projectId,
+        incidentId: body.incidentId,
+        command: body.command,
+        stderr: body.stderr,
+      });
+      res.json(pkg);
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Debug prompt export failed' });
+    }
+  });
+
+  // --- Phase 11: Advanced Local Development Intelligence & Automation ---
+  const phase11RateBuckets = new Map<string, number[]>();
+  const phase11RateLimiter: express.RequestHandler = (req, res, next) => {
+    const rawLimit = Number(process.env['SMARTCODE_PHASE11_RATE_LIMIT'] || 60);
+    const maxPerWindow = Number.isFinite(rawLimit) && rawLimit > 0 ? rawLimit : 60;
+    const windowMs = 60_000;
+    const now = Date.now();
+    const authReq = req as AuthenticatedRequest;
+    const clientKey = `${authReq.smartcodeUser?.id || req.ip || 'anon'}:${String(req.params['id'] || 'global')}`;
+    const prev = (phase11RateBuckets.get(clientKey) || []).filter((ts) => now - ts < windowMs);
+    if (prev.length >= maxPerWindow) {
+      res.status(429).json({
+        error: 'Rate limit exceeded for local development intelligence scans. Wait briefly and retry.',
+      });
+      return;
+    }
+    prev.push(now);
+    phase11RateBuckets.set(clientKey, prev);
+    next();
+  };
+
+  app.get('/api/projects/:id/dev-intelligence/overview', requireAuth, async (req, res) => {
+    try {
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const health =
+        getLatestHealthSnapshot(project.id) ||
+        (await computeProjectHealthSnapshot({ projectId: project.id, refreshAll: false, persist: false }));
+      const mapReport = getLatestProjectAnalysisReport(project.id);
+      const dependencyReport = getLatestDependencyReport(project.id);
+      const regressionReport = getLatestRegressionReport(project.id);
+      const performanceReport = getLatestPerformanceReport(project.id);
+      const refactoringProposals = listRefactoringProposals(project.id, 20);
+      const docs = listDocumentationArtifacts(project.id, 10);
+      const workflowDefinitions = ensureBuiltInAutomationWorkflows(project.id);
+      const workflowRuns = listAutomationWorkflowRuns(project.id, 20);
+      res.json({
+        health,
+        mapReport,
+        dependencyReport,
+        regressionReport,
+        performanceReport,
+        refactoringProposals,
+        docs,
+        workflowDefinitions,
+        workflowRuns,
+        allowlistedSteps: ALLOWLISTED_AUTOMATION_STEPS,
+        usesExternalAiApi: false,
+      });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to load Dev Intelligence overview' });
+    }
+  });
+
+  app.post('/api/projects/:id/dev-intelligence/health/refresh', requireAuth, phase11RateLimiter, async (req, res) => {
+    try {
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const refreshAll = Boolean((req.body as { refreshAll?: boolean } | undefined)?.refreshAll);
+      const health = await computeProjectHealthSnapshot({
+        projectId: project.id,
+        refreshAll,
+        persist: true,
+      });
+      res.json({ health });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Health snapshot failed' });
+    }
+  });
+
+  app.get('/api/projects/:id/dev-intelligence/health/history', requireAuth, (req, res) => {
+    const project = getProjectById(String(req.params['id']));
+    if (!project) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    res.json({ snapshots: listHealthSnapshots(project.id, 15) });
+  });
+
+  app.post('/api/projects/:id/dev-intelligence/map', requireAuth, phase11RateLimiter, async (req, res) => {
+    try {
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const forceRefresh = Boolean((req.body as { forceRefresh?: boolean } | undefined)?.forceRefresh);
+      const report = await runProjectMappingEngine({
+        projectId: project.id,
+        forceRefresh,
+        persist: true,
+      });
+      res.json({ report });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Project mapping failed' });
+    }
+  });
+
+  app.get('/api/projects/:id/dev-intelligence/map/history', requireAuth, (req, res) => {
+    const project = getProjectById(String(req.params['id']));
+    if (!project) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    res.json({ history: listProjectAnalysisHistory(project.id, 15) });
+  });
+
+  app.post('/api/projects/:id/dev-intelligence/dependencies', requireAuth, phase11RateLimiter, async (req, res) => {
+    try {
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const report = await runDependencyAnalysis({ projectId: project.id, persist: true });
+      res.json({ report });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Dependency analysis failed' });
+    }
+  });
+
+  app.get('/api/projects/:id/dev-intelligence/refactor/proposals', requireAuth, (req, res) => {
+    const project = getProjectById(String(req.params['id']));
+    if (!project) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    res.json({ proposals: listRefactoringProposals(project.id, 30) });
+  });
+
+  app.post('/api/projects/:id/dev-intelligence/refactor/propose', requireAuth, phase11RateLimiter, async (req, res) => {
+    try {
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const body = (req.body || {}) as {
+        kind?: RefactorKind;
+        targetFile?: string;
+        targetFiles?: string[];
+        symbolName?: string;
+        replacementName?: string;
+        startLine?: number;
+        endLine?: number;
+        helperName?: string;
+        description?: string;
+      };
+      if (!body.kind) {
+        res.status(400).json({ error: 'Refactoring kind is required.' });
+        return;
+      }
+      const proposal = await proposeRefactoring({
+        projectId: project.id,
+        kind: body.kind,
+        targetFile: body.targetFile,
+        targetFiles: Array.isArray(body.targetFiles) ? body.targetFiles.slice(0, 30) : undefined,
+        symbolName: body.symbolName,
+        replacementName: body.replacementName,
+        startLine: body.startLine,
+        endLine: body.endLine,
+        helperName: body.helperName,
+        description: body.description,
+      });
+      res.status(201).json({ proposal });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Refactoring proposal failed' });
+    }
+  });
+
+  app.post('/api/projects/:id/dev-intelligence/refactor/proposals/:proposalId/apply', requireAuth, phase11RateLimiter, async (req, res) => {
+    try {
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const body = (req.body || {}) as {
+        approved?: boolean;
+        forceOverwrite?: boolean;
+        runVerification?: boolean;
+        approvedCommandExecution?: boolean;
+        verificationCommand?: string;
+      };
+      const proposal = await applyRefactoringProposal({
+        projectId: project.id,
+        proposalId: String(req.params['proposalId']),
+        approved: Boolean(body.approved),
+        forceOverwrite: Boolean(body.forceOverwrite),
+        runVerification: Boolean(body.runVerification),
+        approvedCommandExecution: Boolean(body.approvedCommandExecution),
+        verificationCommand: body.verificationCommand,
+      });
+      res.json({ proposal });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to apply refactoring proposal';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/dev-intelligence/refactor/proposals/:proposalId/reject', requireAuth, (req, res) => {
+    try {
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const proposal = rejectRefactoringProposal({
+        projectId: project.id,
+        proposalId: String(req.params['proposalId']),
+      });
+      res.json({ proposal });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to reject refactoring proposal';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/dev-intelligence/regression', requireAuth, phase11RateLimiter, async (req, res) => {
+    try {
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const body = (req.body || {}) as {
+        comparisonMode?: 'working_tree' | 'staged' | 'commit_range';
+        baseRef?: string;
+        targetRef?: string;
+      };
+      const report = await runRegressionAnalysis({
+        projectId: project.id,
+        comparisonMode: body.comparisonMode,
+        baseRef: body.baseRef,
+        targetRef: body.targetRef,
+        persist: true,
+      });
+      res.json({ report });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Regression analysis failed' });
+    }
+  });
+
+  app.post('/api/projects/:id/dev-intelligence/performance', requireAuth, phase11RateLimiter, (req, res) => {
+    try {
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const report = runPerformanceAnalysis({ projectId: project.id, persist: true });
+      res.json({ report });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Performance analysis failed' });
+    }
+  });
+
+  app.get('/api/projects/:id/dev-intelligence/docs', requireAuth, (req, res) => {
+    const project = getProjectById(String(req.params['id']));
+    if (!project) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    res.json({ docs: listDocumentationArtifacts(project.id, 20) });
+  });
+
+  app.post('/api/projects/:id/dev-intelligence/docs/generate', requireAuth, phase11RateLimiter, async (req, res) => {
+    try {
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const body = (req.body || {}) as {
+        sections?: DocumentationSectionKey[];
+        targetPath?: string;
+        stageChange?: boolean;
+        existingArtifactId?: string;
+      };
+      const doc = await generateProjectDocumentation({
+        projectId: project.id,
+        sections: Array.isArray(body.sections) ? body.sections : undefined,
+        targetPath: body.targetPath,
+        stageChange: Boolean(body.stageChange),
+        existingArtifactId: body.existingArtifactId,
+      });
+      res.status(201).json({ doc });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Documentation generation failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/dev-intelligence/errors/correlate', requireAuth, phase11RateLimiter, (req, res) => {
+    try {
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const report = runErrorCorrelation({ projectId: project.id, syncGraph: true });
+      res.json({ report });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Error correlation failed' });
+    }
+  });
+
+  app.post('/api/projects/:id/dev-intelligence/memory/sync', requireAuth, phase11RateLimiter, (req, res) => {
+    try {
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const result = syncProjectMemoryIntelligence(project.id);
+      res.json({ result });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Memory sync failed' });
+    }
+  });
+
+  app.get('/api/projects/:id/dev-intelligence/workflows', requireAuth, (req, res) => {
+    const project = getProjectById(String(req.params['id']));
+    if (!project) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    res.json({
+      definitions: ensureBuiltInAutomationWorkflows(project.id),
+      runs: listAutomationWorkflowRuns(project.id, 30),
+      allowlistedSteps: ALLOWLISTED_AUTOMATION_STEPS,
+    });
+  });
+
+  app.post('/api/projects/:id/dev-intelligence/workflows/custom', requireAuth, phase11RateLimiter, (req, res) => {
+    try {
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const body = (req.body || {}) as {
+        name?: string;
+        description?: string;
+        steps?: Array<{ stepType: string; title?: string; requiresApproval?: boolean; params?: Record<string, unknown> }>;
+      };
+      const definition = createCustomAutomationWorkflow({
+        projectId: project.id,
+        name: String(body.name || ''),
+        description: body.description,
+        steps: Array.isArray(body.steps) ? body.steps : [],
+      });
+      res.status(201).json({ definition });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Custom workflow creation failed' });
+    }
+  });
+
+  app.post('/api/projects/:id/dev-intelligence/workflows/:definitionId/run', requireAuth, phase11RateLimiter, async (req, res) => {
+    try {
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const body = (req.body || {}) as {
+        autoAdvance?: boolean;
+        approvedCommandExecution?: boolean;
+        verificationCommand?: string;
+      };
+      const run = await startAutomationWorkflowRun({
+        projectId: project.id,
+        definitionId: String(req.params['definitionId']),
+        autoAdvance: body.autoAdvance !== false,
+        approvedCommandExecution: Boolean(body.approvedCommandExecution),
+        verificationCommand: body.verificationCommand,
+      });
+      res.status(201).json({ run });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Workflow start failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/dev-intelligence/workflows/runs/:runId/advance', requireAuth, phase11RateLimiter, async (req, res) => {
+    try {
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const body = (req.body || {}) as {
+        approveStep?: boolean;
+        skipApprovalStep?: boolean;
+        approvedCommandExecution?: boolean;
+        verificationCommand?: string;
+      };
+      const run = await advanceAutomationWorkflowRun({
+        projectId: project.id,
+        runId: String(req.params['runId']),
+        approveStep: Boolean(body.approveStep),
+        skipApprovalStep: Boolean(body.skipApprovalStep),
+        approvedCommandExecution: Boolean(body.approvedCommandExecution),
+        verificationCommand: body.verificationCommand,
+      });
+      res.json({ run });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Workflow advance failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/dev-intelligence/workflows/runs/:runId/cancel', requireAuth, (req, res) => {
+    try {
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const run = cancelAutomationWorkflowRun(project.id, String(req.params['runId']));
+      res.json({ run });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Workflow cancel failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/dev-intelligence/workflows/runs/:runId/recover', requireAuth, (req, res) => {
+    try {
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const run = recoverAutomationWorkflowRun(project.id, String(req.params['runId']));
+      res.json({ run });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Workflow recovery failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
     }
   });
 

@@ -39,6 +39,40 @@ import type {
   TerminalLogRecord,
   TerminalSessionRecord,
   TerminalSessionStatus,
+  AiCodeReviewRecord,
+  AiExecutionCheckpointRecord,
+  AiExecutionPlanRecord,
+  AiModelUsageRecord,
+  AiUsageSummary,
+  CodeReviewFinding,
+  CodeReviewScope,
+  AgentMessageRecord,
+  ChatGptBridgeSessionRecord,
+  ChatGptBridgeStatus,
+  LocalAgentRole,
+  MultiAgentStepRecord,
+  MultiAgentStepStatus,
+  MultiAgentWorkflowRecord,
+  MultiAgentWorkflowStatus,
+  SecurityAuditFinding,
+  SecurityAuditReport,
+  SecurityAuditSeverity,
+  AutomationStepDefinition,
+  AutomationStepRunRecord,
+  AutomationWorkflowDefinitionRecord,
+  AutomationWorkflowRunRecord,
+  DependencyAnalysisReport,
+  DocumentationArtifactRecord,
+  DocumentationSection,
+  DocumentationSectionKey,
+  PerformanceReportRecord,
+  ProjectHealthSnapshot,
+  ProjectMapReport,
+  RefactorDiffPreview,
+  RefactorKind,
+  RefactoringProposalRecord,
+  RefactoringProposalStatus,
+  RegressionReportRecord,
 } from '../src/types/smartcode.ts';
 
 export function getDataDir(): string {
@@ -584,6 +618,321 @@ function initSchema(db: DatabaseSync): void {
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
+
+    -- Phase 9: Model Usage Telemetry, Coding Agent Plans/Checkpoints, and Code Review History
+    CREATE TABLE IF NOT EXISTS ai_model_usage (
+      id TEXT PRIMARY KEY,
+      project_id TEXT,
+      session_id TEXT,
+      task_kind TEXT NOT NULL,
+      provider TEXT NOT NULL,
+      model TEXT NOT NULL,
+      execution_mode TEXT NOT NULL,
+      input_tokens INTEGER NOT NULL DEFAULT 0,
+      output_tokens INTEGER NOT NULL DEFAULT 0,
+      total_tokens INTEGER NOT NULL DEFAULT 0,
+      duration_ms INTEGER NOT NULL DEFAULT 0,
+      succeeded INTEGER NOT NULL DEFAULT 1,
+      fallback_used INTEGER NOT NULL DEFAULT 0,
+      error_code TEXT,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_ai_model_usage_project_created
+      ON ai_model_usage(project_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS ai_execution_plans (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      session_id TEXT,
+      title TEXT NOT NULL,
+      user_request TEXT NOT NULL,
+      requirements_json TEXT NOT NULL DEFAULT '[]',
+      steps_json TEXT NOT NULL DEFAULT '[]',
+      target_files_json TEXT NOT NULL DEFAULT '[]',
+      status TEXT NOT NULL DEFAULT 'planned',
+      iteration_count INTEGER NOT NULL DEFAULT 0,
+      max_iterations INTEGER NOT NULL DEFAULT 3,
+      run_id TEXT,
+      final_report TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_ai_execution_plans_project_updated
+      ON ai_execution_plans(project_id, updated_at DESC);
+
+    CREATE TABLE IF NOT EXISTS ai_execution_checkpoints (
+      id TEXT PRIMARY KEY,
+      plan_id TEXT NOT NULL,
+      project_id TEXT NOT NULL,
+      iteration INTEGER NOT NULL,
+      phase TEXT NOT NULL,
+      summary TEXT NOT NULL,
+      staged_change_ids_json TEXT NOT NULL DEFAULT '[]',
+      verification_passed INTEGER,
+      state_snapshot_json TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (plan_id) REFERENCES ai_execution_plans(id) ON DELETE CASCADE,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_ai_execution_checkpoints_plan
+      ON ai_execution_checkpoints(plan_id, created_at ASC);
+
+    CREATE TABLE IF NOT EXISTS ai_code_reviews (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      scope TEXT NOT NULL,
+      target_ref TEXT,
+      files_reviewed_json TEXT NOT NULL DEFAULT '[]',
+      summary TEXT NOT NULL DEFAULT '',
+      overall_score INTEGER NOT NULL DEFAULT 100,
+      findings_json TEXT NOT NULL DEFAULT '[]',
+      ai_used INTEGER NOT NULL DEFAULT 0,
+      provider TEXT,
+      model TEXT,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_ai_code_reviews_project_created
+      ON ai_code_reviews(project_id, created_at DESC);
+
+    -- Phase 10: Local-First Multi-Agent Workflows, Agent Bus Messages, ChatGPT Free Manual Bridge, and Security Audits
+    CREATE TABLE IF NOT EXISTS multi_agent_workflows (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      user_request TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      iteration_count INTEGER NOT NULL DEFAULT 0,
+      max_iterations INTEGER NOT NULL DEFAULT 5,
+      current_step_id TEXT,
+      selected_files_json TEXT NOT NULL DEFAULT '[]',
+      requires_human_review INTEGER NOT NULL DEFAULT 1,
+      bridge_session_id TEXT,
+      verification_passed INTEGER,
+      final_report TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      finished_at TEXT,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_multi_agent_workflows_project
+      ON multi_agent_workflows(project_id, updated_at DESC);
+
+    CREATE TABLE IF NOT EXISTS multi_agent_steps (
+      id TEXT PRIMARY KEY,
+      workflow_id TEXT NOT NULL,
+      project_id TEXT NOT NULL,
+      step_order INTEGER NOT NULL,
+      agent_role TEXT NOT NULL,
+      title TEXT NOT NULL,
+      instruction TEXT NOT NULL DEFAULT '',
+      depends_on_step_ids_json TEXT NOT NULL DEFAULT '[]',
+      status TEXT NOT NULL DEFAULT 'pending',
+      output_summary TEXT NOT NULL DEFAULT '',
+      artifacts_json TEXT NOT NULL DEFAULT '{}',
+      staged_change_ids_json TEXT NOT NULL DEFAULT '[]',
+      started_at TEXT,
+      finished_at TEXT,
+      FOREIGN KEY (workflow_id) REFERENCES multi_agent_workflows(id) ON DELETE CASCADE,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_multi_agent_steps_workflow
+      ON multi_agent_steps(workflow_id, step_order ASC);
+
+    CREATE TABLE IF NOT EXISTS agent_messages (
+      id TEXT PRIMARY KEY,
+      workflow_id TEXT NOT NULL,
+      project_id TEXT NOT NULL,
+      from_agent TEXT NOT NULL,
+      to_agent TEXT NOT NULL,
+      message_type TEXT NOT NULL,
+      content TEXT NOT NULL,
+      payload_json TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (workflow_id) REFERENCES multi_agent_workflows(id) ON DELETE CASCADE,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_agent_messages_workflow
+      ON agent_messages(workflow_id, created_at ASC);
+
+    CREATE TABLE IF NOT EXISTS chatgpt_bridge_sessions (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      workflow_id TEXT,
+      title TEXT NOT NULL,
+      task_description TEXT NOT NULL,
+      selected_files_json TEXT NOT NULL DEFAULT '[]',
+      exported_prompt TEXT NOT NULL,
+      imported_response TEXT,
+      parsed_operations_json TEXT NOT NULL DEFAULT '[]',
+      staged_change_ids_json TEXT NOT NULL DEFAULT '[]',
+      rejected_paths_json TEXT NOT NULL DEFAULT '[]',
+      injection_detected INTEGER NOT NULL DEFAULT 0,
+      injection_reasons_json TEXT NOT NULL DEFAULT '[]',
+      secrets_redacted INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'awaiting_response',
+      verification_command TEXT,
+      verification_passed INTEGER,
+      verification_output TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_chatgpt_bridge_project
+      ON chatgpt_bridge_sessions(project_id, updated_at DESC);
+
+    CREATE TABLE IF NOT EXISTS security_audit_reports (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      files_scanned INTEGER NOT NULL DEFAULT 0,
+      score INTEGER NOT NULL DEFAULT 100,
+      summary TEXT NOT NULL DEFAULT '',
+      findings_json TEXT NOT NULL DEFAULT '[]',
+      counts_by_severity_json TEXT NOT NULL DEFAULT '{}',
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_security_audit_reports_project
+      ON security_audit_reports(project_id, created_at DESC);
+
+    -- Phase 11: Advanced Local Development Intelligence, Refactoring, Regression, Perf, Docs, Automation & Health
+    CREATE TABLE IF NOT EXISTS project_analysis_history (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      report_json TEXT NOT NULL,
+      files_analyzed INTEGER NOT NULL DEFAULT 0,
+      orphaned_count INTEGER NOT NULL DEFAULT 0,
+      circular_count INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_project_analysis_history_project
+      ON project_analysis_history(project_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS dependency_reports (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      report_json TEXT NOT NULL,
+      high_risk_count INTEGER NOT NULL DEFAULT 0,
+      unused_count INTEGER NOT NULL DEFAULT 0,
+      missing_count INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_dependency_reports_project
+      ON dependency_reports(project_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS refactoring_proposals (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      target_files_json TEXT NOT NULL DEFAULT '[]',
+      symbol_name TEXT,
+      replacement_name TEXT,
+      affected_file_count INTEGER NOT NULL DEFAULT 0,
+      staged_change_ids_json TEXT NOT NULL DEFAULT '[]',
+      previews_json TEXT NOT NULL DEFAULT '[]',
+      status TEXT NOT NULL DEFAULT 'pending_approval',
+      backup_id TEXT,
+      verification_passed INTEGER,
+      verification_output TEXT,
+      warnings_json TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_refactoring_proposals_project
+      ON refactoring_proposals(project_id, updated_at DESC);
+
+    CREATE TABLE IF NOT EXISTS regression_reports (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      comparison_mode TEXT NOT NULL,
+      risk_score INTEGER NOT NULL DEFAULT 0,
+      confirmed_count INTEGER NOT NULL DEFAULT 0,
+      possible_count INTEGER NOT NULL DEFAULT 0,
+      report_json TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_regression_reports_project
+      ON regression_reports(project_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS performance_reports (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      files_analyzed INTEGER NOT NULL DEFAULT 0,
+      total_bundle_bytes INTEGER NOT NULL DEFAULT 0,
+      report_json TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_performance_reports_project
+      ON performance_reports(project_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS documentation_artifacts (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      target_path TEXT NOT NULL,
+      title TEXT NOT NULL,
+      sections_included_json TEXT NOT NULL DEFAULT '[]',
+      markdown TEXT NOT NULL,
+      sections_json TEXT NOT NULL DEFAULT '[]',
+      staged_change_id TEXT,
+      requires_approval INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_documentation_artifacts_project
+      ON documentation_artifacts(project_id, updated_at DESC);
+
+    CREATE TABLE IF NOT EXISTS automation_workflow_definitions (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      key TEXT NOT NULL,
+      name TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      is_built_in INTEGER NOT NULL DEFAULT 0,
+      steps_json TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_automation_defs_project_key
+      ON automation_workflow_definitions(project_id, key);
+
+    CREATE TABLE IF NOT EXISTS automation_workflow_runs (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      definition_id TEXT NOT NULL,
+      workflow_name TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      current_step_index INTEGER NOT NULL DEFAULT 0,
+      steps_json TEXT NOT NULL DEFAULT '[]',
+      summary TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      finished_at TEXT,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_automation_runs_project
+      ON automation_workflow_runs(project_id, updated_at DESC);
+
+    CREATE TABLE IF NOT EXISTS health_snapshots (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      overall_score INTEGER,
+      snapshot_json TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_health_snapshots_project
+      ON health_snapshots(project_id, created_at DESC);
   `);
 
   // Safe idempotent column migrations for existing Phase 1-5 SQLite databases
@@ -661,6 +1010,23 @@ function initSchema(db: DatabaseSync): void {
   ).map((c) => String(c['name']));
   if (!projSettingCols.includes('terminal_approval_policy')) {
     db.exec("ALTER TABLE project_settings ADD COLUMN terminal_approval_policy TEXT NOT NULL DEFAULT 'standard'");
+  }
+
+  // Phase 9 idempotent column migrations on tasks for hierarchical planning & dependencies
+  const taskCols = (
+    db.prepare('PRAGMA table_info(tasks)').all() as Array<Record<string, unknown>>
+  ).map((c) => String(c['name']));
+  if (!taskCols.includes('parent_task_id')) {
+    db.exec('ALTER TABLE tasks ADD COLUMN parent_task_id TEXT');
+  }
+  if (!taskCols.includes('depends_on_json')) {
+    db.exec("ALTER TABLE tasks ADD COLUMN depends_on_json TEXT NOT NULL DEFAULT '[]'");
+  }
+  if (!taskCols.includes('blocked_reason')) {
+    db.exec('ALTER TABLE tasks ADD COLUMN blocked_reason TEXT');
+  }
+  if (!taskCols.includes('plan_id')) {
+    db.exec('ALTER TABLE tasks ADD COLUMN plan_id TEXT');
   }
 
   db.exec(`
@@ -1057,6 +1423,10 @@ export function listTasks(projectId: string): TaskRecord[] {
     priority: String(row['priority']) as TaskRecord['priority'],
     filesTouched: safeJsonParse<string[]>(row['files_touched_json'], []),
     verificationOutput: row['verification_output'] ? String(row['verification_output']) : null,
+    parentTaskId: row['parent_task_id'] ? String(row['parent_task_id']) : null,
+    dependsOnTaskIds: safeJsonParse<string[]>(row['depends_on_json'], []),
+    blockedReason: row['blocked_reason'] ? String(row['blocked_reason']) : null,
+    planId: row['plan_id'] ? String(row['plan_id']) : null,
     createdAt: String(row['created_at']),
     updatedAt: String(row['updated_at']),
   }));
@@ -1070,15 +1440,20 @@ export function createTask(input: {
   status?: TaskRecord['status'];
   priority?: TaskRecord['priority'];
   filesTouched?: string[];
+  parentTaskId?: string | null;
+  dependsOnTaskIds?: string[];
+  blockedReason?: string | null;
+  planId?: string | null;
 }): TaskRecord {
   const db = getDb();
   const id = newId('task');
   const ts = nowIso();
   const status = input.status || 'pending';
   const priority = input.priority || 'medium';
+  const dependsOnTaskIds = Array.from(new Set(input.dependsOnTaskIds || [])).slice(0, 20);
   db.prepare(
-    `INSERT INTO tasks (id, project_id, session_id, title, description, status, priority, files_touched_json, verification_output, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
+    `INSERT INTO tasks (id, project_id, session_id, title, description, status, priority, files_touched_json, verification_output, parent_task_id, depends_on_json, blocked_reason, plan_id, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)`,
   ).run(
     id,
     input.projectId,
@@ -1088,6 +1463,10 @@ export function createTask(input: {
     status,
     priority,
     JSON.stringify(input.filesTouched || []),
+    input.parentTaskId ?? null,
+    JSON.stringify(dependsOnTaskIds),
+    input.blockedReason ?? null,
+    input.planId ?? null,
     ts,
     ts,
   );
@@ -1102,6 +1481,10 @@ export function createTask(input: {
     priority,
     filesTouched: input.filesTouched || [],
     verificationOutput: null,
+    parentTaskId: input.parentTaskId ?? null,
+    dependsOnTaskIds,
+    blockedReason: input.blockedReason ?? null,
+    planId: input.planId ?? null,
     createdAt: ts,
     updatedAt: ts,
   };
@@ -1110,7 +1493,19 @@ export function createTask(input: {
 export function updateTask(
   taskId: string,
   patch: Partial<
-    Pick<TaskRecord, 'title' | 'description' | 'status' | 'priority' | 'filesTouched' | 'verificationOutput'>
+    Pick<
+      TaskRecord,
+      | 'title'
+      | 'description'
+      | 'status'
+      | 'priority'
+      | 'filesTouched'
+      | 'verificationOutput'
+      | 'parentTaskId'
+      | 'dependsOnTaskIds'
+      | 'blockedReason'
+      | 'planId'
+    >
   >,
 ): TaskRecord {
   const db = getDb();
@@ -1132,10 +1527,33 @@ export function updateTask(
       : existing['verification_output']
         ? String(existing['verification_output'])
         : null;
+  const nextParentId =
+    patch.parentTaskId !== undefined
+      ? patch.parentTaskId
+      : existing['parent_task_id']
+        ? String(existing['parent_task_id'])
+        : null;
+  const nextDeps =
+    patch.dependsOnTaskIds !== undefined
+      ? Array.from(new Set(patch.dependsOnTaskIds)).slice(0, 20)
+      : safeJsonParse<string[]>(existing['depends_on_json'], []);
+  const nextBlocked =
+    patch.blockedReason !== undefined
+      ? patch.blockedReason
+      : existing['blocked_reason']
+        ? String(existing['blocked_reason'])
+        : null;
+  const nextPlanId =
+    patch.planId !== undefined
+      ? patch.planId
+      : existing['plan_id']
+        ? String(existing['plan_id'])
+        : null;
 
   db.prepare(
     `UPDATE tasks
-     SET title = ?, description = ?, status = ?, priority = ?, files_touched_json = ?, verification_output = ?, updated_at = ?
+     SET title = ?, description = ?, status = ?, priority = ?, files_touched_json = ?, verification_output = ?,
+         parent_task_id = ?, depends_on_json = ?, blocked_reason = ?, plan_id = ?, updated_at = ?
      WHERE id = ?`,
   ).run(
     nextTitle,
@@ -1144,6 +1562,10 @@ export function updateTask(
     nextPriority,
     JSON.stringify(nextFiles),
     nextVerif,
+    nextParentId,
+    JSON.stringify(nextDeps),
+    nextBlocked,
+    nextPlanId,
     ts,
     taskId,
   );
@@ -1158,6 +1580,10 @@ export function updateTask(
     priority: nextPriority,
     filesTouched: nextFiles,
     verificationOutput: nextVerif,
+    parentTaskId: nextParentId,
+    dependsOnTaskIds: nextDeps,
+    blockedReason: nextBlocked,
+    planId: nextPlanId,
     createdAt: String(existing['created_at']),
     updatedAt: ts,
   };
@@ -2044,6 +2470,8 @@ export function recoverInterruptedStateOnStartup(): {
   recoveredSessions: number;
   recoveredTasks: number;
   recoveredRuns: number;
+  recoveredWorkflows: number;
+  recoveredAutomationRuns: number;
 } {
   const db = getDb();
   const ts = nowIso();
@@ -2109,11 +2537,44 @@ export function recoverInterruptedStateOnStartup(): {
     ).run(ts, ts, String(row['id']));
   }
 
-  if (runningCmds.length > 0 || runningSessions.length > 0 || runningTasks.length > 0 || orphanedRuns.length > 0) {
+  const orphanedWorkflows = db
+    .prepare(`SELECT id FROM multi_agent_workflows WHERE status = 'running'`)
+    .all() as Array<Record<string, unknown>>;
+  for (const row of orphanedWorkflows) {
+    db.prepare(
+      `UPDATE multi_agent_workflows SET status = 'interrupted', updated_at = ? WHERE id = ?`,
+    ).run(ts, String(row['id']));
+    db.prepare(
+      `UPDATE multi_agent_steps SET status = 'interrupted', finished_at = COALESCE(finished_at, ?) WHERE workflow_id = ? AND status = 'in_progress'`,
+    ).run(ts, String(row['id']));
+  }
+
+  const orphanedAutomationRuns = db
+    .prepare(`SELECT id, steps_json FROM automation_workflow_runs WHERE status = 'running'`)
+    .all() as Array<Record<string, unknown>>;
+  for (const row of orphanedAutomationRuns) {
+    const parsedSteps = safeJsonParse<AutomationStepRunRecord[]>(row['steps_json'], []).map((step) =>
+      step.status === 'in_progress'
+        ? { ...step, status: 'interrupted' as const, finishedAt: step.finishedAt || ts }
+        : step,
+    );
+    db.prepare(
+      `UPDATE automation_workflow_runs SET status = 'interrupted', steps_json = ?, updated_at = ? WHERE id = ?`,
+    ).run(JSON.stringify(parsedSteps), ts, String(row['id']));
+  }
+
+  if (
+    runningCmds.length > 0 ||
+    runningSessions.length > 0 ||
+    runningTasks.length > 0 ||
+    orphanedRuns.length > 0 ||
+    orphanedWorkflows.length > 0 ||
+    orphanedAutomationRuns.length > 0
+  ) {
     logActivity(
       null,
       'recovery',
-      `Startup crash recovery marked ${runningTasks.length} interrupted task(s), ${orphanedRuns.length} interrupted AI run(s), ${runningSessions.length} crashed terminal session(s), and ${runningCmds.length} orphaned command(s) for safe resumption.`,
+      `Startup crash recovery marked ${runningTasks.length} interrupted task(s), ${orphanedRuns.length} interrupted AI run(s), ${orphanedWorkflows.length} interrupted multi-agent workflow(s), ${orphanedAutomationRuns.length} interrupted automation run(s), ${runningSessions.length} crashed terminal session(s), and ${runningCmds.length} orphaned command(s) for safe resumption.`,
       'warning',
     );
   }
@@ -2123,6 +2584,8 @@ export function recoverInterruptedStateOnStartup(): {
     recoveredSessions: runningSessions.length,
     recoveredTasks: runningTasks.length,
     recoveredRuns: orphanedRuns.length,
+    recoveredWorkflows: orphanedWorkflows.length,
+    recoveredAutomationRuns: orphanedAutomationRuns.length,
   };
 }
 
@@ -3255,3 +3718,1449 @@ test('formats currency values in cents', () => {
 
   return getProjectById(project.id)!;
 }
+
+// --- Phase 9: AI Usage Telemetry, Execution Plans, Checkpoints, and Code Reviews ---
+
+export function recordAiModelUsage(input: {
+  projectId?: string | null;
+  sessionId?: string | null;
+  taskKind: string;
+  provider: AiProviderId;
+  model: string;
+  executionMode: ExecutionMode;
+  inputTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+  durationMs?: number;
+  succeeded: boolean;
+  fallbackUsed?: boolean;
+  errorCode?: string | null;
+}): AiModelUsageRecord {
+  const db = getDb();
+  const id = newId('use');
+  const createdAt = nowIso();
+  const inputTokens = Math.max(0, Math.round(input.inputTokens ?? 0));
+  const outputTokens = Math.max(0, Math.round(input.outputTokens ?? 0));
+  const totalTokens = Math.max(0, Math.round(input.totalTokens ?? inputTokens + outputTokens));
+  const durationMs = Math.max(0, Math.round(input.durationMs ?? 0));
+
+  db.prepare(
+    `INSERT INTO ai_model_usage
+      (id, project_id, session_id, task_kind, provider, model, execution_mode, input_tokens, output_tokens, total_tokens, duration_ms, succeeded, fallback_used, error_code, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    id,
+    input.projectId ?? null,
+    input.sessionId ?? null,
+    input.taskKind.slice(0, 60),
+    input.provider,
+    input.model.slice(0, 120),
+    input.executionMode,
+    inputTokens,
+    outputTokens,
+    totalTokens,
+    durationMs,
+    input.succeeded ? 1 : 0,
+    input.fallbackUsed ? 1 : 0,
+    input.errorCode ?? null,
+    createdAt,
+  );
+
+  return {
+    id,
+    projectId: input.projectId ?? null,
+    sessionId: input.sessionId ?? null,
+    taskKind: input.taskKind,
+    provider: input.provider,
+    model: input.model,
+    executionMode: input.executionMode,
+    inputTokens,
+    outputTokens,
+    totalTokens,
+    durationMs,
+    succeeded: input.succeeded,
+    fallbackUsed: Boolean(input.fallbackUsed),
+    errorCode: input.errorCode ?? null,
+    createdAt,
+  };
+}
+
+export function getAiUsageSummary(projectId?: string | null, limit = 30): AiUsageSummary {
+  const db = getDb();
+  const safeLimit = Math.max(1, Math.min(100, limit));
+  const rows = (
+    projectId
+      ? db
+          .prepare('SELECT * FROM ai_model_usage WHERE project_id = ? ORDER BY created_at DESC LIMIT 200')
+          .all(projectId)
+      : db.prepare('SELECT * FROM ai_model_usage ORDER BY created_at DESC LIMIT 200').all()
+  ) as Array<Record<string, unknown>>;
+
+  const records: AiModelUsageRecord[] = rows.map((row) => ({
+    id: String(row['id']),
+    projectId: row['project_id'] ? String(row['project_id']) : null,
+    sessionId: row['session_id'] ? String(row['session_id']) : null,
+    taskKind: String(row['task_kind']),
+    provider: String(row['provider']) as AiProviderId,
+    model: String(row['model']),
+    executionMode: (row['execution_mode'] === 'cloud_ai' ? 'cloud_ai' : 'local') as ExecutionMode,
+    inputTokens: Number(row['input_tokens'] ?? 0),
+    outputTokens: Number(row['output_tokens'] ?? 0),
+    totalTokens: Number(row['total_tokens'] ?? 0),
+    durationMs: Number(row['duration_ms'] ?? 0),
+    succeeded: Number(row['succeeded'] ?? 0) === 1,
+    fallbackUsed: Number(row['fallback_used'] ?? 0) === 1,
+    errorCode: row['error_code'] ? String(row['error_code']) : null,
+    createdAt: String(row['created_at']),
+  }));
+
+  const byProvMap = new Map<
+    AiProviderId,
+    { provider: AiProviderId; calls: number; totalTokens: number; totalDur: number }
+  >();
+  let totalInputTokens = 0;
+  let totalOutputTokens = 0;
+  let totalTokens = 0;
+  let successfulCalls = 0;
+  let failedCalls = 0;
+  let fallbackCalls = 0;
+
+  for (const r of records) {
+    totalInputTokens += r.inputTokens;
+    totalOutputTokens += r.outputTokens;
+    totalTokens += r.totalTokens;
+    if (r.succeeded) successfulCalls += 1;
+    else failedCalls += 1;
+    if (r.fallbackUsed) fallbackCalls += 1;
+
+    const bucket = byProvMap.get(r.provider) || {
+      provider: r.provider,
+      calls: 0,
+      totalTokens: 0,
+      totalDur: 0,
+    };
+    bucket.calls += 1;
+    bucket.totalTokens += r.totalTokens;
+    bucket.totalDur += r.durationMs;
+    byProvMap.set(r.provider, bucket);
+  }
+
+  return {
+    totalCalls: records.length,
+    successfulCalls,
+    failedCalls,
+    fallbackCalls,
+    totalInputTokens,
+    totalOutputTokens,
+    totalTokens,
+    byProvider: Array.from(byProvMap.values()).map((b) => ({
+      provider: b.provider,
+      calls: b.calls,
+      totalTokens: b.totalTokens,
+      avgDurationMs: b.calls > 0 ? Math.round(b.totalDur / b.calls) : 0,
+    })),
+    recentRecords: records.slice(0, safeLimit),
+  };
+}
+
+function mapAiExecutionPlanRow(row: Record<string, unknown>): AiExecutionPlanRecord {
+  return {
+    id: String(row['id']),
+    projectId: String(row['project_id']),
+    sessionId: row['session_id'] ? String(row['session_id']) : null,
+    title: String(row['title']),
+    userRequest: String(row['user_request']),
+    requirements: safeJsonParse<string[]>(row['requirements_json'], []),
+    steps: safeJsonParse<AiExecutionPlanRecord['steps']>(row['steps_json'], []),
+    targetFiles: safeJsonParse<string[]>(row['target_files_json'], []),
+    status: String(row['status']) as AiExecutionPlanRecord['status'],
+    iterationCount: Number(row['iteration_count'] ?? 0),
+    maxIterations: Number(row['max_iterations'] ?? 3),
+    runId: row['run_id'] ? String(row['run_id']) : null,
+    finalReport: row['final_report'] ? String(row['final_report']) : null,
+    createdAt: String(row['created_at']),
+    updatedAt: String(row['updated_at']),
+  };
+}
+
+export function createAiExecutionPlan(input: {
+  projectId: string;
+  sessionId?: string | null;
+  title: string;
+  userRequest: string;
+  requirements?: string[];
+  steps?: AiExecutionPlanRecord['steps'];
+  targetFiles?: string[];
+  status?: AiExecutionPlanRecord['status'];
+  maxIterations?: number;
+  runId?: string | null;
+}): AiExecutionPlanRecord {
+  const id = newId('plan');
+  const ts = nowIso();
+  const maxIter = Math.max(1, Math.min(5, Math.round(input.maxIterations ?? 3)));
+  getDb()
+    .prepare(
+      `INSERT INTO ai_execution_plans
+        (id, project_id, session_id, title, user_request, requirements_json, steps_json, target_files_json, status, iteration_count, max_iterations, run_id, final_report, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, NULL, ?, ?)`,
+    )
+    .run(
+      id,
+      input.projectId,
+      input.sessionId ?? null,
+      input.title.slice(0, 200),
+      input.userRequest.slice(0, 8000),
+      JSON.stringify(input.requirements || []),
+      JSON.stringify(input.steps || []),
+      JSON.stringify(input.targetFiles || []),
+      input.status || 'planned',
+      maxIter,
+      input.runId ?? null,
+      ts,
+      ts,
+    );
+  return getAiExecutionPlanById(id)!;
+}
+
+export function getAiExecutionPlanById(planId: string): AiExecutionPlanRecord | null {
+  const row = getDb()
+    .prepare('SELECT * FROM ai_execution_plans WHERE id = ?')
+    .get(planId) as Record<string, unknown> | undefined;
+  return row ? mapAiExecutionPlanRow(row) : null;
+}
+
+export function assertAiExecutionPlanBelongsToProject(
+  planId: string,
+  projectId: string,
+): AiExecutionPlanRecord {
+  const plan = getAiExecutionPlanById(planId);
+  if (!plan || plan.projectId !== projectId) {
+    throw new Error('Workspace isolation violation: execution plan does not belong to the requested project.');
+  }
+  return plan;
+}
+
+export function updateAiExecutionPlan(
+  planId: string,
+  patch: Partial<
+    Pick<
+      AiExecutionPlanRecord,
+      'steps' | 'targetFiles' | 'status' | 'iterationCount' | 'runId' | 'finalReport'
+    >
+  >,
+): AiExecutionPlanRecord {
+  const existing = getAiExecutionPlanById(planId);
+  if (!existing) throw new Error('Execution plan not found.');
+  const ts = nowIso();
+  const next: AiExecutionPlanRecord = {
+    ...existing,
+    ...patch,
+    updatedAt: ts,
+  };
+  getDb()
+    .prepare(
+      `UPDATE ai_execution_plans
+       SET steps_json = ?, target_files_json = ?, status = ?, iteration_count = ?, run_id = ?, final_report = ?, updated_at = ?
+       WHERE id = ?`,
+    )
+    .run(
+      JSON.stringify(next.steps),
+      JSON.stringify(next.targetFiles),
+      next.status,
+      next.iterationCount,
+      next.runId,
+      next.finalReport,
+      ts,
+      planId,
+    );
+  return next;
+}
+
+export function listAiExecutionPlans(projectId: string, limit = 25): AiExecutionPlanRecord[] {
+  const safeLimit = Math.max(1, Math.min(100, limit));
+  const rows = getDb()
+    .prepare('SELECT * FROM ai_execution_plans WHERE project_id = ? ORDER BY updated_at DESC LIMIT ?')
+    .all(projectId, safeLimit) as Record<string, unknown>[];
+  return rows.map(mapAiExecutionPlanRow);
+}
+
+export function createAiExecutionCheckpoint(input: {
+  planId: string;
+  projectId: string;
+  iteration: number;
+  phase: string;
+  summary: string;
+  stagedChangeIds?: string[];
+  verificationPassed?: boolean | null;
+  stateSnapshot?: Record<string, unknown>;
+}): AiExecutionCheckpointRecord {
+  const id = newId('chk');
+  const createdAt = nowIso();
+  getDb()
+    .prepare(
+      `INSERT INTO ai_execution_checkpoints
+        (id, plan_id, project_id, iteration, phase, summary, staged_change_ids_json, verification_passed, state_snapshot_json, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      id,
+      input.planId,
+      input.projectId,
+      input.iteration,
+      input.phase.slice(0, 80),
+      input.summary.slice(0, 1200),
+      JSON.stringify(input.stagedChangeIds || []),
+      input.verificationPassed === true ? 1 : input.verificationPassed === false ? 0 : null,
+      JSON.stringify(input.stateSnapshot || {}),
+      createdAt,
+    );
+
+  return {
+    id,
+    planId: input.planId,
+    projectId: input.projectId,
+    iteration: input.iteration,
+    phase: input.phase,
+    summary: input.summary,
+    stagedChangeIds: input.stagedChangeIds || [],
+    verificationPassed: input.verificationPassed ?? null,
+    stateSnapshot: input.stateSnapshot || {},
+    createdAt,
+  };
+}
+
+export function listAiExecutionCheckpoints(
+  projectId: string,
+  planId?: string,
+  limit = 50,
+): AiExecutionCheckpointRecord[] {
+  const safeLimit = Math.max(1, Math.min(100, limit));
+  const rows = (
+    planId
+      ? getDb()
+          .prepare(
+            'SELECT * FROM ai_execution_checkpoints WHERE project_id = ? AND plan_id = ? ORDER BY created_at DESC LIMIT ?',
+          )
+          .all(projectId, planId, safeLimit)
+      : getDb()
+          .prepare(
+            'SELECT * FROM ai_execution_checkpoints WHERE project_id = ? ORDER BY created_at DESC LIMIT ?',
+          )
+          .all(projectId, safeLimit)
+  ) as Array<Record<string, unknown>>;
+
+  return rows.map((row) => ({
+    id: String(row['id']),
+    planId: String(row['plan_id']),
+    projectId: String(row['project_id']),
+    iteration: Number(row['iteration'] ?? 0),
+    phase: String(row['phase']),
+    summary: String(row['summary']),
+    stagedChangeIds: safeJsonParse<string[]>(row['staged_change_ids_json'], []),
+    verificationPassed:
+      row['verification_passed'] === null || row['verification_passed'] === undefined
+        ? null
+        : Number(row['verification_passed']) === 1,
+    stateSnapshot: safeJsonParse<Record<string, unknown>>(row['state_snapshot_json'], {}),
+    createdAt: String(row['created_at']),
+  }));
+}
+
+export function createAiCodeReviewRecord(input: {
+  projectId: string;
+  scope: CodeReviewScope;
+  targetRef?: string | null;
+  filesReviewed: string[];
+  summary: string;
+  overallScore: number;
+  findings: CodeReviewFinding[];
+  aiUsed: boolean;
+  provider?: string | null;
+  model?: string | null;
+}): AiCodeReviewRecord {
+  const id = newId('rev');
+  const createdAt = nowIso();
+  const score = Math.max(0, Math.min(100, Math.round(input.overallScore)));
+  getDb()
+    .prepare(
+      `INSERT INTO ai_code_reviews
+        (id, project_id, scope, target_ref, files_reviewed_json, summary, overall_score, findings_json, ai_used, provider, model, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      id,
+      input.projectId,
+      input.scope,
+      input.targetRef ?? null,
+      JSON.stringify(input.filesReviewed),
+      input.summary.slice(0, 4000),
+      score,
+      JSON.stringify(input.findings),
+      input.aiUsed ? 1 : 0,
+      input.provider ?? null,
+      input.model ?? null,
+      createdAt,
+    );
+
+  return {
+    id,
+    projectId: input.projectId,
+    scope: input.scope,
+    targetRef: input.targetRef ?? null,
+    filesReviewed: input.filesReviewed,
+    summary: input.summary,
+    overallScore: score,
+    findings: input.findings,
+    aiUsed: input.aiUsed,
+    provider: input.provider ?? null,
+    model: input.model ?? null,
+    createdAt,
+  };
+}
+
+export function listAiCodeReviews(projectId: string, limit = 25): AiCodeReviewRecord[] {
+  const safeLimit = Math.max(1, Math.min(100, limit));
+  const rows = getDb()
+    .prepare('SELECT * FROM ai_code_reviews WHERE project_id = ? ORDER BY created_at DESC LIMIT ?')
+    .all(projectId, safeLimit) as Array<Record<string, unknown>>;
+
+  return rows.map((row) => ({
+    id: String(row['id']),
+    projectId: String(row['project_id']),
+    scope: String(row['scope']) as CodeReviewScope,
+    targetRef: row['target_ref'] ? String(row['target_ref']) : null,
+    filesReviewed: safeJsonParse<string[]>(row['files_reviewed_json'], []),
+    summary: String(row['summary'] ?? ''),
+    overallScore: Number(row['overall_score'] ?? 100),
+    findings: safeJsonParse<CodeReviewFinding[]>(row['findings_json'], []),
+    aiUsed: Number(row['ai_used'] ?? 0) === 1,
+    provider: row['provider'] ? String(row['provider']) : null,
+    model: row['model'] ? String(row['model']) : null,
+    createdAt: String(row['created_at']),
+  }));
+}
+
+// --- Phase 10: Multi-Agent Workflows, Inter-Agent Bus, ChatGPT Bridge & Security Audit CRUD ---
+
+function mapMultiAgentStepRow(row: Record<string, unknown>): MultiAgentStepRecord {
+  return {
+    id: String(row['id']),
+    workflowId: String(row['workflow_id']),
+    projectId: String(row['project_id']),
+    stepOrder: Number(row['step_order'] ?? 0),
+    agentRole: String(row['agent_role']) as LocalAgentRole,
+    title: String(row['title']),
+    instruction: String(row['instruction'] ?? ''),
+    dependsOnStepIds: safeJsonParse<string[]>(row['depends_on_step_ids_json'], []),
+    status: String(row['status']) as MultiAgentStepStatus,
+    outputSummary: String(row['output_summary'] ?? ''),
+    artifacts: safeJsonParse<Record<string, unknown>>(row['artifacts_json'], {}),
+    stagedChangeIds: safeJsonParse<string[]>(row['staged_change_ids_json'], []),
+    startedAt: row['started_at'] ? String(row['started_at']) : null,
+    finishedAt: row['finished_at'] ? String(row['finished_at']) : null,
+  };
+}
+
+function mapAgentMessageRow(row: Record<string, unknown>): AgentMessageRecord {
+  return {
+    id: String(row['id']),
+    workflowId: String(row['workflow_id']),
+    projectId: String(row['project_id']),
+    fromAgent: String(row['from_agent']) as AgentMessageRecord['fromAgent'],
+    toAgent: String(row['to_agent']) as AgentMessageRecord['toAgent'],
+    messageType: String(row['message_type']) as AgentMessageRecord['messageType'],
+    content: String(row['content'] ?? ''),
+    payload: safeJsonParse<Record<string, unknown>>(row['payload_json'], {}),
+    createdAt: String(row['created_at']),
+  };
+}
+
+function hydrateWorkflow(row: Record<string, unknown>): MultiAgentWorkflowRecord {
+  const workflowId = String(row['id']);
+  const db = getDb();
+  const stepRows = db
+    .prepare('SELECT * FROM multi_agent_steps WHERE workflow_id = ? ORDER BY step_order ASC')
+    .all(workflowId) as Array<Record<string, unknown>>;
+  const msgRows = db
+    .prepare('SELECT * FROM agent_messages WHERE workflow_id = ? ORDER BY created_at ASC')
+    .all(workflowId) as Array<Record<string, unknown>>;
+
+  return {
+    id: workflowId,
+    projectId: String(row['project_id']),
+    title: String(row['title']),
+    userRequest: String(row['user_request']),
+    status: String(row['status']) as MultiAgentWorkflowStatus,
+    iterationCount: Number(row['iteration_count'] ?? 0),
+    maxIterations: Number(row['max_iterations'] ?? 5),
+    currentStepId: row['current_step_id'] ? String(row['current_step_id']) : null,
+    selectedFiles: safeJsonParse<string[]>(row['selected_files_json'], []),
+    requiresHumanReview: Number(row['requires_human_review'] ?? 1) === 1,
+    bridgeSessionId: row['bridge_session_id'] ? String(row['bridge_session_id']) : null,
+    verificationPassed:
+      row['verification_passed'] === null || row['verification_passed'] === undefined
+        ? null
+        : Number(row['verification_passed']) === 1,
+    finalReport: row['final_report'] ? String(row['final_report']) : null,
+    steps: stepRows.map(mapMultiAgentStepRow),
+    messages: msgRows.map(mapAgentMessageRow),
+    createdAt: String(row['created_at']),
+    updatedAt: String(row['updated_at']),
+    finishedAt: row['finished_at'] ? String(row['finished_at']) : null,
+  };
+}
+
+export function createMultiAgentWorkflowRecord(input: {
+  id?: string;
+  projectId: string;
+  title: string;
+  userRequest: string;
+  maxIterations?: number;
+  selectedFiles?: string[];
+  requiresHumanReview?: boolean;
+  steps: Array<{
+    id?: string;
+    stepOrder: number;
+    agentRole: LocalAgentRole;
+    title: string;
+    instruction: string;
+    dependsOnStepIds?: string[];
+  }>;
+}): MultiAgentWorkflowRecord {
+  const db = getDb();
+  const workflowId = input.id || newId('mawf');
+  const ts = nowIso();
+  const maxIter = Math.max(1, Math.min(5, Math.round(input.maxIterations ?? 5)));
+
+  db.prepare(
+    `INSERT INTO multi_agent_workflows
+      (id, project_id, title, user_request, status, iteration_count, max_iterations, current_step_id, selected_files_json, requires_human_review, bridge_session_id, verification_passed, final_report, created_at, updated_at, finished_at)
+     VALUES (?, ?, ?, ?, 'pending', 0, ?, NULL, ?, ?, NULL, NULL, NULL, ?, ?, NULL)`,
+  ).run(
+    workflowId,
+    input.projectId,
+    input.title.slice(0, 200),
+    input.userRequest.slice(0, 8000),
+    maxIter,
+    JSON.stringify(input.selectedFiles || []),
+    input.requiresHumanReview !== false ? 1 : 0,
+    ts,
+    ts,
+  );
+
+  for (const s of input.steps) {
+    const stepId = s.id || newId('mastep');
+    db.prepare(
+      `INSERT INTO multi_agent_steps
+        (id, workflow_id, project_id, step_order, agent_role, title, instruction, depends_on_step_ids_json, status, output_summary, artifacts_json, staged_change_ids_json, started_at, finished_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', '', '{}', '[]', NULL, NULL)`,
+    ).run(
+      stepId,
+      workflowId,
+      input.projectId,
+      s.stepOrder,
+      s.agentRole,
+      s.title.slice(0, 200),
+      s.instruction.slice(0, 4000),
+      JSON.stringify(s.dependsOnStepIds || []),
+    );
+  }
+
+  return getMultiAgentWorkflowById(workflowId)!;
+}
+
+export function getMultiAgentWorkflowById(workflowId: string): MultiAgentWorkflowRecord | null {
+  const row = getDb()
+    .prepare('SELECT * FROM multi_agent_workflows WHERE id = ?')
+    .get(workflowId) as Record<string, unknown> | undefined;
+  return row ? hydrateWorkflow(row) : null;
+}
+
+export function assertMultiAgentWorkflowBelongsToProject(
+  workflowId: string,
+  projectId: string,
+): MultiAgentWorkflowRecord {
+  const wf = getMultiAgentWorkflowById(workflowId);
+  if (!wf || wf.projectId !== projectId) {
+    throw new Error('Workspace isolation violation: multi-agent workflow does not belong to the requested project.');
+  }
+  return wf;
+}
+
+export function listMultiAgentWorkflows(projectId: string, limit = 25): MultiAgentWorkflowRecord[] {
+  const safeLimit = Math.max(1, Math.min(100, limit));
+  const rows = getDb()
+    .prepare('SELECT * FROM multi_agent_workflows WHERE project_id = ? ORDER BY updated_at DESC LIMIT ?')
+    .all(projectId, safeLimit) as Array<Record<string, unknown>>;
+  return rows.map(hydrateWorkflow);
+}
+
+export function updateMultiAgentWorkflowRecord(
+  workflowId: string,
+  patch: Partial<{
+    status: MultiAgentWorkflowStatus;
+    iterationCount: number;
+    currentStepId: string | null;
+    bridgeSessionId: string | null;
+    verificationPassed: boolean | null;
+    finalReport: string | null;
+    finishedAt: string | null;
+  }>,
+): MultiAgentWorkflowRecord {
+  const existing = getMultiAgentWorkflowById(workflowId);
+  if (!existing) throw new Error('Multi-agent workflow not found.');
+  const ts = nowIso();
+  const status = patch.status ?? existing.status;
+  const iterationCount = patch.iterationCount ?? existing.iterationCount;
+  const currentStepId =
+    patch.currentStepId !== undefined ? patch.currentStepId : existing.currentStepId;
+  const bridgeSessionId =
+    patch.bridgeSessionId !== undefined ? patch.bridgeSessionId : existing.bridgeSessionId;
+  const verificationPassed =
+    patch.verificationPassed !== undefined
+      ? patch.verificationPassed
+      : existing.verificationPassed;
+  const finalReport =
+    patch.finalReport !== undefined ? patch.finalReport : existing.finalReport;
+  const finishedAt =
+    patch.finishedAt !== undefined ? patch.finishedAt : existing.finishedAt;
+
+  getDb()
+    .prepare(
+      `UPDATE multi_agent_workflows
+       SET status = ?, iteration_count = ?, current_step_id = ?, bridge_session_id = ?, verification_passed = ?, final_report = ?, updated_at = ?, finished_at = ?
+       WHERE id = ?`,
+    )
+    .run(
+      status,
+      iterationCount,
+      currentStepId,
+      bridgeSessionId,
+      verificationPassed === true ? 1 : verificationPassed === false ? 0 : null,
+      finalReport,
+      ts,
+      finishedAt,
+      workflowId,
+    );
+
+  return getMultiAgentWorkflowById(workflowId)!;
+}
+
+export function updateMultiAgentStepRecord(
+  stepId: string,
+  patch: Partial<{
+    status: MultiAgentStepStatus;
+    outputSummary: string;
+    artifacts: Record<string, unknown>;
+    stagedChangeIds: string[];
+    startedAt: string | null;
+    finishedAt: string | null;
+  }>,
+): void {
+  const db = getDb();
+  const row = db
+    .prepare('SELECT * FROM multi_agent_steps WHERE id = ?')
+    .get(stepId) as Record<string, unknown> | undefined;
+  if (!row) throw new Error('Multi-agent step not found.');
+  const current = mapMultiAgentStepRow(row);
+  db.prepare(
+    `UPDATE multi_agent_steps
+     SET status = ?, output_summary = ?, artifacts_json = ?, staged_change_ids_json = ?, started_at = ?, finished_at = ?
+     WHERE id = ?`,
+  ).run(
+    patch.status ?? current.status,
+    (patch.outputSummary ?? current.outputSummary).slice(0, 6000),
+    JSON.stringify(patch.artifacts ?? current.artifacts),
+    JSON.stringify(patch.stagedChangeIds ?? current.stagedChangeIds),
+    patch.startedAt !== undefined ? patch.startedAt : current.startedAt,
+    patch.finishedAt !== undefined ? patch.finishedAt : current.finishedAt,
+    stepId,
+  );
+}
+
+export function appendAgentMessageRecord(input: {
+  workflowId: string;
+  projectId: string;
+  fromAgent: AgentMessageRecord['fromAgent'];
+  toAgent: AgentMessageRecord['toAgent'];
+  messageType: AgentMessageRecord['messageType'];
+  content: string;
+  payload?: Record<string, unknown>;
+}): AgentMessageRecord {
+  const id = newId('amsg');
+  const createdAt = nowIso();
+  getDb()
+    .prepare(
+      `INSERT INTO agent_messages
+        (id, workflow_id, project_id, from_agent, to_agent, message_type, content, payload_json, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      id,
+      input.workflowId,
+      input.projectId,
+      input.fromAgent,
+      input.toAgent,
+      input.messageType,
+      input.content.slice(0, 4000),
+      JSON.stringify(input.payload || {}),
+      createdAt,
+    );
+  return {
+    id,
+    workflowId: input.workflowId,
+    projectId: input.projectId,
+    fromAgent: input.fromAgent,
+    toAgent: input.toAgent,
+    messageType: input.messageType,
+    content: input.content,
+    payload: input.payload || {},
+    createdAt,
+  };
+}
+
+function mapChatGptBridgeRow(row: Record<string, unknown>): ChatGptBridgeSessionRecord {
+  return {
+    id: String(row['id']),
+    projectId: String(row['project_id']),
+    workflowId: row['workflow_id'] ? String(row['workflow_id']) : null,
+    title: String(row['title']),
+    taskDescription: String(row['task_description']),
+    selectedFiles: safeJsonParse<string[]>(row['selected_files_json'], []),
+    exportedPrompt: String(row['exported_prompt']),
+    importedResponse: row['imported_response'] ? String(row['imported_response']) : null,
+    parsedOperations: safeJsonParse<ChatGptBridgeSessionRecord['parsedOperations']>(
+      row['parsed_operations_json'],
+      [],
+    ),
+    stagedChangeIds: safeJsonParse<string[]>(row['staged_change_ids_json'], []),
+    rejectedPaths: safeJsonParse<Array<{ path: string; reason: string }>>(
+      row['rejected_paths_json'],
+      [],
+    ),
+    injectionDetected: Number(row['injection_detected'] ?? 0) === 1,
+    injectionReasons: safeJsonParse<string[]>(row['injection_reasons_json'], []),
+    secretsRedacted: Number(row['secrets_redacted'] ?? 0) === 1,
+    status: String(row['status']) as ChatGptBridgeStatus,
+    verificationCommand: row['verification_command'] ? String(row['verification_command']) : null,
+    verificationPassed:
+      row['verification_passed'] === null || row['verification_passed'] === undefined
+        ? null
+        : Number(row['verification_passed']) === 1,
+    verificationOutput: row['verification_output'] ? String(row['verification_output']) : null,
+    createdAt: String(row['created_at']),
+    updatedAt: String(row['updated_at']),
+  };
+}
+
+export function createChatGptBridgeSessionRecord(input: {
+  projectId: string;
+  workflowId?: string | null;
+  title: string;
+  taskDescription: string;
+  selectedFiles: string[];
+  exportedPrompt: string;
+}): ChatGptBridgeSessionRecord {
+  const id = newId('cgpt');
+  const ts = nowIso();
+  getDb()
+    .prepare(
+      `INSERT INTO chatgpt_bridge_sessions
+        (id, project_id, workflow_id, title, task_description, selected_files_json, exported_prompt, status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'awaiting_response', ?, ?)`,
+    )
+    .run(
+      id,
+      input.projectId,
+      input.workflowId ?? null,
+      input.title.slice(0, 200),
+      input.taskDescription.slice(0, 8000),
+      JSON.stringify(input.selectedFiles),
+      input.exportedPrompt,
+      ts,
+      ts,
+    );
+  return getChatGptBridgeSessionById(id)!;
+}
+
+export function getChatGptBridgeSessionById(sessionId: string): ChatGptBridgeSessionRecord | null {
+  const row = getDb()
+    .prepare('SELECT * FROM chatgpt_bridge_sessions WHERE id = ?')
+    .get(sessionId) as Record<string, unknown> | undefined;
+  return row ? mapChatGptBridgeRow(row) : null;
+}
+
+export function assertChatGptBridgeBelongsToProject(
+  sessionId: string,
+  projectId: string,
+): ChatGptBridgeSessionRecord {
+  const sess = getChatGptBridgeSessionById(sessionId);
+  if (!sess || sess.projectId !== projectId) {
+    throw new Error('Workspace isolation violation: ChatGPT bridge session does not belong to the requested project.');
+  }
+  return sess;
+}
+
+export function listChatGptBridgeSessions(
+  projectId: string,
+  limit = 25,
+): ChatGptBridgeSessionRecord[] {
+  const safeLimit = Math.max(1, Math.min(100, limit));
+  const rows = getDb()
+    .prepare('SELECT * FROM chatgpt_bridge_sessions WHERE project_id = ? ORDER BY updated_at DESC LIMIT ?')
+    .all(projectId, safeLimit) as Array<Record<string, unknown>>;
+  return rows.map(mapChatGptBridgeRow);
+}
+
+export function updateChatGptBridgeSessionRecord(
+  sessionId: string,
+  patch: Partial<{
+    importedResponse: string | null;
+    parsedOperations: ChatGptBridgeSessionRecord['parsedOperations'];
+    stagedChangeIds: string[];
+    rejectedPaths: Array<{ path: string; reason: string }>;
+    injectionDetected: boolean;
+    injectionReasons: string[];
+    secretsRedacted: boolean;
+    status: ChatGptBridgeStatus;
+    verificationCommand: string | null;
+    verificationPassed: boolean | null;
+    verificationOutput: string | null;
+  }>,
+): ChatGptBridgeSessionRecord {
+  const existing = getChatGptBridgeSessionById(sessionId);
+  if (!existing) throw new Error('ChatGPT bridge session not found.');
+  const ts = nowIso();
+  const next: ChatGptBridgeSessionRecord = {
+    ...existing,
+    ...patch,
+    updatedAt: ts,
+  };
+  getDb()
+    .prepare(
+      `UPDATE chatgpt_bridge_sessions
+       SET imported_response = ?, parsed_operations_json = ?, staged_change_ids_json = ?, rejected_paths_json = ?,
+           injection_detected = ?, injection_reasons_json = ?, secrets_redacted = ?, status = ?,
+           verification_command = ?, verification_passed = ?, verification_output = ?, updated_at = ?
+       WHERE id = ?`,
+    )
+    .run(
+      next.importedResponse,
+      JSON.stringify(next.parsedOperations),
+      JSON.stringify(next.stagedChangeIds),
+      JSON.stringify(next.rejectedPaths),
+      next.injectionDetected ? 1 : 0,
+      JSON.stringify(next.injectionReasons),
+      next.secretsRedacted ? 1 : 0,
+      next.status,
+      next.verificationCommand,
+      next.verificationPassed === true ? 1 : next.verificationPassed === false ? 0 : null,
+      next.verificationOutput,
+      ts,
+      sessionId,
+    );
+  return next;
+}
+
+export function createSecurityAuditReportRecord(input: {
+  projectId: string;
+  filesScanned: number;
+  score: number;
+  summary: string;
+  findings: SecurityAuditFinding[];
+  countsBySeverity: Record<SecurityAuditSeverity, number>;
+}): SecurityAuditReport {
+  const id = newId('secaudit');
+  const createdAt = nowIso();
+  const score = Math.max(0, Math.min(100, Math.round(input.score)));
+  getDb()
+    .prepare(
+      `INSERT INTO security_audit_reports
+        (id, project_id, files_scanned, score, summary, findings_json, counts_by_severity_json, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      id,
+      input.projectId,
+      input.filesScanned,
+      score,
+      input.summary.slice(0, 4000),
+      JSON.stringify(input.findings),
+      JSON.stringify(input.countsBySeverity),
+      createdAt,
+    );
+  return {
+    id,
+    projectId: input.projectId,
+    filesScanned: input.filesScanned,
+    score,
+    summary: input.summary,
+    findings: input.findings,
+    countsBySeverity: input.countsBySeverity,
+    createdAt,
+  };
+}
+
+export function listSecurityAuditReports(projectId: string, limit = 20): SecurityAuditReport[] {
+  const safeLimit = Math.max(1, Math.min(100, limit));
+  const rows = getDb()
+    .prepare('SELECT * FROM security_audit_reports WHERE project_id = ? ORDER BY created_at DESC LIMIT ?')
+    .all(projectId, safeLimit) as Array<Record<string, unknown>>;
+  return rows.map((row) => ({
+    id: String(row['id']),
+    projectId: String(row['project_id']),
+    filesScanned: Number(row['files_scanned'] ?? 0),
+    score: Number(row['score'] ?? 100),
+    summary: String(row['summary'] ?? ''),
+    findings: safeJsonParse<SecurityAuditFinding[]>(row['findings_json'], []),
+    countsBySeverity: safeJsonParse<Record<SecurityAuditSeverity, number>>(
+      row['counts_by_severity_json'],
+      { critical: 0, high: 0, medium: 0, low: 0, info: 0 },
+    ),
+    createdAt: String(row['created_at']),
+  }));
+}
+
+// --- Phase 11 Persistence Helpers ---
+
+export function saveProjectAnalysisReport(report: ProjectMapReport): void {
+  getDb()
+    .prepare(
+      `INSERT INTO project_analysis_history
+        (id, project_id, report_json, files_analyzed, orphaned_count, circular_count, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      report.id,
+      report.projectId,
+      JSON.stringify(report),
+      report.incrementalMeta.analyzedCodeFiles,
+      report.orphanedFiles.length,
+      report.circularDependencies.length,
+      report.generatedAt,
+    );
+}
+
+export function getLatestProjectAnalysisReport(projectId: string): ProjectMapReport | null {
+  const row = getDb()
+    .prepare('SELECT report_json FROM project_analysis_history WHERE project_id = ? ORDER BY created_at DESC LIMIT 1')
+    .get(projectId) as Record<string, unknown> | undefined;
+  return row ? safeJsonParse<ProjectMapReport | null>(row['report_json'], null) : null;
+}
+
+export function listProjectAnalysisHistory(
+  projectId: string,
+  limit = 10,
+): Array<{ id: string; filesAnalyzed: number; orphanedCount: number; circularCount: number; createdAt: string }> {
+  const rows = getDb()
+    .prepare(
+      `SELECT id, files_analyzed, orphaned_count, circular_count, created_at
+       FROM project_analysis_history WHERE project_id = ? ORDER BY created_at DESC LIMIT ?`,
+    )
+    .all(projectId, Math.max(1, Math.min(50, limit))) as Array<Record<string, unknown>>;
+  return rows.map((row) => ({
+    id: String(row['id']),
+    filesAnalyzed: Number(row['files_analyzed'] ?? 0),
+    orphanedCount: Number(row['orphaned_count'] ?? 0),
+    circularCount: Number(row['circular_count'] ?? 0),
+    createdAt: String(row['created_at']),
+  }));
+}
+
+export function saveDependencyReport(report: DependencyAnalysisReport): void {
+  getDb()
+    .prepare(
+      `INSERT INTO dependency_reports
+        (id, project_id, report_json, high_risk_count, unused_count, missing_count, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      report.id,
+      report.projectId,
+      JSON.stringify(report),
+      report.highRiskCount,
+      report.unusedCount,
+      report.missingCount,
+      report.generatedAt,
+    );
+}
+
+export function getLatestDependencyReport(projectId: string): DependencyAnalysisReport | null {
+  const row = getDb()
+    .prepare('SELECT report_json FROM dependency_reports WHERE project_id = ? ORDER BY created_at DESC LIMIT 1')
+    .get(projectId) as Record<string, unknown> | undefined;
+  return row ? safeJsonParse<DependencyAnalysisReport | null>(row['report_json'], null) : null;
+}
+
+function mapRefactoringProposalRow(row: Record<string, unknown>): RefactoringProposalRecord {
+  return {
+    id: String(row['id']),
+    projectId: String(row['project_id']),
+    kind: String(row['kind']) as RefactorKind,
+    title: String(row['title']),
+    description: String(row['description'] ?? ''),
+    targetFiles: safeJsonParse<string[]>(row['target_files_json'], []),
+    symbolName: row['symbol_name'] ? String(row['symbol_name']) : null,
+    replacementName: row['replacement_name'] ? String(row['replacement_name']) : null,
+    affectedFileCount: Number(row['affected_file_count'] ?? 0),
+    stagedChangeIds: safeJsonParse<string[]>(row['staged_change_ids_json'], []),
+    previews: safeJsonParse<RefactorDiffPreview[]>(row['previews_json'], []),
+    status: String(row['status']) as RefactoringProposalStatus,
+    backupId: row['backup_id'] ? String(row['backup_id']) : null,
+    verificationPassed:
+      row['verification_passed'] === null || row['verification_passed'] === undefined
+        ? null
+        : Number(row['verification_passed']) === 1,
+    verificationOutput: row['verification_output'] ? String(row['verification_output']) : null,
+    warnings: safeJsonParse<string[]>(row['warnings_json'], []),
+    createdAt: String(row['created_at']),
+    updatedAt: String(row['updated_at']),
+  };
+}
+
+export function createRefactoringProposalRecord(input: {
+  projectId: string;
+  kind: RefactorKind;
+  title: string;
+  description: string;
+  targetFiles: string[];
+  symbolName?: string | null;
+  replacementName?: string | null;
+  stagedChangeIds: string[];
+  previews: RefactorDiffPreview[];
+  warnings?: string[];
+}): RefactoringProposalRecord {
+  const id = newId('refact');
+  const ts = nowIso();
+  getDb()
+    .prepare(
+      `INSERT INTO refactoring_proposals
+        (id, project_id, kind, title, description, target_files_json, symbol_name, replacement_name,
+         affected_file_count, staged_change_ids_json, previews_json, status, warnings_json, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_approval', ?, ?, ?)`,
+    )
+    .run(
+      id,
+      input.projectId,
+      input.kind,
+      input.title.slice(0, 200),
+      input.description.slice(0, 4000),
+      JSON.stringify(input.targetFiles),
+      input.symbolName ?? null,
+      input.replacementName ?? null,
+      input.previews.length,
+      JSON.stringify(input.stagedChangeIds),
+      JSON.stringify(input.previews),
+      JSON.stringify(input.warnings ?? []),
+      ts,
+      ts,
+    );
+  return getRefactoringProposalById(id)!;
+}
+
+export function getRefactoringProposalById(proposalId: string): RefactoringProposalRecord | null {
+  const row = getDb()
+    .prepare('SELECT * FROM refactoring_proposals WHERE id = ?')
+    .get(proposalId) as Record<string, unknown> | undefined;
+  return row ? mapRefactoringProposalRow(row) : null;
+}
+
+export function assertRefactoringProposalBelongsToProject(
+  proposalId: string,
+  projectId: string,
+): RefactoringProposalRecord {
+  const record = getRefactoringProposalById(proposalId);
+  if (!record || record.projectId !== projectId) {
+    throw new Error('Workspace isolation violation: refactoring proposal does not belong to the requested project.');
+  }
+  return record;
+}
+
+export function listRefactoringProposals(projectId: string, limit = 30): RefactoringProposalRecord[] {
+  const rows = getDb()
+    .prepare('SELECT * FROM refactoring_proposals WHERE project_id = ? ORDER BY updated_at DESC LIMIT ?')
+    .all(projectId, Math.max(1, Math.min(100, limit))) as Array<Record<string, unknown>>;
+  return rows.map(mapRefactoringProposalRow);
+}
+
+export function updateRefactoringProposalRecord(
+  proposalId: string,
+  patch: Partial<{
+    status: RefactoringProposalStatus;
+    backupId: string | null;
+    verificationPassed: boolean | null;
+    verificationOutput: string | null;
+  }>,
+): RefactoringProposalRecord {
+  const existing = getRefactoringProposalById(proposalId);
+  if (!existing) throw new Error('Refactoring proposal not found.');
+  const ts = nowIso();
+  const next: RefactoringProposalRecord = {
+    ...existing,
+    ...patch,
+    updatedAt: ts,
+  };
+  getDb()
+    .prepare(
+      `UPDATE refactoring_proposals
+       SET status = ?, backup_id = ?, verification_passed = ?, verification_output = ?, updated_at = ?
+       WHERE id = ?`,
+    )
+    .run(
+      next.status,
+      next.backupId,
+      next.verificationPassed === true ? 1 : next.verificationPassed === false ? 0 : null,
+      next.verificationOutput ? next.verificationOutput.slice(0, 6000) : null,
+      ts,
+      proposalId,
+    );
+  return next;
+}
+
+export function saveRegressionReport(report: RegressionReportRecord): void {
+  getDb()
+    .prepare(
+      `INSERT INTO regression_reports
+        (id, project_id, comparison_mode, risk_score, confirmed_count, possible_count, report_json, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      report.id,
+      report.projectId,
+      report.comparisonMode,
+      report.riskScore,
+      report.confirmedFailures.length,
+      report.possibleRisks.length,
+      JSON.stringify(report),
+      report.generatedAt,
+    );
+}
+
+export function getLatestRegressionReport(projectId: string): RegressionReportRecord | null {
+  const row = getDb()
+    .prepare('SELECT report_json FROM regression_reports WHERE project_id = ? ORDER BY created_at DESC LIMIT 1')
+    .get(projectId) as Record<string, unknown> | undefined;
+  return row ? safeJsonParse<RegressionReportRecord | null>(row['report_json'], null) : null;
+}
+
+export function savePerformanceReport(report: PerformanceReportRecord): void {
+  getDb()
+    .prepare(
+      `INSERT INTO performance_reports
+        (id, project_id, files_analyzed, total_bundle_bytes, report_json, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      report.id,
+      report.projectId,
+      report.filesAnalyzed,
+      report.totalBundleBytes,
+      JSON.stringify(report),
+      report.generatedAt,
+    );
+}
+
+export function getLatestPerformanceReport(projectId: string): PerformanceReportRecord | null {
+  const row = getDb()
+    .prepare('SELECT report_json FROM performance_reports WHERE project_id = ? ORDER BY created_at DESC LIMIT 1')
+    .get(projectId) as Record<string, unknown> | undefined;
+  return row ? safeJsonParse<PerformanceReportRecord | null>(row['report_json'], null) : null;
+}
+
+function mapDocumentationArtifactRow(row: Record<string, unknown>): DocumentationArtifactRecord {
+  return {
+    id: String(row['id']),
+    projectId: String(row['project_id']),
+    targetPath: String(row['target_path']),
+    title: String(row['title']),
+    sectionsIncluded: safeJsonParse<DocumentationSectionKey[]>(row['sections_included_json'], []),
+    markdown: String(row['markdown']),
+    sections: safeJsonParse<DocumentationSection[]>(row['sections_json'], []),
+    stagedChangeId: row['staged_change_id'] ? String(row['staged_change_id']) : null,
+    requiresApproval: Number(row['requires_approval'] ?? 1) === 1,
+    createdAt: String(row['created_at']),
+    updatedAt: String(row['updated_at']),
+  };
+}
+
+export function saveDocumentationArtifact(input: {
+  projectId: string;
+  targetPath: string;
+  title: string;
+  sectionsIncluded: DocumentationSectionKey[];
+  markdown: string;
+  sections: DocumentationSection[];
+  stagedChangeId?: string | null;
+  requiresApproval?: boolean;
+}): DocumentationArtifactRecord {
+  const id = newId('doc');
+  const ts = nowIso();
+  getDb()
+    .prepare(
+      `INSERT INTO documentation_artifacts
+        (id, project_id, target_path, title, sections_included_json, markdown, sections_json, staged_change_id, requires_approval, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      id,
+      input.projectId,
+      input.targetPath,
+      input.title.slice(0, 200),
+      JSON.stringify(input.sectionsIncluded),
+      input.markdown,
+      JSON.stringify(input.sections),
+      input.stagedChangeId ?? null,
+      input.requiresApproval === false ? 0 : 1,
+      ts,
+      ts,
+    );
+  return getDocumentationArtifactById(id)!;
+}
+
+export function getDocumentationArtifactById(docId: string): DocumentationArtifactRecord | null {
+  const row = getDb()
+    .prepare('SELECT * FROM documentation_artifacts WHERE id = ?')
+    .get(docId) as Record<string, unknown> | undefined;
+  return row ? mapDocumentationArtifactRow(row) : null;
+}
+
+export function assertDocumentationArtifactBelongsToProject(
+  docId: string,
+  projectId: string,
+): DocumentationArtifactRecord {
+  const doc = getDocumentationArtifactById(docId);
+  if (!doc || doc.projectId !== projectId) {
+    throw new Error('Workspace isolation violation: documentation artifact does not belong to the requested project.');
+  }
+  return doc;
+}
+
+export function listDocumentationArtifacts(projectId: string, limit = 20): DocumentationArtifactRecord[] {
+  const rows = getDb()
+    .prepare('SELECT * FROM documentation_artifacts WHERE project_id = ? ORDER BY updated_at DESC LIMIT ?')
+    .all(projectId, Math.max(1, Math.min(50, limit))) as Array<Record<string, unknown>>;
+  return rows.map(mapDocumentationArtifactRow);
+}
+
+export function updateDocumentationArtifactStagedId(
+  docId: string,
+  stagedChangeId: string | null,
+): DocumentationArtifactRecord {
+  const ts = nowIso();
+  getDb()
+    .prepare('UPDATE documentation_artifacts SET staged_change_id = ?, updated_at = ? WHERE id = ?')
+    .run(stagedChangeId, ts, docId);
+  return getDocumentationArtifactById(docId)!;
+}
+
+function mapAutomationDefinitionRow(row: Record<string, unknown>): AutomationWorkflowDefinitionRecord {
+  return {
+    id: String(row['id']),
+    projectId: String(row['project_id']),
+    key: String(row['key']),
+    name: String(row['name']),
+    description: String(row['description'] ?? ''),
+    isBuiltIn: Number(row['is_built_in'] ?? 0) === 1,
+    steps: safeJsonParse<AutomationStepDefinition[]>(row['steps_json'], []),
+    createdAt: String(row['created_at']),
+    updatedAt: String(row['updated_at']),
+  };
+}
+
+export function upsertAutomationWorkflowDefinition(input: {
+  id?: string;
+  projectId: string;
+  key: string;
+  name: string;
+  description: string;
+  isBuiltIn: boolean;
+  steps: AutomationStepDefinition[];
+}): AutomationWorkflowDefinitionRecord {
+  const db = getDb();
+  const ts = nowIso();
+  const existing = db
+    .prepare('SELECT * FROM automation_workflow_definitions WHERE project_id = ? AND key = ?')
+    .get(input.projectId, input.key) as Record<string, unknown> | undefined;
+
+  if (existing) {
+    db.prepare(
+      `UPDATE automation_workflow_definitions
+       SET name = ?, description = ?, is_built_in = ?, steps_json = ?, updated_at = ?
+       WHERE id = ?`,
+    ).run(
+      input.name.slice(0, 160),
+      input.description.slice(0, 1000),
+      input.isBuiltIn ? 1 : 0,
+      JSON.stringify(input.steps),
+      ts,
+      String(existing['id']),
+    );
+    return getAutomationWorkflowDefinitionById(String(existing['id']))!;
+  }
+
+  const id = input.id || newId('awdef');
+  db.prepare(
+    `INSERT INTO automation_workflow_definitions
+      (id, project_id, key, name, description, is_built_in, steps_json, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    id,
+    input.projectId,
+    input.key.slice(0, 80),
+    input.name.slice(0, 160),
+    input.description.slice(0, 1000),
+    input.isBuiltIn ? 1 : 0,
+    JSON.stringify(input.steps),
+    ts,
+    ts,
+  );
+  return getAutomationWorkflowDefinitionById(id)!;
+}
+
+export function getAutomationWorkflowDefinitionById(
+  definitionId: string,
+): AutomationWorkflowDefinitionRecord | null {
+  const row = getDb()
+    .prepare('SELECT * FROM automation_workflow_definitions WHERE id = ?')
+    .get(definitionId) as Record<string, unknown> | undefined;
+  return row ? mapAutomationDefinitionRow(row) : null;
+}
+
+export function assertAutomationDefinitionBelongsToProject(
+  definitionId: string,
+  projectId: string,
+): AutomationWorkflowDefinitionRecord {
+  const def = getAutomationWorkflowDefinitionById(definitionId);
+  if (!def || def.projectId !== projectId) {
+    throw new Error('Workspace isolation violation: automation definition does not belong to the requested project.');
+  }
+  return def;
+}
+
+export function listAutomationWorkflowDefinitions(projectId: string): AutomationWorkflowDefinitionRecord[] {
+  const rows = getDb()
+    .prepare('SELECT * FROM automation_workflow_definitions WHERE project_id = ? ORDER BY is_built_in DESC, updated_at DESC')
+    .all(projectId) as Array<Record<string, unknown>>;
+  return rows.map(mapAutomationDefinitionRow);
+}
+
+function mapAutomationRunRow(row: Record<string, unknown>): AutomationWorkflowRunRecord {
+  return {
+    id: String(row['id']),
+    projectId: String(row['project_id']),
+    definitionId: String(row['definition_id']),
+    workflowName: String(row['workflow_name']),
+    status: String(row['status']) as AutomationWorkflowRunRecord['status'],
+    currentStepIndex: Number(row['current_step_index'] ?? 0),
+    steps: safeJsonParse<AutomationStepRunRecord[]>(row['steps_json'], []),
+    summary: String(row['summary'] ?? ''),
+    createdAt: String(row['created_at']),
+    updatedAt: String(row['updated_at']),
+    finishedAt: row['finished_at'] ? String(row['finished_at']) : null,
+  };
+}
+
+export function createAutomationWorkflowRunRecord(input: {
+  projectId: string;
+  definitionId: string;
+  workflowName: string;
+  steps: AutomationStepRunRecord[];
+}): AutomationWorkflowRunRecord {
+  const id = newId('awrun');
+  const ts = nowIso();
+  getDb()
+    .prepare(
+      `INSERT INTO automation_workflow_runs
+        (id, project_id, definition_id, workflow_name, status, current_step_index, steps_json, summary, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 'pending', 0, ?, '', ?, ?)`,
+    )
+    .run(id, input.projectId, input.definitionId, input.workflowName, JSON.stringify(input.steps), ts, ts);
+  return getAutomationWorkflowRunById(id)!;
+}
+
+export function getAutomationWorkflowRunById(runId: string): AutomationWorkflowRunRecord | null {
+  const row = getDb()
+    .prepare('SELECT * FROM automation_workflow_runs WHERE id = ?')
+    .get(runId) as Record<string, unknown> | undefined;
+  return row ? mapAutomationRunRow(row) : null;
+}
+
+export function assertAutomationRunBelongsToProject(
+  runId: string,
+  projectId: string,
+): AutomationWorkflowRunRecord {
+  const run = getAutomationWorkflowRunById(runId);
+  if (!run || run.projectId !== projectId) {
+    throw new Error('Workspace isolation violation: automation workflow run does not belong to the requested project.');
+  }
+  return run;
+}
+
+export function listAutomationWorkflowRuns(projectId: string, limit = 30): AutomationWorkflowRunRecord[] {
+  const rows = getDb()
+    .prepare('SELECT * FROM automation_workflow_runs WHERE project_id = ? ORDER BY updated_at DESC LIMIT ?')
+    .all(projectId, Math.max(1, Math.min(100, limit))) as Array<Record<string, unknown>>;
+  return rows.map(mapAutomationRunRow);
+}
+
+export function updateAutomationWorkflowRunRecord(
+  runId: string,
+  patch: Partial<{
+    status: AutomationWorkflowRunRecord['status'];
+    currentStepIndex: number;
+    steps: AutomationStepRunRecord[];
+    summary: string;
+    finishedAt: string | null;
+  }>,
+): AutomationWorkflowRunRecord {
+  const existing = getAutomationWorkflowRunById(runId);
+  if (!existing) throw new Error('Automation workflow run not found.');
+  const ts = nowIso();
+  const next: AutomationWorkflowRunRecord = {
+    ...existing,
+    ...patch,
+    updatedAt: ts,
+  };
+  getDb()
+    .prepare(
+      `UPDATE automation_workflow_runs
+       SET status = ?, current_step_index = ?, steps_json = ?, summary = ?, updated_at = ?, finished_at = ?
+       WHERE id = ?`,
+    )
+    .run(
+      next.status,
+      next.currentStepIndex,
+      JSON.stringify(next.steps),
+      next.summary.slice(0, 4000),
+      ts,
+      next.finishedAt,
+      runId,
+    );
+  return next;
+}
+
+export function saveHealthSnapshot(snapshot: ProjectHealthSnapshot): void {
+  getDb()
+    .prepare(
+      `INSERT INTO health_snapshots (id, project_id, overall_score, snapshot_json, created_at)
+       VALUES (?, ?, ?, ?, ?)`,
+    )
+    .run(snapshot.id, snapshot.projectId, snapshot.overallScore, JSON.stringify(snapshot), snapshot.generatedAt);
+}
+
+export function getLatestHealthSnapshot(projectId: string): ProjectHealthSnapshot | null {
+  const row = getDb()
+    .prepare('SELECT snapshot_json FROM health_snapshots WHERE project_id = ? ORDER BY created_at DESC LIMIT 1')
+    .get(projectId) as Record<string, unknown> | undefined;
+  return row ? safeJsonParse<ProjectHealthSnapshot | null>(row['snapshot_json'], null) : null;
+}
+
+export function listHealthSnapshots(projectId: string, limit = 15): ProjectHealthSnapshot[] {
+  const rows = getDb()
+    .prepare('SELECT snapshot_json FROM health_snapshots WHERE project_id = ? ORDER BY created_at DESC LIMIT ?')
+    .all(projectId, Math.max(1, Math.min(60, limit))) as Array<Record<string, unknown>>;
+  return rows
+    .map((r) => safeJsonParse<ProjectHealthSnapshot | null>(r['snapshot_json'], null))
+    .filter((item): item is ProjectHealthSnapshot => Boolean(item));
+}
+

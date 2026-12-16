@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Bug, Plus, RotateCcw, TerminalSquare } from 'lucide-react';
-import { apiRequest, formatRelativeTime } from '../lib/api';
+import { Bug, Plus, RotateCcw, Sparkles, TerminalSquare } from 'lucide-react';
+import { apiRequest, formatRelativeTime, phase9Api } from '../lib/api';
 import type {
   DebuggingIncidentRecord,
   ProjectRecord,
@@ -11,6 +11,7 @@ import type {
 interface TasksViewProps {
   project: ProjectRecord | null;
   onRefreshDashboard: () => void;
+  onOpenWorkbench?: () => void;
 }
 
 const FILTERS: Array<{ id: 'all' | 'active' | TaskRecord['status']; label: string }> = [
@@ -22,7 +23,7 @@ const FILTERS: Array<{ id: 'all' | 'active' | TaskRecord['status']; label: strin
   { id: 'failed', label: 'Failed' },
 ];
 
-export function TasksView({ project, onRefreshDashboard }: TasksViewProps) {
+export function TasksView({ project, onRefreshDashboard, onOpenWorkbench }: TasksViewProps) {
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
   const [incidents, setIncidents] = useState<DebuggingIncidentRecord[]>([]);
   const [recentTerminalLogs, setRecentTerminalLogs] = useState<TerminalLogRecord[]>([]);
@@ -87,6 +88,21 @@ export function TasksView({ project, onRefreshDashboard }: TasksViewProps) {
     }
   };
 
+  const handleResumeTask = async (taskId: string) => {
+    if (!project) return;
+    setError(null);
+    try {
+      const res = await phase9Api.resumeTask(project.id, taskId);
+      if (!res.resumed) {
+        setError(res.reason);
+      }
+      await loadTasks();
+      onRefreshDashboard();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to resume task');
+    }
+  };
+
   if (!project) {
     return (
       <div className="p-8 bg-[#111827] border border-slate-800/80 rounded-xl text-sm text-slate-400">
@@ -115,11 +131,25 @@ export function TasksView({ project, onRefreshDashboard }: TasksViewProps) {
     <div className="space-y-6">
       {/* Add Task Bar */}
       <section className="p-5 bg-[#111827] border border-slate-800/80 rounded-xl">
-        <h1 className="text-base font-semibold text-white">Task Manager</h1>
-        <p className="text-xs text-slate-400 mt-0.5">
-          Tasks created manually or decomposed by the AI Coding Engine persist in local SQLite with
-          linked debugging incidents and terminal verification state.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h1 className="text-base font-semibold text-white">Task Manager</h1>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Tasks created manually or decomposed by the AI Coding Engine persist in local SQLite with
+              linked debugging incidents, dependency blockers, and terminal verification state.
+            </p>
+          </div>
+          {onOpenWorkbench && (
+            <button
+              type="button"
+              onClick={onOpenWorkbench}
+              className="px-3 py-1.5 text-xs font-medium text-slate-200 bg-[#0B0F17] hover:bg-slate-800 border border-slate-700/80 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#3B82F6]" />
+              <span>AI Task Planner</span>
+            </button>
+          )}
+        </div>
 
         <form onSubmit={handleAddTask} className="mt-4 grid grid-cols-1 md:grid-cols-12 gap-2.5">
           <input
@@ -231,6 +261,18 @@ export function TasksView({ project, onRefreshDashboard }: TasksViewProps) {
                       <span className="font-mono tabular-nums">{formatRelativeTime(task.updatedAt)}</span>
                     </div>
 
+                    {task.blockedReason && (
+                      <div className="mt-2 p-2 text-[11px] text-amber-300 bg-amber-950/30 border border-amber-800/50 rounded">
+                        Blocked: {task.blockedReason}
+                      </div>
+                    )}
+
+                    {task.dependsOnTaskIds && task.dependsOnTaskIds.length > 0 && (
+                      <div className="mt-1.5 text-[11px] font-mono text-slate-500">
+                        Depends on: {task.dependsOnTaskIds.join(', ')}
+                      </div>
+                    )}
+
                     {task.verificationOutput && (
                       <pre className="mt-2.5 p-2.5 text-[11px] font-mono bg-[#0B0F17] border border-slate-800 rounded-lg text-slate-300 whitespace-pre-wrap">
                         {task.verificationOutput}
@@ -302,11 +344,11 @@ export function TasksView({ project, onRefreshDashboard }: TasksViewProps) {
                       task.status === 'cancelled') && (
                       <button
                         type="button"
-                        onClick={() => void handleStatusChange(task.id, 'in_progress')}
+                        onClick={() => void handleResumeTask(task.id)}
                         className="px-2.5 py-1.5 text-xs font-medium text-amber-200 bg-amber-950/50 hover:bg-amber-900/60 border border-amber-800/60 rounded-lg flex items-center gap-1 whitespace-nowrap"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        <span>Recover</span>
+                        <span>Resume</span>
                       </button>
                     )}
                   </div>

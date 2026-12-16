@@ -8,7 +8,6 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { getCodexDetailedStatus } from './codex.ts';
 import { getAppSetting, getDataDir, getWorkspacesDir, listProjects, setAppSetting } from './db.ts';
 import { resolvePlatformBinary } from './windowsCompat.ts';
 import type {
@@ -63,7 +62,6 @@ export function probeHostEnvironment(): SetupEnvironmentReport {
   const nodeMajor = parseMajorNodeVersion(nodeVersion);
   const gitProbe = probeBinaryVersion(resolvePlatformBinary('git'), ['--version']);
   const codeProbe = probeBinaryVersion(resolvePlatformBinary('code'), ['--version']);
-  const codexStatus = getCodexDetailedStatus();
 
   const dependencies: SetupDependencyCheck[] = [
     {
@@ -118,29 +116,23 @@ export function probeHostEnvironment(): SetupEnvironmentReport {
     },
     {
       id: 'codex_cli',
-      name: 'Official OpenAI Codex CLI',
-      status: codexStatus.cliInstalled ? 'ready' : 'missing',
-      detectedVersion: codexStatus.cliVersion,
-      details: codexStatus.cliInstalled
-        ? `Official Codex CLI (${codexStatus.cliVersion}) detected on host.`
-        : 'Official OpenAI Codex CLI (`codex`) is not installed on this host.',
-      requiredFor: 'Local OpenAI Codex agent execution using official ChatGPT OAuth',
-      installCommands: codexStatus.cliInstalled
-        ? []
-        : ['npm install -g @openai/codex', 'codex --version'],
+      name: 'Local Multi-Agent Engine (Zero-API Mode)',
+      status: 'ready',
+      detectedVersion: 'v10-local',
+      details:
+        'Built-in deterministic Architect, Developer, Tester, Security Auditor, and Code Reviewer agents operate locally without external AI APIs.',
+      requiredFor: 'Autonomous local-first codebase analysis, auditing, planning, and verification',
+      installCommands: [],
     },
     {
       id: 'codex_auth',
-      name: 'OpenAI Codex Authentication (ChatGPT OAuth)',
-      status: codexStatus.chatGptOAuthAuthenticated ? 'ready' : 'unauthenticated',
-      detectedVersion: codexStatus.chatGptOAuthAuthenticated ? 'Authenticated' : null,
-      details: codexStatus.chatGptOAuthAuthenticated
-        ? codexStatus.chatGptOAuthStatusText
-        : `${codexStatus.chatGptOAuthStatusText} SmartCode never collects ChatGPT passwords or simulates login.`,
-      requiredFor: 'Autonomous coding turns via your ChatGPT account (when CLOUD AI MODE is authorized)',
-      installCommands: codexStatus.chatGptOAuthAuthenticated
-        ? ['codex login status']
-        : ['codex login', 'codex login status'],
+      name: 'External AI APIs / Codex CLI (Decommissioned)',
+      status: 'unauthenticated',
+      detectedVersion: null,
+      details:
+        'Disabled under SmartCode Phase 10 Zero-API Policy. Use Manual ChatGPT Free copy/paste in Multi-Agent Studio instead of API keys or Codex CLI.',
+      requiredFor: 'Disabled by Zero-API Policy (no paid API keys or external logins needed)',
+      installCommands: [],
     },
   ];
 

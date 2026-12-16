@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import { apiRequest, formatRelativeTime } from '../../lib/api';
 import type {
-  AiProviderId,
   GitCommitDetail,
   GitFileDiffResult,
   GitLocalStatus,
@@ -113,7 +112,7 @@ export function SourceControlPanel({
   const [commitAmend, setCommitAmend] = useState(false);
   const [confirmAmend, setConfirmAmend] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);
-  const [suggestProvider, setSuggestProvider] = useState<AiProviderId>('gemini');
+  const suggestProvider = 'gemini';
   const [suggesting, setSuggesting] = useState(false);
   const [committing, setCommitting] = useState(false);
 
@@ -504,28 +503,10 @@ export function SourceControlPanel({
                   type="button"
                   disabled={suggesting}
                   onClick={() => void handleSuggestCommit(false)}
-                  className="px-2 py-1 text-[11px] text-slate-200 bg-[#1B2538] hover:bg-[#24324B] rounded"
-                >
-                  Suggest Local
-                </button>
-                <select
-                  aria-label="Commit AI provider"
-                  value={suggestProvider}
-                  onChange={(e) => setSuggestProvider(e.target.value as AiProviderId)}
-                  className="px-1.5 py-1 text-[11px] bg-[#0B0F17] border border-slate-700/80 rounded text-slate-300"
-                >
-                  <option value="gemini">Gemini</option>
-                  <option value="openai_api">OpenAI API</option>
-                  <option value="openai_codex">Codex</option>
-                </select>
-                <button
-                  type="button"
-                  disabled={suggesting}
-                  onClick={() => void handleSuggestCommit(true)}
                   className="px-2 py-1 text-[11px] text-white bg-[#2563EB] hover:bg-[#3B82F6] rounded flex items-center gap-1"
                 >
                   <Sparkles className="w-3 h-3" />
-                  <span>AI Suggest</span>
+                  <span>Suggest Local Commit</span>
                 </button>
               </div>
             </div>

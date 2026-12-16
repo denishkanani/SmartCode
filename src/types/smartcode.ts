@@ -2,6 +2,9 @@ export type NavSection =
   | 'dashboard'
   | 'projects'
   | 'assistant'
+  | 'multi_agent'
+  | 'dev_intelligence'
+  | 'ai_workbench'
   | 'workspace'
   | 'sessions'
   | 'memory'
@@ -128,7 +131,14 @@ export interface AgentRunRecord {
 }
 
 export interface IntegrationStatus {
-  provider: 'openai_codex' | 'openai_api' | 'vscode' | 'github' | 'gemini';
+  provider:
+    | 'local_agents'
+    | 'chatgpt_manual'
+    | 'openai_codex'
+    | 'openai_api'
+    | 'vscode'
+    | 'github'
+    | 'gemini';
   name: string;
   status: 'connected' | 'ready' | 'disconnected' | 'unconfigured' | 'error';
   accountLabel: string | null;
@@ -309,7 +319,10 @@ export type KnowledgeNodeType =
   | 'commit'
   | 'branch'
   | 'issue'
-  | 'pull_request';
+  | 'pull_request'
+  | 'route'
+  | 'model'
+  | 'symbol';
 
 export interface KnowledgeNodeRecord {
   id: string;
@@ -390,6 +403,10 @@ export interface TaskRecord {
   priority: 'low' | 'medium' | 'high';
   filesTouched: string[];
   verificationOutput: string | null;
+  parentTaskId?: string | null;
+  dependsOnTaskIds?: string[];
+  blockedReason?: string | null;
+  planId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -1170,3 +1187,901 @@ export interface VerificationRunResult {
   approval?: ApprovalRecord;
   errorReport: ErrorDetectionReport;
 }
+
+// --- Phase 9: Advanced AI Model Orchestration, Codebase Intelligence, Coding Agent, Review, Debugging, Planning & Testing ---
+
+export type AiTaskKind =
+  | 'quick_qa'
+  | 'chat'
+  | 'coding'
+  | 'planning'
+  | 'debugging'
+  | 'code_review'
+  | 'test_generation'
+  | 'architecture_analysis';
+
+export type AiTaskComplexity = 'basic' | 'standard' | 'complex' | 'deep_reasoning';
+
+export interface OrchestratorModelCapability {
+  id: string;
+  provider: AiProviderId;
+  displayName: string;
+  tier: 'lightweight' | 'balanced' | 'flagship';
+  maxContextTokens: number;
+  supportsStreaming: boolean;
+  supportsStructuredJson: boolean;
+  supportsSessionContinuity: boolean;
+  recommendedFor: AiTaskKind[];
+  available: boolean;
+  unavailableReason: string | null;
+}
+
+export interface ModelSelectionDecision {
+  taskKind: AiTaskKind;
+  complexity: AiTaskComplexity;
+  executionMode: ExecutionMode;
+  selectedProvider: AiProviderId;
+  selectedModel: string;
+  fallbackChain: Array<{ provider: AiProviderId; model: string; reason: string }>;
+  reason: string;
+  cloudTransmissionAllowed: boolean;
+  capability: OrchestratorModelCapability | null;
+}
+
+export interface AiModelUsageRecord {
+  id: string;
+  projectId: string | null;
+  sessionId: string | null;
+  taskKind: string;
+  provider: AiProviderId;
+  model: string;
+  executionMode: ExecutionMode;
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  durationMs: number;
+  succeeded: boolean;
+  fallbackUsed: boolean;
+  errorCode: string | null;
+  createdAt: string;
+}
+
+export interface AiUsageSummary {
+  totalCalls: number;
+  successfulCalls: number;
+  failedCalls: number;
+  fallbackCalls: number;
+  totalInputTokens: number;
+  totalOutputTokens: number;
+  totalTokens: number;
+  byProvider: Array<{
+    provider: AiProviderId;
+    calls: number;
+    totalTokens: number;
+    avgDurationMs: number;
+  }>;
+  recentRecords: AiModelUsageRecord[];
+}
+
+export interface CodeSymbolInfo {
+  name: string;
+  kind: 'function' | 'class' | 'interface' | 'type' | 'const' | 'method' | 'route' | 'model';
+  filePath: string;
+  line: number;
+  exported: boolean;
+}
+
+export interface ApiRouteInfo {
+  method: string;
+  path: string;
+  filePath: string;
+  line: number;
+  framework: string;
+}
+
+export interface DatabaseModelInfo {
+  name: string;
+  kind: 'sql_table' | 'orm_model' | 'schema';
+  filePath: string;
+  line: number;
+  fields: string[];
+}
+
+export interface FileDependencyEdge {
+  fromFile: string;
+  toTarget: string;
+  resolvedFile: string | null;
+  kind: 'internal' | 'external';
+}
+
+export interface ArchitecturalProblem {
+  id: string;
+  severity: 'high' | 'medium' | 'low';
+  category:
+    | 'circular_dependency'
+    | 'oversized_module'
+    | 'missing_tests'
+    | 'high_coupling'
+    | 'error_hotspot'
+    | 'security_hygiene'
+    | 'duplication';
+  title: string;
+  description: string;
+  affectedFiles: string[];
+  recommendation: string;
+}
+
+export interface DuplicateCodeCluster {
+  id: string;
+  fingerprint: string;
+  lineCount: number;
+  snippetPreview: string;
+  occurrences: Array<{ filePath: string; startLine: number; endLine: number }>;
+}
+
+export interface DatabaseRelationInfo {
+  fromTable: string;
+  toTable: string;
+  filePath: string;
+  line: number;
+  kind: 'foreign_key' | 'orm_reference';
+}
+
+export interface CodebaseIntelligenceReport {
+  projectId: string;
+  generatedAt: string;
+  incrementalCacheHits: number;
+  filesAnalyzed: number;
+  totalLinesOfCode: number;
+  languages: ProjectContextOverview['languages'];
+  frameworks: string[];
+  entryPoints: string[];
+  symbols: CodeSymbolInfo[];
+  apiRoutes: ApiRouteInfo[];
+  databaseModels: DatabaseModelInfo[];
+  databaseRelations?: DatabaseRelationInfo[];
+  duplicateBlocks?: DuplicateCodeCluster[];
+  dependencies: FileDependencyEdge[];
+  circularDependencies: string[][];
+  architecturalProblems: ArchitecturalProblem[];
+  architectureSummary: string;
+  knowledgeGraphSynced: { nodeCount: number; edgeCount: number } | null;
+}
+
+export type DebuggingHypothesisCertainty =
+  | 'confirmed_root_cause'
+  | 'probable_cause'
+  | 'unverified_hypothesis';
+
+export interface DebuggingHypothesis {
+  id: string;
+  certainty: DebuggingHypothesisCertainty;
+  confidence: number;
+  title: string;
+  explanation: string;
+  evidence: string[];
+  relatedFiles: Array<{ path: string; line: number | null; snippet?: string }>;
+  suggestedSolutions: Array<{
+    title: string;
+    description: string;
+    riskLevel: 'low' | 'medium' | 'high';
+    verified: boolean;
+  }>;
+}
+
+export interface AdvancedDebugInvestigation {
+  incident: DebuggingIncidentRecord;
+  errorReport: ErrorDetectionReport;
+  hypotheses: DebuggingHypothesis[];
+  relatedSourceFiles: Array<{ path: string; line: number | null; excerpt: string }>;
+  dependencyClues: string[];
+  stagedChanges: StagedChangeRecord[];
+  verificationStatus: 'unverified' | 'passed' | 'failed';
+  aiUsed: boolean;
+  providerNotice: string | null;
+}
+
+export type CodeReviewScope = 'unstaged' | 'staged' | 'commit' | 'pr' | 'files';
+
+export interface CodeReviewFinding {
+  id: string;
+  severity: 'critical' | 'high' | 'medium' | 'low' | 'info';
+  category:
+    | 'quality'
+    | 'maintainability'
+    | 'readability'
+    | 'performance'
+    | 'security'
+    | 'error_handling'
+    | 'duplication'
+    | 'architecture'
+    | 'potential_bug'
+    | 'missing_tests';
+  filePath: string;
+  lineStart: number | null;
+  lineEnd: number | null;
+  title: string;
+  explanation: string;
+  suggestedFix: string;
+  confidence: number;
+}
+
+export interface AiCodeReviewRecord {
+  id: string;
+  projectId: string;
+  scope: CodeReviewScope;
+  targetRef: string | null;
+  filesReviewed: string[];
+  summary: string;
+  overallScore: number;
+  findings: CodeReviewFinding[];
+  aiUsed: boolean;
+  provider: string | null;
+  model: string | null;
+  createdAt: string;
+}
+
+export type AgentPlanStepStatus =
+  | 'pending'
+  | 'running'
+  | 'waiting_for_approval'
+  | 'completed'
+  | 'failed'
+  | 'skipped';
+
+export interface AiExecutionPlanRecord {
+  id: string;
+  projectId: string;
+  sessionId: string | null;
+  title: string;
+  userRequest: string;
+  requirements: string[];
+  steps: Array<{
+    id: string;
+    order: number;
+    title: string;
+    description: string;
+    targetFiles: string[];
+    status: AgentPlanStepStatus;
+  }>;
+  targetFiles: string[];
+  status: 'planned' | 'running' | 'waiting_for_review' | 'completed' | 'failed' | 'interrupted';
+  iterationCount: number;
+  maxIterations: number;
+  runId: string | null;
+  finalReport: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AiExecutionCheckpointRecord {
+  id: string;
+  planId: string;
+  projectId: string;
+  iteration: number;
+  phase: string;
+  summary: string;
+  stagedChangeIds: string[];
+  verificationPassed: boolean | null;
+  stateSnapshot: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface AiGeneratedTestProposal {
+  id: string;
+  projectId: string;
+  testType: 'unit' | 'integration' | 'regression';
+  targetFiles: string[];
+  testFilePath: string;
+  framework: string;
+  rationale: string;
+  edgeCasesCovered: string[];
+  stagedChange: StagedChangeRecord | null;
+  proposedCode: string;
+  executed: boolean;
+  executionNote: string;
+}
+
+export interface TestCoverageGapReport {
+  projectId: string;
+  totalSourceFiles: number;
+  totalTestFiles: number;
+  untestedFiles: Array<{ path: string; reason: string; suggestedTestPath: string }>;
+  failedTestHints: string[];
+}
+
+// --- Phase 10: Local-First Multi-Agent Software Engineering System & ChatGPT Free Manual Bridge ---
+
+export type LocalAgentRole =
+  | 'architect'
+  | 'developer'
+  | 'tester'
+  | 'security_auditor'
+  | 'code_reviewer';
+
+export interface LocalAgentProfile {
+  role: LocalAgentRole;
+  name: string;
+  description: string;
+  mode: 'read_only' | 'staging_only' | 'verification_only';
+  capabilities: string[];
+  requiresApprovalForMutations: boolean;
+  usesExternalAiApi: false;
+}
+
+export type MultiAgentWorkflowStatus =
+  | 'pending'
+  | 'running'
+  | 'waiting_for_review'
+  | 'awaiting_chatgpt'
+  | 'completed'
+  | 'failed'
+  | 'cancelled'
+  | 'interrupted';
+
+export type MultiAgentStepStatus =
+  | 'pending'
+  | 'in_progress'
+  | 'waiting_for_review'
+  | 'awaiting_chatgpt'
+  | 'completed'
+  | 'failed'
+  | 'skipped'
+  | 'interrupted';
+
+export interface MultiAgentStepRecord {
+  id: string;
+  workflowId: string;
+  projectId: string;
+  stepOrder: number;
+  agentRole: LocalAgentRole;
+  title: string;
+  instruction: string;
+  dependsOnStepIds: string[];
+  status: MultiAgentStepStatus;
+  outputSummary: string;
+  artifacts: Record<string, unknown>;
+  stagedChangeIds: string[];
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
+export interface AgentMessageRecord {
+  id: string;
+  workflowId: string;
+  projectId: string;
+  fromAgent: LocalAgentRole | 'orchestrator' | 'user';
+  toAgent: LocalAgentRole | 'orchestrator' | 'user';
+  messageType: 'handoff' | 'finding' | 'proposal' | 'verification' | 'gate' | 'error';
+  content: string;
+  payload: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface MultiAgentWorkflowRecord {
+  id: string;
+  projectId: string;
+  title: string;
+  userRequest: string;
+  status: MultiAgentWorkflowStatus;
+  iterationCount: number;
+  maxIterations: number;
+  currentStepId: string | null;
+  selectedFiles: string[];
+  requiresHumanReview: boolean;
+  bridgeSessionId: string | null;
+  verificationPassed: boolean | null;
+  finalReport: string | null;
+  steps: MultiAgentStepRecord[];
+  messages: AgentMessageRecord[];
+  createdAt: string;
+  updatedAt: string;
+  finishedAt: string | null;
+}
+
+export type ChatGptBridgeStatus =
+  | 'awaiting_response'
+  | 'staged_for_review'
+  | 'approved'
+  | 'applied'
+  | 'verified'
+  | 'verification_failed'
+  | 'rejected';
+
+export interface ChatGptBridgeSessionRecord {
+  id: string;
+  projectId: string;
+  workflowId: string | null;
+  title: string;
+  taskDescription: string;
+  selectedFiles: string[];
+  exportedPrompt: string;
+  importedResponse: string | null;
+  parsedOperations: Array<{
+    action: 'create' | 'modify' | 'delete';
+    path: string;
+    content?: string;
+    reason: string;
+  }>;
+  stagedChangeIds: string[];
+  rejectedPaths: Array<{ path: string; reason: string }>;
+  injectionDetected: boolean;
+  injectionReasons: string[];
+  secretsRedacted: boolean;
+  status: ChatGptBridgeStatus;
+  verificationCommand: string | null;
+  verificationPassed: boolean | null;
+  verificationOutput: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type SecurityAuditSeverity = 'critical' | 'high' | 'medium' | 'low' | 'info';
+
+export interface SecurityAuditFinding {
+  id: string;
+  severity: SecurityAuditSeverity;
+  category:
+    | 'exposed_secret'
+    | 'insecure_config'
+    | 'unsafe_sink'
+    | 'command_injection_risk'
+    | 'xss_risk'
+    | 'sql_injection_risk'
+    | 'dependency_risk'
+    | 'filesystem_permission';
+  filePath: string;
+  line: number | null;
+  title: string;
+  description: string;
+  evidencePreview: string;
+  remediation: string;
+}
+
+export interface SecurityAuditReport {
+  id: string;
+  projectId: string;
+  filesScanned: number;
+  score: number;
+  summary: string;
+  findings: SecurityAuditFinding[];
+  countsBySeverity: Record<SecurityAuditSeverity, number>;
+  createdAt: string;
+}
+
+// --- Phase 11: Advanced Local Development Intelligence & Automation ---
+
+export interface ProjectConfigFileInfo {
+  path: string;
+  kind: 'package_manifest' | 'tsconfig' | 'bundler' | 'linter' | 'ci_workflow' | 'container' | 'other';
+}
+
+export interface OrphanedFileInfo {
+  path: string;
+  extension: string;
+  sizeBytes: number;
+  reason: string;
+}
+
+export interface ProjectMapReport {
+  id: string;
+  projectId: string;
+  generatedAt: string;
+  workspaceRoot: string;
+  incrementalMeta: {
+    totalIndexedFiles: number;
+    analyzedCodeFiles: number;
+    cacheHits: number;
+    cacheMisses: number;
+    skippedSecretFiles: number;
+    truncated: boolean;
+  };
+  languages: ProjectContextOverview['languages'];
+  frameworks: string[];
+  entryPoints: string[];
+  configFiles: ProjectConfigFileInfo[];
+  testWorkflows: DetectedVerificationWorkflow[];
+  orphanedFiles: OrphanedFileInfo[];
+  symbols: CodeSymbolInfo[];
+  apiRoutes: ApiRouteInfo[];
+  databaseModels: DatabaseModelInfo[];
+  databaseRelations: DatabaseRelationInfo[];
+  dependencies: FileDependencyEdge[];
+  circularDependencies: string[][];
+  architecturalProblems: ArchitecturalProblem[];
+  duplicateBlocks: DuplicateCodeCluster[];
+  architectureSummary: string;
+  knowledgeGraphSynced: { nodeCount: number; edgeCount: number } | null;
+  usesExternalAiApi: false;
+}
+
+export type DependencyRiskLevel = 'critical' | 'high' | 'medium' | 'low' | 'none';
+export type DependencyItemKind =
+  | 'direct'
+  | 'dev'
+  | 'transitive'
+  | 'missing'
+  | 'duplicate'
+  | 'unused'
+  | 'conflict';
+
+export interface DependencyItem {
+  name: string;
+  version: string;
+  resolvedVersion: string | null;
+  kind: DependencyItemKind;
+  scope: 'dependencies' | 'devDependencies' | 'peerDependencies' | 'transitive' | 'unresolved';
+  usageCount: number;
+  usedInFiles: string[];
+  riskClassification: DependencyRiskLevel;
+  riskReasons: string[];
+  evidence: string;
+  suggestedAction: string;
+  license: string | null;
+}
+
+export interface DependencyAnalysisReport {
+  id: string;
+  projectId: string;
+  generatedAt: string;
+  manifestsInspected: string[];
+  lockfilePresent: boolean;
+  nodeModulesInspected: boolean;
+  totalDirect: number;
+  totalDev: number;
+  totalTransitive: number;
+  unusedCount: number;
+  missingCount: number;
+  duplicateCount: number;
+  circularImportCount: number;
+  highRiskCount: number;
+  items: DependencyItem[];
+  circularDependencies: string[][];
+  missingImports: Array<{ specifier: string; importedBy: string; line: number }>;
+  riskyScripts: Array<{
+    manifestPath: string;
+    scriptName: string;
+    command: string;
+    reason: string;
+    severity: 'high' | 'medium';
+  }>;
+  summary: string;
+  usesExternalAiApi: false;
+}
+
+export type RefactorKind =
+  | 'rename_symbol'
+  | 'extract_function'
+  | 'extract_class'
+  | 'remove_duplicate_code'
+  | 'simplify_function'
+  | 'organize_imports'
+  | 'remove_dead_code'
+  | 'split_oversized_module';
+
+export type RefactoringProposalStatus =
+  | 'pending_approval'
+  | 'approved_applied'
+  | 'applied_verified'
+  | 'verification_failed'
+  | 'rejected';
+
+export interface RefactorDiffPreview {
+  filePath: string;
+  action: 'create' | 'modify';
+  beforePreview: string;
+  afterPreview: string;
+  diffLines: Array<{ type: 'context' | 'add' | 'remove'; text: string }>;
+}
+
+export interface RefactoringProposalRecord {
+  id: string;
+  projectId: string;
+  kind: RefactorKind;
+  title: string;
+  description: string;
+  targetFiles: string[];
+  symbolName: string | null;
+  replacementName: string | null;
+  affectedFileCount: number;
+  stagedChangeIds: string[];
+  previews: RefactorDiffPreview[];
+  status: RefactoringProposalStatus;
+  backupId: string | null;
+  verificationPassed: boolean | null;
+  verificationOutput: string | null;
+  warnings: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type RegressionCertainty = 'confirmed_failure' | 'possible_risk';
+export type RegressionSeverity = 'critical' | 'high' | 'medium' | 'low' | 'info';
+
+export interface RegressionFinding {
+  id: string;
+  certainty: RegressionCertainty;
+  severity: RegressionSeverity;
+  category:
+    | 'removed_export'
+    | 'signature_change'
+    | 'api_route_change'
+    | 'schema_change'
+    | 'broken_import'
+    | 'test_failure'
+    | 'high_blast_radius';
+  filePath: string;
+  symbolName: string | null;
+  title: string;
+  description: string;
+  evidence: string;
+  impactedModules: string[];
+  impactedTests: string[];
+  recommendedChecks: string[];
+}
+
+export interface RegressionReportRecord {
+  id: string;
+  projectId: string;
+  generatedAt: string;
+  comparisonMode: 'working_tree' | 'staged' | 'commit_range';
+  baseRef: string | null;
+  targetRef: string | null;
+  changedFiles: string[];
+  impactedModules: string[];
+  impactedTests: string[];
+  confirmedFailures: RegressionFinding[];
+  possibleRisks: RegressionFinding[];
+  countsBySeverity: Record<RegressionSeverity, number>;
+  riskScore: number;
+  summary: string;
+  usesExternalAiApi: false;
+}
+
+export type PerformanceCategory =
+  | 'oversized_module'
+  | 'high_complexity'
+  | 'deep_nesting'
+  | 'nested_loop'
+  | 'blocking_sync_io'
+  | 'memory_leak_risk'
+  | 'db_query_pattern'
+  | 'repeated_loop_work'
+  | 'bundle_size'
+  | 'heavy_dependency';
+
+export interface PerformanceFinding {
+  id: string;
+  kind: 'measured_issue' | 'static_warning' | 'optimization_suggestion';
+  severity: 'high' | 'medium' | 'low' | 'info';
+  category: PerformanceCategory;
+  filePath: string;
+  line: number | null;
+  metricLabel: string;
+  metricValue: string;
+  title: string;
+  description: string;
+  evidence: string;
+  verified: boolean;
+}
+
+export interface BundleAssetStat {
+  filePath: string;
+  sizeBytes: number;
+  kind: 'js' | 'css' | 'asset' | 'other';
+}
+
+export interface PerformanceReportRecord {
+  id: string;
+  projectId: string;
+  generatedAt: string;
+  filesAnalyzed: number;
+  bundleInspected: boolean;
+  totalBundleBytes: number;
+  bundleAssets: BundleAssetStat[];
+  measuredIssues: PerformanceFinding[];
+  staticWarnings: PerformanceFinding[];
+  optimizationSuggestions: PerformanceFinding[];
+  hotspots: Array<{
+    filePath: string;
+    lines: number;
+    maxComplexity: number;
+    maxNesting: number;
+  }>;
+  summary: string;
+  usesExternalAiApi: false;
+}
+
+export type DocumentationSectionKey =
+  | 'architecture_overview'
+  | 'module_index'
+  | 'api_reference'
+  | 'database_schema'
+  | 'exports_reference'
+  | 'dependencies_guide'
+  | 'setup_testing_security'
+  | 'recent_changes';
+
+export interface DocumentationSection {
+  key: DocumentationSectionKey;
+  title: string;
+  markdown: string;
+  verifiedFactCount: number;
+  unverifiedNotesCount: number;
+  sourceFiles: string[];
+}
+
+export interface DocumentationArtifactRecord {
+  id: string;
+  projectId: string;
+  targetPath: string;
+  title: string;
+  sectionsIncluded: DocumentationSectionKey[];
+  markdown: string;
+  sections: DocumentationSection[];
+  stagedChangeId: string | null;
+  requiresApproval: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ErrorCorrelationCluster {
+  id: string;
+  signature: string;
+  category: DetectedErrorCategory;
+  occurrences: number;
+  unresolvedCount: number;
+  status: 'unresolved' | 'recurring' | 'resolved';
+  firstSeenAt: string;
+  latestSeenAt: string;
+  messageSample: string;
+  affectedFiles: string[];
+  linkedCommits: Array<{
+    hash: string;
+    subject: string;
+    date: string;
+    matchedFiles: string[];
+  }>;
+  linkedTerminalLogIds: string[];
+  linkedIncidentIds: string[];
+  linkedWorkflowIds: string[];
+  suggestedTests: string[];
+  possibleCauses: Array<{ description: string; verified: boolean }>;
+}
+
+export interface ErrorCorrelationReport {
+  projectId: string;
+  generatedAt: string;
+  totalErrorsAnalyzed: number;
+  unresolvedIncidentCount: number;
+  recurringPatternCount: number;
+  clusters: ErrorCorrelationCluster[];
+  summary: string;
+  syncedToGraph: boolean;
+  usesExternalAiApi: false;
+}
+
+export type AllowlistedAutomationStepType =
+  | 'map_project'
+  | 'analyze_dependencies'
+  | 'detect_regressions'
+  | 'analyze_performance'
+  | 'security_audit'
+  | 'correlate_errors'
+  | 'propose_dead_code_cleanup'
+  | 'generate_docs_preview'
+  | 'run_approved_verification'
+  | 'compute_health_snapshot'
+  | 'sync_memory_and_graph';
+
+export interface AutomationStepDefinition {
+  id: string;
+  stepType: AllowlistedAutomationStepType;
+  title: string;
+  requiresApproval?: boolean;
+  params?: Record<string, unknown>;
+}
+
+export interface AutomationWorkflowDefinitionRecord {
+  id: string;
+  projectId: string;
+  key: string;
+  name: string;
+  description: string;
+  isBuiltIn: boolean;
+  steps: AutomationStepDefinition[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AutomationStepRunRecord {
+  id: string;
+  stepOrder: number;
+  stepType: AllowlistedAutomationStepType;
+  title: string;
+  status:
+    | 'pending'
+    | 'in_progress'
+    | 'waiting_for_approval'
+    | 'completed'
+    | 'failed'
+    | 'skipped'
+    | 'cancelled'
+    | 'interrupted';
+  outputSummary: string;
+  reportRefId: string | null;
+  requiresApproval: boolean;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
+export interface AutomationWorkflowRunRecord {
+  id: string;
+  projectId: string;
+  definitionId: string;
+  workflowName: string;
+  status:
+    | 'pending'
+    | 'running'
+    | 'waiting_for_approval'
+    | 'completed'
+    | 'failed'
+    | 'cancelled'
+    | 'interrupted';
+  currentStepIndex: number;
+  steps: AutomationStepRunRecord[];
+  summary: string;
+  createdAt: string;
+  updatedAt: string;
+  finishedAt: string | null;
+}
+
+export type HealthMetricStatus = 'pass' | 'warn' | 'fail' | 'stale' | 'unavailable';
+
+export interface HealthBreakdownItem {
+  key:
+    | 'verification_build_test'
+    | 'security_audit'
+    | 'dependencies'
+    | 'regression_risk'
+    | 'architecture_duplication'
+    | 'performance'
+    | 'documentation'
+    | 'technical_debt_errors';
+  label: string;
+  score: number | null;
+  maxScore: number;
+  status: HealthMetricStatus;
+  detail: string;
+  targetTab: string;
+  lastCheckedAt: string | null;
+}
+
+export interface ProjectHealthSnapshot {
+  id: string;
+  projectId: string;
+  generatedAt: string;
+  overallScore: number | null;
+  scoredRatioLabel: string;
+  hasCompleteVerification: boolean;
+  lastVerificationAt: string | null;
+  lastVerificationCommand: string | null;
+  breakdown: HealthBreakdownItem[];
+  counts: {
+    circularDependencies: number;
+    duplicateBlocks: number;
+    orphanedFiles: number;
+    dependencyRisks: number;
+    securityCriticalHigh: number;
+    performanceWarnings: number;
+    regressionRisks: number;
+    technicalDebtEntries: number;
+    unresolvedErrors: number;
+    missingDocsCount: number;
+  };
+  usesExternalAiApi: false;
+  summary: string;
+}
+
+
+

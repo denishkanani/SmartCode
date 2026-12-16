@@ -1,4 +1,4 @@
-import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { type ChildProcess } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { classifyProviderError, ProviderError } from './providerErrors.ts';
 import { redactSecrets } from './security.ts';
@@ -38,47 +38,17 @@ export interface CodexCommandRunner {
 }
 
 const defaultRunner: CodexCommandRunner = {
-  execSync(command, args, opts) {
-    try {
-      const stdout = execFileSync(command, args, {
-        cwd: opts.cwd,
-        encoding: 'utf8',
-        timeout: opts.timeoutMs,
-        windowsHide: true,
-        stdio: ['ignore', 'pipe', 'pipe'],
-      });
-      return { stdout: String(stdout || ''), stderr: '', exitCode: 0 };
-    } catch (err) {
-      const e = err as {
-        status?: number | null;
-        stdout?: string | Buffer;
-        stderr?: string | Buffer;
-        message?: string;
-        code?: string;
-      };
-      const stdout =
-        typeof e.stdout === 'string'
-          ? e.stdout
-          : Buffer.isBuffer(e.stdout)
-            ? e.stdout.toString('utf8')
-            : '';
-      const stderr =
-        typeof e.stderr === 'string'
-          ? e.stderr
-          : Buffer.isBuffer(e.stderr)
-            ? e.stderr.toString('utf8')
-            : e.message || '';
-      const exitCode = typeof e.status === 'number' ? e.status : e.code === 'ENOENT' ? -1 : 1;
-      return { stdout, stderr, exitCode };
-    }
+  execSync() {
+    return {
+      stdout: '',
+      stderr: 'Disabled under SmartCode Phase 10 Zero-API Policy (use Manual ChatGPT Free Bridge).',
+      exitCode: -1,
+    };
   },
-  spawn(command, args, opts) {
-    return spawn(command, args, {
-      cwd: opts.cwd,
-      shell: false,
-      windowsHide: true,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+  spawn() {
+    throw new Error(
+      'External OpenAI Codex CLI execution is disabled under SmartCode Zero-API Policy. Use Manual ChatGPT Free copy/paste instead.',
+    );
   },
 };
 
@@ -255,15 +225,12 @@ export function getCodexDetailedStatus(): CodexDetailedStatus {
     sdkAvailable = false;
   }
 
-  const openAiKey = process.env['OPENAI_API_KEY']?.trim();
-  const apiKeyConfigured = Boolean(openAiKey && openAiKey !== 'MY_OPENAI_API_KEY');
-  const model = process.env['OPENAI_CODEX_MODEL']?.trim() || 'gpt-5-codex';
+  const apiKeyConfigured = false;
+  const model = 'local-multi-agent';
 
   const preferredAuthMethod: CodexDetailedStatus['preferredAuthMethod'] = chatGptOAuthAuthenticated
     ? 'chatgpt_oauth_cli'
-    : apiKeyConfigured
-      ? 'openai_api_key'
-      : 'unauthenticated';
+    : 'unauthenticated';
 
   const operational = cliInstalled && chatGptOAuthAuthenticated && !activeLoginProcess;
 
@@ -284,27 +251,15 @@ export function getCodexDetailedStatus(): CodexDetailedStatus {
 
   if (!cliInstalled) {
     setupInstructions.push(
-      'Install the official OpenAI Codex CLI on Windows 10/11: `npm install -g @openai/codex`',
+      'External OpenAI Codex CLI & paid APIs are permanently disabled under SmartCode Phase 10 Zero-API Policy.',
     );
-    recoveryInstructions.push('Run `npm install -g @openai/codex` and confirm `codex --version`.');
+    recoveryInstructions.push(
+      'Use the built-in Local Multi-Agent Engine or copy/paste manually with ChatGPT Free in Multi-Agent Studio.',
+    );
   }
   if (!chatGptOAuthAuthenticated) {
     setupInstructions.push(
-      'Sign in with your ChatGPT account using official OAuth: click "Connect Codex" or run `codex login` in Windows Terminal / PowerShell.',
-    );
-    setupInstructions.push('Verify your session anytime with `codex login status`.');
-
-    if (authState === 'expired' || authState === 'revoked' || authState === 'invalid') {
-      recoveryInstructions.push(
-        'Your Codex session is no longer valid. Click "Disconnect Codex" and then "Connect Codex" (or run `codex logout && codex login`).',
-      );
-    } else if (cliInstalled) {
-      recoveryInstructions.push('Click "Connect Codex" or run `codex login` to complete ChatGPT OAuth.');
-    }
-  }
-  if (!apiKeyConfigured && !chatGptOAuthAuthenticated) {
-    setupInstructions.push(
-      'Alternative provider: configure `OPENAI_API_KEY` in server environment secrets to use the separate OpenAI API provider.',
+      'No AI API keys or Codex CLI login are required. Export context prompts and import ChatGPT Free responses manually via Multi-Agent Studio.',
     );
   }
 
@@ -327,7 +282,7 @@ export function getCodexDetailedStatus(): CodexDetailedStatus {
     preferredAuthMethod,
     model,
     billingNote:
-      'Official Codex CLI authentication uses your ChatGPT account OAuth session subject to OpenAI Codex/ChatGPT subscription limits. OpenAI API (`OPENAI_API_KEY`) is billed separately as an API provider.',
+      'SmartCode operates under a strict Zero-API Policy: no paid OpenAI, Gemini, Anthropic, or Codex API subscriptions are required. Use manual ChatGPT Free browser interaction via Multi-Agent Studio.',
     setupInstructions,
     recoveryInstructions,
   };
@@ -771,29 +726,25 @@ export async function invokeOpenAIResponsesPlanner(opts: {
   promptPayload: string;
   signal?: AbortSignal;
 }): Promise<AgentPlanResult> {
-  const apiKey = process.env['OPENAI_API_KEY']?.trim();
-  if (!apiKey || apiKey === 'MY_OPENAI_API_KEY') {
+  const baseUrl = (process.env['OPENAI_API_BASE_URL']?.trim() || '').replace(/\/+$/, '');
+  const isLoopback =
+    baseUrl.startsWith('http://127.0.0.1') ||
+    baseUrl.startsWith('http://localhost') ||
+    baseUrl.startsWith('http://[::1]');
+  if (!isLoopback) {
     throw new ProviderError({
-      code: 'INVALID_API_KEY',
+      code: 'PROVIDER_UNAVAILABLE',
       provider: 'openai_api',
       message:
-        'OPENAI_API_KEY is not configured in server secrets. Configure OPENAI_API_KEY or authenticate Codex CLI via `codex login`.',
+        'External OpenAI API calls are disabled under SmartCode Phase 10 Zero-API Policy. Use Manual ChatGPT Free copy/paste.',
       retryable: false,
       recoverySteps: [
-        'Set OPENAI_API_KEY in server environment secrets to use the OpenAI API provider.',
-        'Or run `codex login` to use official Codex CLI ChatGPT OAuth.',
+        'Use SmartCode Multi-Agent Studio for local deterministic agents and manual ChatGPT Free prompt export/import.',
       ],
     });
   }
-
-  const baseUrl = (process.env['OPENAI_API_BASE_URL']?.trim() || 'https://api.openai.com/v1').replace(
-    /\/+$/,
-    '',
-  );
-  const model =
-    process.env['OPENAI_API_MODEL']?.trim() ||
-    process.env['OPENAI_CODEX_MODEL']?.trim() ||
-    'gpt-5-codex';
+  const apiKey = process.env['OPENAI_API_KEY']?.trim() || 'loopback-test';
+  const model = 'local-test-double';
 
   const resp = await fetch(`${baseUrl}/responses`, {
     method: 'POST',

@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import { apiRequest, formatRelativeTime } from '../../lib/api';
 import type {
-  AiProviderId,
   GitHubIssueRunRecord,
   GitHubPrDraftRecord,
   GitHubPullRequestDetail,
@@ -68,7 +67,7 @@ export function PullRequestsSolverPanel({
   const [prBaseBranch, setPrBaseBranch] = useState('main');
   const [prNotes, setPrNotes] = useState('');
   const [prIssuesInput, setPrIssuesInput] = useState('');
-  const [prProvider, setPrProvider] = useState<AiProviderId>('gemini');
+  const prProvider = 'gemini';
   const [preflight, setPreflight] = useState<GitPrPreflight | null>(null);
   const [drafts, setDrafts] = useState<GitHubPrDraftRecord[]>([]);
   const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
@@ -76,12 +75,12 @@ export function PullRequestsSolverPanel({
   const [draftDescEdit, setDraftDescEdit] = useState('');
   const [generatingDraft, setGeneratingDraft] = useState(false);
 
-  // AI Issue Solver state
+  // Local Issue Solver state
   const [solverRepo, setSolverRepo] = useState(selectedRepo || gitStatus?.ownerRepo || '');
   const [solverIssueNum, setSolverIssueNum] = useState(
     initialIssueNumber ? String(initialIssueNumber) : '',
   );
-  const [solverProvider, setSolverProvider] = useState<AiProviderId>('gemini');
+  const solverProvider = 'gemini';
   const [solving, setSolving] = useState(false);
   const [issueRuns, setIssueRuns] = useState<GitHubIssueRunRecord[]>([]);
   const [stagedChanges, setStagedChanges] = useState<StagedChangeRecord[]>([]);
@@ -307,16 +306,9 @@ export function PullRequestsSolverPanel({
               placeholder="Issue #"
               className="px-3 py-1.5 text-xs font-mono bg-[#0B0F17] border border-slate-700/80 rounded-lg text-white"
             />
-            <select
-              aria-label="Issue Solver AI Provider"
-              value={solverProvider}
-              onChange={(e) => setSolverProvider(e.target.value as AiProviderId)}
-              className="px-3 py-1.5 text-xs bg-[#0B0F17] border border-slate-700/80 rounded-lg text-white"
-            >
-              <option value="gemini">Gemini</option>
-              <option value="openai_api">OpenAI API</option>
-              <option value="openai_codex">Codex</option>
-            </select>
+            <div className="px-3 py-1.5 text-xs bg-[#0B0F17] border border-slate-700/80 rounded-lg text-slate-300 flex items-center">
+              Local Analyzer (Zero-API)
+            </div>
             <button
               type="submit"
               disabled={solving || !connected || !solverRepo.trim() || !solverIssueNum}
@@ -893,23 +885,16 @@ export function PullRequestsSolverPanel({
             </div>
 
             <div className="flex items-center justify-between gap-2">
-              <select
-                aria-label="PR Draft AI Provider"
-                value={prProvider}
-                onChange={(e) => setPrProvider(e.target.value as AiProviderId)}
-                className="px-2.5 py-1.5 bg-[#0B0F17] border border-slate-700/80 rounded-lg text-white"
-              >
-                <option value="gemini">Gemini</option>
-                <option value="openai_api">OpenAI API</option>
-                <option value="openai_codex">Codex</option>
-              </select>
+              <span className="text-[11px] font-mono text-slate-400">
+                Engine: Local Deterministic Analyzer (Zero-API)
+              </span>
               <button
                 type="submit"
                 disabled={generatingDraft || !prDraftOwnerRepo.trim()}
                 className="px-3.5 py-1.5 font-medium text-white bg-[#2563EB] hover:bg-[#3B82F6] disabled:opacity-40 rounded-lg flex items-center gap-1.5"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>{generatingDraft ? 'Preparing PR Draft...' : 'Prepare AI PR Draft'}</span>
+                <span>{generatingDraft ? 'Preparing PR Draft...' : 'Prepare PR Draft'}</span>
               </button>
             </div>
           </form>

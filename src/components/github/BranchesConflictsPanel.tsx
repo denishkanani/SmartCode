@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
 import type {
-  AiProviderId,
   GitConflictDetail,
   GitFileDiffResult,
   GitLocalStatus,
@@ -71,7 +70,7 @@ export function BranchesConflictsPanel({
     proposedContent: string;
     source: string;
   } | null>(null);
-  const [aiProvider, setAiProvider] = useState<AiProviderId>('gemini');
+  const aiProvider = 'gemini';
   const [confirmAbortMerge, setConfirmAbortMerge] = useState(false);
 
   const loadConflicts = async () => {
@@ -852,23 +851,13 @@ export function BranchesConflictsPanel({
                     >
                       Accept Theirs
                     </button>
-                    <select
-                      aria-label="Conflict AI provider"
-                      value={aiProvider}
-                      onChange={(e) => setAiProvider(e.target.value as AiProviderId)}
-                      className="px-2 py-1 text-xs bg-[#0B0F17] border border-slate-700 rounded text-slate-300"
-                    >
-                      <option value="gemini">Gemini</option>
-                      <option value="openai_api">OpenAI API</option>
-                      <option value="openai_codex">Codex</option>
-                    </select>
                     <button
                       type="button"
                       onClick={() => void handleAiProposeConflict()}
                       className="px-2.5 py-1 text-xs bg-[#2563EB] hover:bg-[#3B82F6] text-white rounded flex items-center gap-1"
                     >
                       <Sparkles className="w-3 h-3" />
-                      <span>AI Propose</span>
+                      <span>Propose Local Merge</span>
                     </button>
                   </div>
                 </div>

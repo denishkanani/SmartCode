@@ -16,10 +16,12 @@ import {
   Trash2,
   Wrench,
   X,
+  Sparkles,
 } from 'lucide-react';
-import { apiRequest, formatRelativeTime } from '../lib/api';
+import { apiRequest, formatRelativeTime, phase9Api } from '../lib/api';
 import { streamSseEndpoint, type SseConnectionState } from '../lib/sse';
 import type {
+  AdvancedDebugInvestigation,
   ApprovalRecord,
   CommandClassification,
   DebuggingIncidentRecord,
@@ -34,6 +36,7 @@ import type {
 interface TerminalViewProps {
   project: ProjectRecord | null;
   onRefreshDashboard: () => void;
+  onOpenWorkbench?: () => void;
 }
 
 interface ShellCapabilities {
@@ -92,7 +95,7 @@ function formatClassificationBadge(c: CommandClassification | undefined): {
   };
 }
 
-export function TerminalView({ project, onRefreshDashboard }: TerminalViewProps) {
+export function TerminalView({ project, onRefreshDashboard, onOpenWorkbench }: TerminalViewProps) {
   const [sessions, setSessions] = useState<TerminalSessionRecord[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [cwdInput, setCwdInput] = useState('');
@@ -107,6 +110,7 @@ export function TerminalView({ project, onRefreshDashboard }: TerminalViewProps)
 
   const [incidents, setIncidents] = useState<DebuggingIncidentRecord[]>([]);
   const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
+  const [deepInvestigation, setDeepInvestigation] = useState<AdvancedDebugInvestigation | null>(null);
   const [stagedChanges, setStagedChanges] = useState<StagedChangeRecord[]>([]);
   const [historySearch, setHistorySearch] = useState('');
   const [historyFilter, setHistoryFilter] = useState<string>('all');
@@ -608,6 +612,38 @@ export function TerminalView({ project, onRefreshDashboard }: TerminalViewProps)
       await loadTerminalState();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Debugging diagnosis failed');
+    } finally {
+      setDiagnosingId(null);
+    }
+  };
+
+  const handleDeepInvestigate = async (opts: {
+    terminalLogId?: string;
+    command: string;
+    stdout: string;
+    stderr: string;
+    exitCode: number | null;
+  }) => {
+    if (!project) return;
+    setDiagnosingId(`ai:${opts.terminalLogId || opts.command}`);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await phase9Api.investigateDebugError(project.id, {
+        terminalLogId: opts.terminalLogId ?? null,
+        command: opts.command,
+        stdout: opts.stdout,
+        stderr: opts.stderr,
+        exitCode: opts.exitCode,
+      });
+      setDeepInvestigation(res.investigation);
+      setSelectedIncidentId(res.investigation.incident.id);
+      setNotice(
+        `AI Deep Investigation captured ${res.investigation.hypotheses.length} ranked root-cause hypothesis(es).`,
+      );
+      await loadTerminalState();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'AI root-cause investigation failed');
     } finally {
       setDiagnosingId(null);
     }
@@ -1220,13 +1256,49 @@ export function TerminalView({ project, onRefreshDashboard }: TerminalViewProps)
               <Wrench className="w-4 h-4 text-[#3B82F6]" />
               <span>Autonomous Debugging Workbench</span>
             </div>
-            {selectedIncident && (
-              <span className="text-xs font-mono text-slate-400">
-                {selectedIncident.id} · Attempts {selectedIncident.attemptCount}/
-                {selectedIncident.maxRetries}
-              </span>
-            )}
+            <div className="flex items-center gap-2">
+              {selectedIncident && (
+                <span className="text-xs font-mono text-slate-400">
+                  {selectedIncident.id} · Attempts {selectedIncident.attemptCount}/
+                  {selectedIncident.maxRetries}
+                </span>
+              )}
+              {onOpenWorkbench && (
+                <button
+                  type="button"
+                  onClick={onOpenWorkbench}
+                  className="px-2.5 py-1 text-[11px] font-medium text-slate-200 bg-[#0B0F17] hover:bg-slate-800 border border-slate-700/80 rounded flex items-center gap-1"
+                >
+                  <Sparkles className="w-3 h-3 text-[#3B82F6]" />
+                  <span>Full AI Debugger</span>
+                </button>
+              )}
+            </div>
           </div>
+
+          {deepInvestigation && (
+            <div className="p-3.5 bg-[#0B0F17] border border-[#2563EB]/40 rounded-lg space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-white">
+                  Ranked AI Root-Cause Hypotheses ({deepInvestigation.hypotheses.length})
+                </span>
+                <span className="font-mono text-[11px] text-amber-400">
+                  {deepInvestigation.verificationStatus}
+                </span>
+              </div>
+              {deepInvestigation.hypotheses.slice(0, 3).map((hyp) => (
+                <div key={hyp.id} className="pt-2 border-t border-slate-800/80 space-y-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-medium text-slate-100">{hyp.title}</span>
+                    <span className="font-mono text-[11px] text-[#60A5FA] tabular-nums">
+                      {hyp.certainty.replace(/_/g, ' ')} · {Math.round(hyp.confidence * 100)}%
+                    </span>
+                  </div>
+                  <div className="text-slate-400">{hyp.explanation}</div>
+                </div>
+              ))}
+            </div>
+          )}
 
           {!selectedIncident ? (
             <div className="p-4 text-xs text-slate-400 bg-[#0B0F17] border border-slate-800 rounded-lg">
@@ -1457,23 +1529,42 @@ export function TerminalView({ project, onRefreshDashboard }: TerminalViewProps)
                     )}
                     <span className="text-slate-500">· {formatRelativeTime(log.startedAt)}</span>
                     {log.status === 'failed' && (
-                      <button
-                        type="button"
-                        disabled={diagnosingId === log.id}
-                        onClick={() =>
-                          void handleDiagnoseFailure({
-                            terminalLogId: log.id,
-                            command: log.command,
-                            stdout: log.stdout,
-                            stderr: log.stderr,
-                            exitCode: log.exitCode,
-                          })
-                        }
-                        className="px-2 py-0.5 text-[11px] font-sans text-amber-200 bg-amber-950/60 hover:bg-amber-900/70 border border-amber-800/60 rounded flex items-center gap-1"
-                      >
-                        <Bug className="w-3 h-3" />
-                        <span>Diagnose</span>
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          disabled={diagnosingId === log.id}
+                          onClick={() =>
+                            void handleDiagnoseFailure({
+                              terminalLogId: log.id,
+                              command: log.command,
+                              stdout: log.stdout,
+                              stderr: log.stderr,
+                              exitCode: log.exitCode,
+                            })
+                          }
+                          className="px-2 py-0.5 text-[11px] font-sans text-amber-200 bg-amber-950/60 hover:bg-amber-900/70 border border-amber-800/60 rounded flex items-center gap-1"
+                        >
+                          <Bug className="w-3 h-3" />
+                          <span>Diagnose</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={diagnosingId === `ai:${log.id}`}
+                          onClick={() =>
+                            void handleDeepInvestigate({
+                              terminalLogId: log.id,
+                              command: log.command,
+                              stdout: log.stdout,
+                              stderr: log.stderr,
+                              exitCode: log.exitCode,
+                            })
+                          }
+                          className="px-2 py-0.5 text-[11px] font-sans text-[#93C5FD] bg-[#0B0F17] hover:bg-slate-800 border border-[#2563EB]/50 rounded flex items-center gap-1"
+                        >
+                          <Sparkles className="w-3 h-3" />
+                          <span>AI Investigate</span>
+                        </button>
+                      </>
                     )}
                   </div>
                 </div>

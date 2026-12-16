@@ -7,6 +7,9 @@ import { Sidebar } from './components/Sidebar';
 import { DashboardView } from './components/DashboardView';
 import { ProjectsView } from './components/ProjectsView';
 import { AssistantView } from './components/AssistantView';
+import { AiWorkbenchView } from './components/AiWorkbenchView';
+import { MultiAgentWorkbenchView } from './components/phase10/MultiAgentWorkbenchView';
+import { DevIntelligenceView } from './components/phase11/DevIntelligenceView';
 import { WorkspaceView } from './components/WorkspaceView';
 import { SessionsView } from './components/SessionsView';
 import { MemoryView } from './components/MemoryView';
@@ -27,6 +30,9 @@ const SECTION_LABELS: Record<NavSection, string> = {
   dashboard: 'Dashboard',
   projects: 'My Projects',
   assistant: 'AI Coding Assistant',
+  multi_agent: 'Multi-Agent Studio',
+  dev_intelligence: 'Dev Intelligence',
+  ai_workbench: 'AI Workbench',
   workspace: 'VS Code Workspace',
   sessions: 'AI Sessions',
   memory: 'Project Memory',
@@ -171,38 +177,40 @@ export default function App() {
 
       <div className="flex-1 min-w-0 flex flex-col h-full overflow-hidden">
         {/* Clean Contextual Top Header */}
-        <header className="h-14 px-4 lg:px-6 border-b border-slate-800/80 bg-[#0E1420] flex items-center justify-between gap-4 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="h-14 px-3 sm:px-4 lg:px-6 border-b border-slate-800/80 bg-[#0E1420] flex items-center justify-between gap-2 sm:gap-4 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 overflow-hidden">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
-              className="lg:hidden p-2 text-slate-400 hover:text-white rounded-lg"
+              className="lg:hidden p-2 text-slate-400 hover:text-white rounded-lg shrink-0"
             >
               <Menu className="w-4 h-4" />
             </button>
             <nav
               aria-label="Breadcrumb"
-              className="flex items-center gap-2 text-xs text-slate-400 min-w-0"
+              className="flex items-center gap-1.5 sm:gap-2 text-xs text-slate-400 min-w-0 overflow-hidden"
             >
-              <span className="font-semibold text-white whitespace-nowrap shrink-0">SmartCode</span>
-              <span aria-hidden="true">/</span>
-              <span className="truncate max-w-[180px] sm:max-w-[260px]">
+              <span className="hidden sm:inline font-semibold text-white whitespace-nowrap shrink-0">
+                SmartCode
+              </span>
+              <span aria-hidden="true" className="hidden sm:inline shrink-0">/</span>
+              <span className="hidden md:inline truncate max-w-[180px] lg:max-w-[260px]">
                 {activeProject?.name || 'No Project'}
               </span>
-              <span aria-hidden="true">/</span>
-              <span className="text-slate-200 font-medium whitespace-nowrap shrink-0">
+              <span aria-hidden="true" className="hidden md:inline shrink-0">/</span>
+              <span className="text-slate-200 font-medium truncate">
                 {SECTION_LABELS[activeSection]}
               </span>
             </nav>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {dashboard?.executionPolicy && (
               <button
                 type="button"
                 onClick={() => setActiveSection('settings')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
                   dashboard.executionPolicy.executionMode === 'local'
                     ? 'bg-emerald-950/30 border-emerald-800/60 text-emerald-300 hover:bg-emerald-950/50'
                     : 'bg-amber-950/30 border-amber-800/60 text-amber-300 hover:bg-amber-950/50'
@@ -216,10 +224,11 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveSection('projects')}
-              className="px-3.5 py-1.5 text-xs font-medium text-white bg-[#2563EB] hover:bg-[#3B82F6] rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="px-2.5 sm:px-3.5 py-1.5 text-xs font-medium text-white bg-[#2563EB] hover:bg-[#3B82F6] rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>New Project</span>
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">New Project</span>
+              <span className="sm:hidden">New</span>
             </button>
           </div>
         </header>
@@ -257,6 +266,27 @@ export default function App() {
                     onRefreshDashboard={() => void loadProjectsAndDashboard()}
                     selectedFilesFromWorkspace={selectedFilesForAi}
                     onClearSelectedFiles={() => setSelectedFilesForAi([])}
+                    onOpenWorkbench={() => setActiveSection('ai_workbench')}
+                  />
+                )}
+                {activeSection === 'multi_agent' && (
+                  <MultiAgentWorkbenchView
+                    project={activeProject}
+                    onRefreshDashboard={() => void loadProjectsAndDashboard()}
+                    onNavigate={setActiveSection}
+                  />
+                )}
+                {activeSection === 'dev_intelligence' && (
+                  <DevIntelligenceView
+                    project={activeProject}
+                    onRefreshDashboard={() => void loadProjectsAndDashboard()}
+                  />
+                )}
+                {activeSection === 'ai_workbench' && (
+                  <AiWorkbenchView
+                    project={activeProject}
+                    executionMode={dashboard?.executionPolicy.executionMode || 'local'}
+                    onRefreshDashboard={() => void loadProjectsAndDashboard()}
                   />
                 )}
                 {activeSection === 'workspace' && (
@@ -291,12 +321,14 @@ export default function App() {
                   <TasksView
                     project={activeProject}
                     onRefreshDashboard={() => void loadProjectsAndDashboard()}
+                    onOpenWorkbench={() => setActiveSection('ai_workbench')}
                   />
                 )}
                 {activeSection === 'terminal' && (
                   <TerminalView
                     project={activeProject}
                     onRefreshDashboard={() => void loadProjectsAndDashboard()}
+                    onOpenWorkbench={() => setActiveSection('ai_workbench')}
                   />
                 )}
                 {activeSection === 'backups' && (

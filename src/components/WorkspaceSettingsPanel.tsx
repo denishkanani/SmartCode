@@ -111,27 +111,10 @@ export function WorkspaceSettingsPanel({
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
-          <label htmlFor="ws-default-provider" className="block text-xs text-slate-300 mb-1.5">
-            Default AI Provider
-          </label>
-          <select
-            id="ws-default-provider"
-            value={settings.defaultProvider}
-            onChange={(e) =>
-              setSettings({
-                ...settings,
-                defaultProvider:
-                  e.target.value === 'openai_codex' || e.target.value === 'openai_api'
-                    ? e.target.value
-                    : 'gemini',
-              })
-            }
-            className="w-full px-3 py-2 text-xs bg-[#0B0F17] border border-slate-700/80 rounded-lg text-white"
-          >
-            <option value="gemini">Google Gemini (Built-in AI Engine)</option>
-            <option value="openai_codex">OpenAI Codex CLI (ChatGPT OAuth)</option>
-            <option value="openai_api">OpenAI API (Server API Key)</option>
-          </select>
+          <span className="block text-xs text-slate-300 mb-1.5">Execution Engine</span>
+          <div className="w-full px-3 py-2 text-xs bg-[#0B0F17] border border-slate-700/80 rounded-lg text-emerald-300 font-medium">
+            Local Multi-Agent Engine (Zero-API)
+          </div>
         </div>
 
         <div>

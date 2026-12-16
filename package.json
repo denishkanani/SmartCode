@@ -20,7 +20,6 @@
     "electron:package:win": "npx electron-builder --win nsis --x64"
   },
   "dependencies": {
-    "@google/genai": "^3.9.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/cookie-parser": "^1.4.10",
     "@types/ws": "^8.18.2",

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   Send,
   ShieldAlert,
-  ShieldCheck,
   Check,
   X,
   FileCode2,
@@ -20,6 +19,7 @@ import {
   FileText,
   ArrowRight,
   PanelLeft,
+  Sparkles,
 } from 'lucide-react';
 import { apiRequest, formatRelativeTime } from '../lib/api';
 import { streamSseEndpoint, type SseConnectionState } from '../lib/sse';
@@ -27,7 +27,6 @@ import { MultiChatSidebar } from './MultiChatSidebar';
 import type {
   AgentRunRecord,
   AgentRunState,
-  AiProviderId,
   AiSessionRecord,
   ApprovalRecord,
   ConversationSummaryRecord,
@@ -50,6 +49,7 @@ interface AssistantViewProps {
   onRefreshDashboard: () => void;
   selectedFilesFromWorkspace?: string[];
   onClearSelectedFiles?: () => void;
+  onOpenWorkbench?: () => void;
 }
 
 interface RetrievedContextPreview {
@@ -86,6 +86,7 @@ export function AssistantView({
   onRefreshDashboard,
   selectedFilesFromWorkspace = [],
   onClearSelectedFiles,
+  onOpenWorkbench,
 }: AssistantViewProps) {
   const [sessions, setSessions] = useState<AiSessionRecord[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string>('');
@@ -103,7 +104,7 @@ export function AssistantView({
 
   const [prompt, setPrompt] = useState('');
   const [lastSubmittedPrompt, setLastSubmittedPrompt] = useState('');
-  const [provider, setProvider] = useState<AiProviderId>('gemini');
+  const provider = 'gemini' as const;
   const [applyChanges, setApplyChanges] = useState(true);
   const [stageChanges, setStageChanges] = useState(true);
   const [runVerification, setRunVerification] = useState(true);
@@ -685,19 +686,16 @@ export function AssistantView({
                   ))}
                 </select>
 
-                <label htmlFor="assistant-provider" className="sr-only">
-                  AI Coding Provider
-                </label>
-                <select
-                  id="assistant-provider"
-                  value={provider}
-                  onChange={(e) => setProvider(e.target.value as AiProviderId)}
-                  className="px-2.5 py-1.5 text-xs bg-[#0B0F17] border border-slate-700/80 rounded-lg text-slate-200 focus:outline-none focus:border-[#3B82F6]"
-                >
-                  <option value="gemini">Google Gemini (Built-in Engine)</option>
-                  <option value="openai_codex">OpenAI Codex CLI (ChatGPT OAuth)</option>
-                  <option value="openai_api">OpenAI API (Server API Key)</option>
-                </select>
+                {onOpenWorkbench && (
+                  <button
+                    type="button"
+                    onClick={onOpenWorkbench}
+                    className="px-2.5 py-1.5 text-xs font-medium text-slate-200 bg-[#0B0F17] hover:bg-slate-800 border border-slate-700/80 rounded-lg flex items-center gap-1.5 whitespace-nowrap"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-[#3B82F6]" />
+                    <span>AI Workbench</span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -810,7 +808,7 @@ export function AssistantView({
                     ? 'Conversation is approaching context limits. Generate a structured summary and continue in a linked session to keep prompts compact. '
                     : ''}
                   {sessionHealth?.limitDisclaimer ||
-                    'Continuing in a new session preserves local project memory and structured context handoff; it does not reset external Codex or API usage limits.'}
+                    'Continuing in a new session preserves local project memory and structured context handoff in SQLite.'}
                 </div>
 
                 {continuationNotice && (
@@ -831,57 +829,35 @@ export function AssistantView({
               </div>
             )}
 
-          {/* Strict Local-First Policy & Data Transmission Disclosure */}
+          {/* Strict Zero-API Local-First Policy Banner */}
           {executionPolicy && (
-            <div
-              className={`p-3.5 rounded-xl border text-xs ${
-                executionPolicy.executionMode === 'local'
-                  ? 'bg-emerald-950/20 border-emerald-800/50 text-emerald-200'
-                  : 'bg-amber-950/20 border-amber-800/50 text-amber-200'
-              }`}
-            >
+            <div className="p-3.5 rounded-xl border text-xs bg-emerald-950/20 border-emerald-800/50 text-emerald-200">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start gap-2.5 min-w-0">
-                  {executionPolicy.executionMode === 'local' ? (
-                    <Lock className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" />
-                  ) : (
-                    <ShieldCheck className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
-                  )}
+                  <Lock className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" />
                   <div className="min-w-0">
                     <div className="font-semibold">
-                      {executionPolicy.executionMode === 'local'
-                        ? 'LOCAL MODE Active — External AI Code Transmission Blocked'
-                        : 'CLOUD AI MODE Authorized — External Provider Disclosure'}
+                      Zero-API Local-First Mode Active — External AI APIs Disabled
                     </div>
                     <p className="mt-0.5 text-[11px] opacity-85 leading-relaxed">
                       {disclosure
-                        ? `${disclosure.policyNote} Destination: ${disclosure.destinationHost}. Files in context: ${
+                        ? `Files in local context: ${
                             disclosure.filesIncluded.map((f) => f.path).join(', ') || 'none'
-                          } (~${disclosure.estimatedTokens} tokens; ${disclosure.excludedSecretFilesCount ?? 0} secret file(s) excluded).`
-                        : 'Project files remain on your computer and are never uploaded to SmartCode servers.'}
+                          } (~${disclosure.estimatedTokens} tokens; ${disclosure.excludedSecretFilesCount ?? 0} secret file(s) excluded). For manual ChatGPT Free reasoning, use Multi-Agent Studio.`
+                        : 'Project files remain on your computer and zero external AI APIs are called.'}
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  disabled={updatingMode}
-                  onClick={() =>
-                    void handleToggleExecutionMode(
-                      executionPolicy.executionMode === 'local' ? 'cloud_ai' : 'local',
-                    )
-                  }
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
-                    executionPolicy.executionMode === 'local'
-                      ? 'bg-[#2563EB] hover:bg-[#3B82F6] text-white'
-                      : 'bg-slate-800 hover:bg-slate-700 text-slate-100'
-                  }`}
-                >
-                  {updatingMode
-                    ? 'Updating...'
-                    : executionPolicy.executionMode === 'local'
-                      ? 'Authorize Cloud AI Mode'
-                      : 'Switch to Local Mode'}
-                </button>
+                {executionPolicy.executionMode !== 'local' && (
+                  <button
+                    type="button"
+                    disabled={updatingMode}
+                    onClick={() => void handleToggleExecutionMode('local')}
+                    className="px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 bg-slate-800 hover:bg-slate-700 text-slate-100"
+                  >
+                    {updatingMode ? 'Updating...' : 'Enforce Local Mode'}
+                  </button>
+                )}
               </div>
             </div>
           )}

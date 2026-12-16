@@ -1,75 +1,34 @@
-import { getCodexDetailedStatus } from './codex.ts';
-import { getExecutionPolicy, nowIso } from './db.ts';
-import { getGitHubSession, getRedirectUri } from './oauthHelpers.ts';
-import { listProviderDescriptors } from './providers.ts';
 import { getVSCodeBridgeStatus } from './vscodeBridge.ts';
+import { getGitHubSession, getRedirectUri } from './oauthHelpers.ts';
 import type { IntegrationStatus } from '../src/types/smartcode.ts';
 
 export function buildIntegrationStatuses(githubSessionCookie?: string): IntegrationStatus[] {
-  const codex = getCodexDetailedStatus();
-  const providers = listProviderDescriptors();
-  const openAiApi = providers.find((p) => p.id === 'openai_api');
-  const gemini = providers.find((p) => p.id === 'gemini');
-  const policy = getExecutionPolicy();
   const vscode = getVSCodeBridgeStatus();
   const ghSession = getGitHubSession(githubSessionCookie);
   const ghConfigured = Boolean(
     process.env['GITHUB_CLIENT_ID']?.trim() && process.env['GITHUB_CLIENT_SECRET']?.trim(),
   );
-  const ts = nowIso();
+  const ts = new Date().toISOString();
 
-  // Provider 1: Official OpenAI Codex CLI (ChatGPT OAuth — strictly distinct from API key)
-  const codexStatus: IntegrationStatus = codex.chatGptOAuthAuthenticated
-    ? {
-        provider: 'openai_codex',
-        name: 'OpenAI Codex CLI (ChatGPT OAuth)',
-        status: 'connected',
-        accountLabel: `Codex CLI ${codex.cliVersion || ''}`.trim(),
-        details:
-          policy.executionMode === 'local'
-            ? 'Authenticated via official ChatGPT OAuth (`codex login`). Paused while LOCAL MODE is active.'
-            : 'Authenticated via official ChatGPT OAuth (`codex login`) and operational for CLOUD AI MODE.',
-        updatedAt: ts,
-      }
-    : {
-        provider: 'openai_codex',
-        name: 'OpenAI Codex CLI (ChatGPT OAuth)',
-        status:
-          codex.authState === 'expired' || codex.authState === 'revoked' || codex.authState === 'invalid'
-            ? 'error'
-            : codex.cliInstalled
-              ? 'disconnected'
-              : 'unconfigured',
-        accountLabel: codex.cliVersion ? `CLI ${codex.cliVersion} (${codex.authState})` : null,
-        details: codex.cliInstalled
-          ? codex.chatGptOAuthStatusText
-          : 'Official Codex CLI not installed on this host. SmartCode never simulates ChatGPT login or collects ChatGPT passwords.',
-        requiresSetup: codex.setupInstructions,
-        updatedAt: ts,
-      };
+  const localAgentsStatus: IntegrationStatus = {
+    provider: 'local_agents',
+    name: 'Local Multi-Agent Engine',
+    status: 'ready',
+    accountLabel: '5 Deterministic Agents',
+    details:
+      'Architect, Developer, Tester, Security Auditor, and Code Reviewer run 100% locally with zero external AI API calls.',
+    updatedAt: ts,
+  };
 
-  // Provider 2: Official OpenAI API (Server-side API Key — separate billing from ChatGPT)
-  const openAiApiStatus: IntegrationStatus = openAiApi?.configured
-    ? {
-        provider: 'openai_api',
-        name: 'OpenAI API (API Key)',
-        status: 'ready',
-        accountLabel: `${openAiApi.model} (server-side)`,
-        details:
-          policy.executionMode === 'local'
-            ? 'Server-side OPENAI_API_KEY configured (separate API billing). Blocked while LOCAL MODE is active.'
-            : 'Authorized in CLOUD AI MODE via official OpenAI Responses API (separate API billing).',
-        updatedAt: ts,
-      }
-    : {
-        provider: 'openai_api',
-        name: 'OpenAI API (API Key)',
-        status: 'unconfigured',
-        accountLabel: null,
-        details: 'OPENAI_API_KEY is not configured in server secrets (separate API billing from ChatGPT).',
-        requiresSetup: openAiApi?.recoverySteps,
-        updatedAt: ts,
-      };
+  const chatGptManualStatus: IntegrationStatus = {
+    provider: 'chatgpt_manual',
+    name: 'ChatGPT Free Manual Bridge',
+    status: 'ready',
+    accountLabel: 'Browser Copy/Paste Only',
+    details:
+      'Optional manual prompt export and untrusted response diff import for ChatGPT Free. Zero API keys, cookies, or browser automation.',
+    updatedAt: ts,
+  };
 
   const vscodeStatus: IntegrationStatus = vscode.extensionConnected
     ? {
@@ -123,27 +82,5 @@ export function buildIntegrationStatuses(githubSessionCookie?: string): Integrat
         updatedAt: ts,
       };
 
-  // Provider 3: Google Gemini
-  const geminiStatus: IntegrationStatus = gemini?.configured
-    ? {
-        provider: 'gemini',
-        name: 'Built-in AI Engine (Gemini)',
-        status: 'ready',
-        accountLabel: `${gemini.model} (server-side)`,
-        details:
-          policy.executionMode === 'local'
-            ? 'Server key available, but external calls are blocked while LOCAL MODE is active.'
-            : 'Authorized in CLOUD AI MODE for autonomous planning, code edits, and verification.',
-        updatedAt: ts,
-      }
-    : {
-        provider: 'gemini',
-        name: 'Built-in AI Engine (Gemini)',
-        status: 'unconfigured',
-        accountLabel: null,
-        details: 'GEMINI_API_KEY is not configured in server secrets.',
-        updatedAt: ts,
-      };
-
-  return [codexStatus, openAiApiStatus, geminiStatus, vscodeStatus, githubStatus];
+  return [localAgentsStatus, chatGptManualStatus, vscodeStatus, githubStatus];
 }

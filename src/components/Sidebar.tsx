@@ -13,6 +13,9 @@ import {
   Settings,
   LogOut,
   X,
+  Sparkles,
+  Network,
+  Activity,
 } from 'lucide-react';
 import type { NavSection, ProjectRecord, SmartCodeUser } from '../types/smartcode';
 
@@ -33,6 +36,9 @@ const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: typeof LayoutDashb
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'projects', label: 'My Projects', icon: FolderKanban },
   { id: 'assistant', label: 'AI Coding Assistant', icon: Bot },
+  { id: 'multi_agent', label: 'Multi-Agent Studio', icon: Network },
+  { id: 'dev_intelligence', label: 'Dev Intelligence', icon: Activity },
+  { id: 'ai_workbench', label: 'AI Workbench', icon: Sparkles },
   { id: 'workspace', label: 'VS Code Workspace', icon: Code2 },
   { id: 'sessions', label: 'AI Sessions', icon: MessagesSquare },
   { id: 'memory', label: 'Project Memory', icon: BrainCircuit },

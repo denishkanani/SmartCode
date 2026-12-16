@@ -92,16 +92,8 @@ export function DashboardView({ summary, loading, onNavigate }: DashboardViewPro
                 {summary.projectsCount === 1 ? '' : 's'}
               </span>
               <span aria-hidden="true">·</span>
-              <span
-                className={
-                  summary.executionPolicy.executionMode === 'local'
-                    ? 'text-emerald-400 font-medium'
-                    : 'text-amber-400 font-medium'
-                }
-              >
-                {summary.executionPolicy.executionMode === 'local'
-                  ? 'LOCAL MODE (No external source upload)'
-                  : 'CLOUD AI MODE (Explicitly authorized)'}
+              <span className="text-emerald-400 font-medium">
+                LOCAL MODE (Zero-API Policy Active)
               </span>
             </div>
             <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">

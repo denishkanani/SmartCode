@@ -1,4 +1,3 @@
-import { GoogleGenAI, Type } from '@google/genai';
 import {
   getCodexDetailedStatus,
   invokeCodexCliPlanner,
@@ -347,17 +346,25 @@ export class OpenAIApiAdapter implements AiProviderAdapter {
   readonly id: AiProviderId = 'openai_api';
   readonly name = 'OpenAI API (Server API Key)';
 
+  private isLoopbackUrl(url: string): boolean {
+    try {
+      const parsed = new URL(url);
+      return parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost';
+    } catch {
+      return false;
+    }
+  }
+
   private getApiKey(): string | null {
+    const baseUrl = this.getBaseUrl();
+    if (!this.isLoopbackUrl(baseUrl)) return null;
     const key = process.env['OPENAI_API_KEY']?.trim();
     if (!key || key === 'MY_OPENAI_API_KEY') return null;
     return key;
   }
 
   private getBaseUrl(): string {
-    return (process.env['OPENAI_API_BASE_URL']?.trim() || 'https://api.openai.com/v1').replace(
-      /\/+$/,
-      '',
-    );
+    return (process.env['OPENAI_API_BASE_URL']?.trim() || '').replace(/\/+$/, '');
   }
 
   private getModel(override?: string): string {
@@ -377,7 +384,7 @@ export class OpenAIApiAdapter implements AiProviderAdapter {
     return {
       id: this.id,
       name: this.name,
-      authMethodLabel: 'Server-side OPENAI_API_KEY',
+      authMethodLabel: 'Disabled (Zero-API Policy)',
       configured,
       authenticated: configured,
       operational: configured,
@@ -386,9 +393,9 @@ export class OpenAIApiAdapter implements AiProviderAdapter {
       supportsSessionContinuity: true,
       supportsCancellation: true,
       maxContextTokens: 128_000,
-      statusLabel: configured ? 'API Key Configured' : 'Unconfigured (OPENAI_API_KEY missing)',
+      statusLabel: configured ? 'Loopback Test Harness Configured' : 'Disabled (Zero-API Policy)',
       billingDisclosure:
-        'OpenAI API uses pay-per-token API billing via server-side OPENAI_API_KEY. This is separate from ChatGPT Plus/Pro/Team subscriptions.',
+        'External OpenAI API endpoints are disabled under SmartCode Phase 10 Zero-API Policy. Use local agents or Manual ChatGPT Free copy/paste.',
       lastVerifiedAt: tele.lastVerifiedAt,
       lastRequestSucceeded: tele.lastRequestSucceeded,
       lastRequestAt: tele.lastRequestAt,
@@ -396,24 +403,24 @@ export class OpenAIApiAdapter implements AiProviderAdapter {
       recoverySteps: configured
         ? []
         : [
-            'Set OPENAI_API_KEY in server environment secrets (never enter API keys in the browser UI).',
-            'Or authenticate OpenAI Codex CLI via `codex login` to use your ChatGPT account.',
+            'Use the Manual ChatGPT Free Bridge in Multi-Agent Studio for external reasoning with zero API keys.',
           ],
     };
   }
 
   async verifyConnection(): Promise<ProviderDescriptor> {
     const apiKey = this.getApiKey();
+    const baseUrl = this.getBaseUrl();
     const now = new Date().toISOString();
     telemetryByProvider.openai_api.lastVerifiedAt = now;
 
-    if (!apiKey) {
+    if (!apiKey || !this.isLoopbackUrl(baseUrl)) {
       return this.getDescriptor();
     }
 
     const { signal, cleanup } = createLinkedTimeoutSignal(undefined, 8000);
     try {
-      const resp = await fetch(`${this.getBaseUrl()}/models`, {
+      const resp = await fetch(`${baseUrl}/models`, {
         method: 'GET',
         signal,
         headers: {
@@ -462,16 +469,17 @@ export class OpenAIApiAdapter implements AiProviderAdapter {
   }
 
   async executePlan(request: ProviderPlanRequest): Promise<ProviderPlanResponse> {
+    const baseUrl = this.getBaseUrl();
     const apiKey = this.getApiKey();
-    if (!apiKey) {
+    if (!apiKey || !this.isLoopbackUrl(baseUrl)) {
       const err = new ProviderError({
-        code: 'INVALID_API_KEY',
+        code: 'PROVIDER_UNAVAILABLE',
         provider: this.id,
-        message: 'OPENAI_API_KEY is not configured in server environment secrets.',
+        message:
+          'External OpenAI API is disabled under SmartCode Phase 10 Zero-API Policy. Use local deterministic agents or Manual ChatGPT Free copy/paste.',
         retryable: false,
         recoverySteps: [
-          'Configure OPENAI_API_KEY in server environment secrets.',
-          'Or switch to OpenAI Codex CLI (`codex login`) or Built-in Gemini.',
+          'Open Multi-Agent Studio -> ChatGPT Manual Bridge to export a structured prompt and import responses manually.',
         ],
       });
       recordProviderRequestOutcome(this.id, false, err.message);
@@ -479,7 +487,6 @@ export class OpenAIApiAdapter implements AiProviderAdapter {
     }
 
     const model = this.getModel(request.model);
-    const baseUrl = this.getBaseUrl();
 
     try {
       const result = await withRetryPolicy(
@@ -685,49 +692,42 @@ export class OpenAIApiAdapter implements AiProviderAdapter {
 }
 
 /**
- * Provider 3: Google Gemini (`@google/genai`, server-side `GEMINI_API_KEY`).
+ * Provider 3: Google Gemini — Decommissioned under SmartCode Phase 10 Zero-API Policy.
  */
 export class GeminiProviderAdapter implements AiProviderAdapter {
   readonly id: AiProviderId = 'gemini';
-  readonly name = 'Google Gemini (Built-in AI Engine)';
-
-  private getApiKey(): string | null {
-    const key = process.env['GEMINI_API_KEY']?.trim();
-    if (!key || key === 'MY_GEMINI_API_KEY') return null;
-    return key;
-  }
+  readonly name = 'Local Multi-Agent Engine (Zero-API Mode)';
 
   private getModel(override?: string): string {
-    return override?.trim() || process.env['GEMINI_MODEL']?.trim() || 'gemini-4-hydrogen';
+    return override?.trim() || 'local-deterministic-v1';
   }
 
   getDescriptor(): ProviderDescriptor {
-    const configured = Boolean(this.getApiKey());
     const tele = telemetryByProvider.gemini;
     const model = this.getModel();
 
     return {
       id: this.id,
       name: this.name,
-      authMethodLabel: 'Server-side GEMINI_API_KEY',
-      configured,
-      authenticated: configured,
-      operational: configured,
+      authMethodLabel: 'Disabled (Zero-API Policy)',
+      configured: false,
+      authenticated: false,
+      operational: false,
       model,
-      supportsStreaming: true,
+      supportsStreaming: false,
       supportsSessionContinuity: false,
       supportsCancellation: true,
       maxContextTokens: 256_000,
-      statusLabel: configured ? 'Ready (Server Key Configured)' : 'Unconfigured (GEMINI_API_KEY missing)',
+      statusLabel: 'Disabled (Zero-API Policy Active)',
       billingDisclosure:
-        'Google Gemini requests use server-side GEMINI_API_KEY under your configured Gemini API quota and billing.',
+        'External Gemini API is completely disabled under SmartCode Zero-API Policy. Zero external AI API calls or API keys are used.',
       lastVerifiedAt: tele.lastVerifiedAt,
       lastRequestSucceeded: tele.lastRequestSucceeded,
       lastRequestAt: tele.lastRequestAt,
       lastError: tele.lastError,
-      recoverySteps: configured
-        ? []
-        : ['Configure GEMINI_API_KEY in server environment secrets to enable the Built-in Gemini engine.'],
+      recoverySteps: [
+        'Use SmartCode Local Multi-Agent Studio or the Manual ChatGPT Free Bridge for zero-cost reasoning.',
+      ],
     };
   }
 
@@ -736,186 +736,19 @@ export class GeminiProviderAdapter implements AiProviderAdapter {
     return this.getDescriptor();
   }
 
-  async executePlan(request: ProviderPlanRequest): Promise<ProviderPlanResponse> {
-    const apiKey = this.getApiKey();
-    if (!apiKey) {
-      const err = new ProviderError({
-        code: 'INVALID_API_KEY',
-        provider: this.id,
-        message: 'Built-in Gemini AI provider is not configured (GEMINI_API_KEY unavailable).',
-        retryable: false,
-        recoverySteps: [
-          'Configure GEMINI_API_KEY in server environment secrets.',
-          'Or authenticate OpenAI Codex CLI via `codex login`.',
-        ],
-      });
-      recordProviderRequestOutcome(this.id, false, err.message);
-      throw err;
-    }
-
-    const model = this.getModel(request.model);
-
-    try {
-      const result = await withRetryPolicy(
-        async () => {
-          const startedAt = Date.now();
-          const { signal, didTimeout, cleanup } = createLinkedTimeoutSignal(
-            request.signal,
-            request.timeoutMs ?? 90_000,
-          );
-
-          try {
-            const ai = new GoogleGenAI({
-              apiKey,
-              httpOptions: {
-                headers: {
-                  'User-Agent': 'aistudio-build',
-                },
-              },
-            });
-
-            const stream = await ai.models.generateContentStream({
-              model,
-              contents: request.promptPayload,
-              config: {
-                abortSignal: signal,
-                systemInstruction: request.systemPrompt,
-                responseMimeType: 'application/json',
-                responseSchema: {
-                  type: Type.OBJECT,
-                  properties: {
-                    analysis: { type: Type.STRING },
-                    architectureNotes: { type: Type.STRING },
-                    tasks: {
-                      type: Type.ARRAY,
-                      items: {
-                        type: Type.OBJECT,
-                        properties: {
-                          title: { type: Type.STRING },
-                          description: { type: Type.STRING },
-                          priority: { type: Type.STRING },
-                        },
-                        required: ['title', 'description', 'priority'],
-                      },
-                    },
-                    fileOperations: {
-                      type: Type.ARRAY,
-                      items: {
-                        type: Type.OBJECT,
-                        properties: {
-                          action: { type: Type.STRING },
-                          path: { type: Type.STRING },
-                          content: { type: Type.STRING },
-                          reason: { type: Type.STRING },
-                        },
-                        required: ['action', 'path', 'reason'],
-                      },
-                    },
-                    verificationCommand: { type: Type.STRING },
-                    sessionSummary: { type: Type.STRING },
-                  },
-                  required: ['analysis', 'architectureNotes', 'tasks', 'fileOperations', 'sessionSummary'],
-                },
-              },
-            });
-
-            let rawText = '';
-            let inputTokens: number | undefined;
-            let outputTokens: number | undefined;
-            let totalTokens: number | undefined;
-
-            for await (const chunk of stream) {
-              if (signal.aborted) {
-                throw new Error(didTimeout() ? 'Request timed out' : 'AI run cancelled by user.');
-              }
-              const delta = chunk.text ?? '';
-              if (delta) {
-                rawText += delta;
-                request.onAiChunk?.(delta);
-              }
-              const meta = (chunk as { usageMetadata?: Record<string, unknown> }).usageMetadata;
-              if (meta) {
-                if (typeof meta['promptTokenCount'] === 'number') {
-                  inputTokens = meta['promptTokenCount'];
-                }
-                if (typeof meta['candidatesTokenCount'] === 'number') {
-                  outputTokens = meta['candidatesTokenCount'];
-                }
-                if (typeof meta['totalTokenCount'] === 'number') {
-                  totalTokens = meta['totalTokenCount'];
-                }
-              }
-            }
-
-            const plan = parseAgentPlanJson(rawText, this.id);
-            const usage: ProviderUsageMetadata = {
-              provider: this.id,
-              model,
-              inputTokens,
-              outputTokens,
-              totalTokens:
-                totalTokens ??
-                (inputTokens !== undefined && outputTokens !== undefined
-                  ? inputTokens + outputTokens
-                  : undefined),
-              durationMs: Date.now() - startedAt,
-            };
-
-            return {
-              plan,
-              provider: this.id,
-              model,
-              providerThreadId: null,
-              usage,
-            };
-          } catch (err) {
-            if (didTimeout()) {
-              throw new ProviderError({
-                code: 'NETWORK_TIMEOUT',
-                provider: this.id,
-                message: `Gemini request timed out after ${Math.round((request.timeoutMs ?? 90_000) / 1000)}s.`,
-                retryable: true,
-                recoverySteps: ['Retry the request or reduce selected context files.'],
-                cause: err,
-              });
-            }
-            if (request.signal?.aborted) {
-              throw new ProviderError({
-                code: 'CANCELLED',
-                provider: this.id,
-                message: 'AI execution was cancelled by the user.',
-                retryable: false,
-                cause: err,
-              });
-            }
-            throw classifyProviderError(this.id, err);
-          } finally {
-            cleanup();
-          }
-        },
-        {
-          provider: this.id,
-          maxRetries: request.maxRetries ?? 2,
-          baseDelayMs: request.retryBaseDelayMs ?? 750,
-          signal: request.signal,
-          onRetry: ({ attempt, delayMs, error }) => {
-            request.onRetry?.({
-              attempt,
-              delayMs,
-              code: error.code,
-              message: error.message,
-            });
-          },
-        },
-      );
-
-      recordProviderRequestOutcome(this.id, true);
-      return result;
-    } catch (err) {
-      const classified = classifyProviderError(this.id, err);
-      recordProviderRequestOutcome(this.id, false, classified.message);
-      throw classified;
-    }
+  async executePlan(): Promise<ProviderPlanResponse> {
+    const err = new ProviderError({
+      code: 'PROVIDER_UNAVAILABLE',
+      provider: this.id,
+      message:
+        'External Gemini API is disabled under SmartCode Phase 10 Zero-API Policy. Use local multi-agent workflows or Manual ChatGPT Free copy/paste.',
+      retryable: false,
+      recoverySteps: [
+        'Run local deterministic agents or open ChatGPT Manual Bridge in Multi-Agent Studio.',
+      ],
+    });
+    recordProviderRequestOutcome(this.id, false, err.message);
+    throw err;
   }
 }
 

@@ -74,15 +74,14 @@ export interface CodexProviderDetection {
 
 export function detectAiProviders(): CodexProviderDetection {
   const codex = getCodexDetailedStatus();
-  const geminiKey = process.env['GEMINI_API_KEY']?.trim();
 
   return {
     codex,
     codexCliInstalled: codex.cliInstalled,
     codexCliAuthenticated: codex.chatGptOAuthAuthenticated,
     codexCliVersion: codex.cliVersion,
-    openAiApiConfigured: codex.apiKeyConfigured,
-    geminiApiConfigured: Boolean(geminiKey && geminiKey !== 'MY_GEMINI_API_KEY'),
+    openAiApiConfigured: false,
+    geminiApiConfigured: false,
   };
 }
 
@@ -426,11 +425,7 @@ export function buildTransmissionDisclosure(
   }
 
   const destinationHost =
-    provider === 'openai_codex'
-      ? 'api.openai.com (Official OpenAI Codex CLI / ChatGPT OAuth)'
-      : provider === 'openai_api'
-        ? 'api.openai.com (Official OpenAI API via OPENAI_API_KEY)'
-        : 'generativelanguage.googleapis.com (Google Gemini API)';
+    'Local-First Mode Only (External AI APIs disabled; manual ChatGPT Free copy/paste via Multi-Agent Studio)';
 
   return {
     executionMode: policy.executionMode,
@@ -450,8 +445,8 @@ export function buildTransmissionDisclosure(
     billingNote: descriptor.billingDisclosure,
     policyNote:
       policy.executionMode === 'local'
-        ? 'LOCAL MODE is active. No project files or source code will be sent to any external AI provider until you explicitly switch to CLOUD AI MODE and authorize transmission.'
-        : 'CLOUD AI MODE is authorized. Only the listed workspace file excerpts, structured project context summary, retrieved project memory, and your prompt are sent directly to the selected provider. Sensitive files (.env, private keys) are automatically excluded.',
+        ? 'LOCAL MODE is active. No project files or source code leave your computer. Use Local Multi-Agent Studio or manual ChatGPT Free copy/paste when reasoning assistance is needed.'
+        : 'Zero-API Policy enforced: external AI API keys and Codex CLI runtime calls are decommissioned. Only manual ChatGPT Free copy/paste prompt export is available.',
   };
 }
 

@@ -790,3 +790,161 @@ export function queryRelatedKnowledge(
     },
   };
 }
+
+/**
+ * Integrates Phase 9 Codebase Intelligence (API routes, DB models, exported symbols,
+ * and internal file-import edges) into the project's SQLite Knowledge Graph.
+ */
+export function syncCodebaseIntelligenceToKnowledgeGraph(
+  projectId: string,
+  intelligence: {
+    apiRoutes: Array<{ method: string; path: string; filePath: string; line: number; framework: string }>;
+    databaseModels: Array<{ name: string; kind: string; filePath: string; line: number }>;
+    databaseRelations?: Array<{ fromTable: string; toTable: string; filePath: string; line: number; kind: string }>;
+    symbols: Array<{ name: string; kind: string; filePath: string; line: number; exported: boolean }>;
+    dependencies: Array<{ fromFile: string; resolvedFile: string | null; kind: string }>;
+  },
+): { nodeCount: number; edgeCount: number } {
+  const project = getProjectById(projectId);
+  if (!project) throw new Error('Project not found');
+
+  const baseSync = syncProjectKnowledgeGraph(projectId);
+  const projectNode = upsertKnowledgeNode({
+    projectId,
+    nodeType: 'project',
+    label: project.name,
+    externalRef: project.id,
+    summary: project.description,
+  });
+
+  const fileCache = new Map<string, KnowledgeNodeRecord>();
+  const ensureFile = (relPath: string): KnowledgeNodeRecord | null => {
+    const clean = relPath.replace(/\\/g, '/').replace(/^\/+/, '');
+    if (!clean || isSensitiveSecretFile(clean)) return null;
+    const hit = fileCache.get(clean);
+    if (hit) return hit;
+    const node = upsertKnowledgeNode({
+      projectId,
+      nodeType: isTestFilePath(clean) ? 'test' : 'file',
+      label: clean,
+      externalRef: clean,
+      summary: 'Codebase intelligence indexed file',
+    });
+    fileCache.set(clean, node);
+    return node;
+  };
+
+  for (const route of intelligence.apiRoutes.slice(0, 60)) {
+    const routeNode = upsertKnowledgeNode({
+      projectId,
+      nodeType: 'route',
+      label: `${route.method} ${route.path}`,
+      externalRef: `route:${route.method}:${route.path}`,
+      summary: `${route.framework} route in ${route.filePath}:${route.line}`,
+      metadata: { filePath: route.filePath, line: route.line, framework: route.framework },
+    });
+    upsertKnowledgeEdge({
+      projectId,
+      fromNodeId: projectNode.id,
+      toNodeId: routeNode.id,
+      relation: 'exposes_route',
+    });
+    const fn = ensureFile(route.filePath);
+    if (fn) {
+      upsertKnowledgeEdge({
+        projectId,
+        fromNodeId: fn.id,
+        toNodeId: routeNode.id,
+        relation: 'defines_route',
+      });
+    }
+  }
+
+  const modelNodeByName = new Map<string, KnowledgeNodeRecord>();
+  for (const model of intelligence.databaseModels.slice(0, 40)) {
+    const modelNode = upsertKnowledgeNode({
+      projectId,
+      nodeType: 'model',
+      label: model.name,
+      externalRef: `model:${model.kind}:${model.name}`,
+      summary: `${model.kind} defined in ${model.filePath}:${model.line}`,
+      metadata: { filePath: model.filePath, line: model.line, kind: model.kind },
+    });
+    modelNodeByName.set(model.name, modelNode);
+    upsertKnowledgeEdge({
+      projectId,
+      fromNodeId: projectNode.id,
+      toNodeId: modelNode.id,
+      relation: 'defines_model',
+    });
+    const fn = ensureFile(model.filePath);
+    if (fn) {
+      upsertKnowledgeEdge({
+        projectId,
+        fromNodeId: fn.id,
+        toNodeId: modelNode.id,
+        relation: 'defines_model',
+      });
+    }
+  }
+
+  for (const rel of (intelligence.databaseRelations || []).slice(0, 60)) {
+    const fromModel = modelNodeByName.get(rel.fromTable);
+    const toModel = modelNodeByName.get(rel.toTable);
+    if (fromModel && toModel && fromModel.id !== toModel.id) {
+      upsertKnowledgeEdge({
+        projectId,
+        fromNodeId: fromModel.id,
+        toNodeId: toModel.id,
+        relation: 'references_model',
+        metadata: { kind: rel.kind, filePath: rel.filePath, line: rel.line },
+      });
+    }
+  }
+
+  for (const sym of intelligence.symbols.filter((s) => s.exported).slice(0, 50)) {
+    const symNode = upsertKnowledgeNode({
+      projectId,
+      nodeType: 'symbol',
+      label: `${sym.name} (${sym.kind})`,
+      externalRef: `symbol:${sym.filePath}:${sym.name}`,
+      summary: `Exported ${sym.kind} at ${sym.filePath}:${sym.line}`,
+      metadata: { filePath: sym.filePath, line: sym.line, kind: sym.kind },
+    });
+    const fn = ensureFile(sym.filePath);
+    if (fn) {
+      upsertKnowledgeEdge({
+        projectId,
+        fromNodeId: fn.id,
+        toNodeId: symNode.id,
+        relation: 'defines_symbol',
+      });
+    }
+  }
+
+  for (const dep of intelligence.dependencies.filter((d) => d.kind === 'internal' && d.resolvedFile).slice(0, 120)) {
+    const fromNode = ensureFile(dep.fromFile);
+    const toNode = dep.resolvedFile ? ensureFile(dep.resolvedFile) : null;
+    if (fromNode && toNode && fromNode.id !== toNode.id) {
+      upsertKnowledgeEdge({
+        projectId,
+        fromNodeId: fromNode.id,
+        toNodeId: toNode.id,
+        relation: 'imports_file',
+      });
+    }
+  }
+
+  const db = getDb();
+  const nc = db
+    .prepare('SELECT COUNT(*) AS cnt FROM knowledge_nodes WHERE project_id = ?')
+    .get(projectId) as Record<string, unknown>;
+  const ec = db
+    .prepare('SELECT COUNT(*) AS cnt FROM knowledge_edges WHERE project_id = ?')
+    .get(projectId) as Record<string, unknown>;
+
+  return {
+    nodeCount: Number(nc?.['cnt'] ?? baseSync.nodeCount),
+    edgeCount: Number(ec?.['cnt'] ?? baseSync.edgeCount),
+  };
+}

@@ -72,10 +72,9 @@ export function AuthScreen({ hasUsers, onAuthenticated }: AuthScreenProps) {
             <div className="flex items-start gap-3">
               <ShieldCheck className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
               <div>
-                <div className="font-medium text-slate-200">Official Provider Authentication</div>
+                <div className="font-medium text-slate-200">Zero-API Local-First Security</div>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Supports official OpenAI Codex CLI, GitHub OAuth 2.0, and local VS Code IPC.
-                  Never scrapes sessions or stores third-party passwords.
+                  Runs local specialized agents with zero external AI APIs, optional Manual ChatGPT Free copy/paste, GitHub OAuth 2.0, and local VS Code IPC.
                 </p>
               </div>
             </div>
@@ -220,8 +219,8 @@ export function AuthScreen({ hasUsers, onAuthenticated }: AuthScreenProps) {
 
           <p className="mt-6 text-xs text-slate-500 leading-relaxed">
             Session tokens are kept strictly in application memory and verified server-side.
-            Third-party integrations (GitHub OAuth, OpenAI Codex, VS Code) are configured inside
-            Settings after sign-in.
+            GitHub OAuth, VS Code bridge, and Multi-Agent Studio tools are configured inside the
+            workspace after sign-in with zero paid AI API dependencies.
           </p>
         </div>
       </div>
