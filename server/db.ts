@@ -73,6 +73,13 @@ import type {
   RefactoringProposalRecord,
   RefactoringProposalStatus,
   RegressionReportRecord,
+  ExtensionPermission,
+  IdeEditorTab,
+  IdeLayoutPreferences,
+  IdeWorkspaceStateRecord,
+  KeyboardShortcutBinding,
+  LocalExtensionManifest,
+  LocalExtensionRecord,
 } from '../src/types/smartcode.ts';
 
 export function getDataDir(): string {
@@ -933,6 +940,36 @@ function initSchema(db: DatabaseSync): void {
     );
     CREATE INDEX IF NOT EXISTS idx_health_snapshots_project
       ON health_snapshots(project_id, created_at DESC);
+
+    -- Phase 12: IDE Workspace State (favorites, recent opens, tabs) & Local Extensions Registry
+    CREATE TABLE IF NOT EXISTS ide_workspace_state (
+      project_id TEXT PRIMARY KEY,
+      favorites_json TEXT NOT NULL DEFAULT '[]',
+      recent_opens_json TEXT NOT NULL DEFAULT '[]',
+      open_tabs_json TEXT NOT NULL DEFAULT '[]',
+      active_tab_path TEXT,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS local_extensions (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      version TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      author TEXT NOT NULL DEFAULT 'Local',
+      min_smartcode_version TEXT NOT NULL DEFAULT '1.0.0',
+      source_type TEXT NOT NULL DEFAULT 'local_package',
+      source_path TEXT NOT NULL DEFAULT '',
+      manifest_json TEXT NOT NULL,
+      permissions_json TEXT NOT NULL DEFAULT '[]',
+      settings_values_json TEXT NOT NULL DEFAULT '{}',
+      enabled INTEGER NOT NULL DEFAULT 1,
+      installed_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_local_extensions_updated
+      ON local_extensions(updated_at DESC);
   `);
 
   // Safe idempotent column migrations for existing Phase 1-5 SQLite databases
@@ -1027,6 +1064,17 @@ function initSchema(db: DatabaseSync): void {
   }
   if (!taskCols.includes('plan_id')) {
     db.exec('ALTER TABLE tasks ADD COLUMN plan_id TEXT');
+  }
+
+  // Phase 12 idempotent column migrations on terminal_sessions for terminal size metadata
+  const termSessCols = (
+    db.prepare('PRAGMA table_info(terminal_sessions)').all() as Array<Record<string, unknown>>
+  ).map((c) => String(c['name']));
+  if (!termSessCols.includes('cols')) {
+    db.exec('ALTER TABLE terminal_sessions ADD COLUMN cols INTEGER NOT NULL DEFAULT 120');
+  }
+  if (!termSessCols.includes('rows')) {
+    db.exec('ALTER TABLE terminal_sessions ADD COLUMN rows INTEGER NOT NULL DEFAULT 32');
   }
 
   db.exec(`
@@ -2149,6 +2197,8 @@ function mapTerminalSessionRow(row: Record<string, unknown>): TerminalSessionRec
         ? Number(row['last_exit_code'])
         : null,
     lastCommand: row['last_command'] ? String(row['last_command']) : null,
+    cols: row['cols'] !== null && row['cols'] !== undefined ? Number(row['cols']) : 120,
+    rows: row['rows'] !== null && row['rows'] !== undefined ? Number(row['rows']) : 32,
     createdAt: String(row['created_at']),
     updatedAt: String(row['updated_at']),
     closedAt: row['closed_at'] ? String(row['closed_at']) : null,
@@ -2214,7 +2264,7 @@ export function updateTerminalSessionRecord(
   patch: Partial<
     Pick<
       TerminalSessionRecord,
-      'title' | 'shell' | 'cwd' | 'status' | 'pid' | 'activeLogId' | 'lastExitCode' | 'lastCommand' | 'closedAt'
+      'title' | 'shell' | 'cwd' | 'status' | 'pid' | 'activeLogId' | 'lastExitCode' | 'lastCommand' | 'cols' | 'rows' | 'closedAt'
     >
   >,
 ): TerminalSessionRecord {
@@ -2229,7 +2279,7 @@ export function updateTerminalSessionRecord(
   db.prepare(
     `UPDATE terminal_sessions
      SET title = ?, shell = ?, cwd = ?, status = ?, pid = ?, active_log_id = ?,
-         last_exit_code = ?, last_command = ?, updated_at = ?, closed_at = ?
+         last_exit_code = ?, last_command = ?, cols = ?, rows = ?, updated_at = ?, closed_at = ?
      WHERE id = ?`,
   ).run(
     next.title,
@@ -2240,6 +2290,8 @@ export function updateTerminalSessionRecord(
     next.activeLogId,
     next.lastExitCode,
     next.lastCommand,
+    next.cols ?? 120,
+    next.rows ?? 32,
     next.updatedAt,
     next.closedAt,
     sessionId,
@@ -5163,4 +5215,332 @@ export function listHealthSnapshots(projectId: string, limit = 15): ProjectHealt
     .map((r) => safeJsonParse<ProjectHealthSnapshot | null>(r['snapshot_json'], null))
     .filter((item): item is ProjectHealthSnapshot => Boolean(item));
 }
+
+// --- Phase 12: IDE Workspace State, Layout, Shortcuts & Local Extensions ---
+
+export const DEFAULT_IDE_LAYOUT_PREFERENCES: IdeLayoutPreferences = {
+  sidebarWidth: 256,
+  explorerWidth: 280,
+  bottomPanelHeight: 240,
+  rightPanelWidth: 320,
+  showSidebar: true,
+  showExplorer: true,
+  showBottomPanel: false,
+  bottomPanelTab: 'terminal',
+  showRightPanel: false,
+  rightPanelTab: 'outline',
+  editorFocusMode: false,
+  fullscreenWorkspace: false,
+};
+
+export const DEFAULT_KEYBOARD_SHORTCUTS: KeyboardShortcutBinding[] = [
+  { commandId: 'command_palette', label: 'Open Command Palette', category: 'General', keys: 'Ctrl+Shift+P', defaultKeys: 'Ctrl+Shift+P' },
+  { commandId: 'quick_open', label: 'Quick Open File', category: 'Navigation', keys: 'Ctrl+P', defaultKeys: 'Ctrl+P' },
+  { commandId: 'workspace_search', label: 'Search Across Project', category: 'Search', keys: 'Ctrl+Shift+F', defaultKeys: 'Ctrl+Shift+F' },
+  { commandId: 'file_find', label: 'Find in Current File', category: 'Editor', keys: 'Ctrl+F', defaultKeys: 'Ctrl+F' },
+  { commandId: 'file_replace', label: 'Find & Replace in File', category: 'Editor', keys: 'Ctrl+H', defaultKeys: 'Ctrl+H' },
+  { commandId: 'save_file', label: 'Save Active File', category: 'Editor', keys: 'Ctrl+S', defaultKeys: 'Ctrl+S' },
+  { commandId: 'save_all', label: 'Save All Dirty Files', category: 'Editor', keys: 'Ctrl+Shift+S', defaultKeys: 'Ctrl+Shift+S' },
+  { commandId: 'toggle_terminal', label: 'Toggle Integrated Terminal', category: 'Layout', keys: 'Ctrl+`', defaultKeys: 'Ctrl+`' },
+  { commandId: 'toggle_sidebar', label: 'Toggle Primary Sidebar', category: 'Layout', keys: 'Ctrl+B', defaultKeys: 'Ctrl+B' },
+  { commandId: 'go_to_line', label: 'Go to Line', category: 'Navigation', keys: 'Ctrl+G', defaultKeys: 'Ctrl+G' },
+  { commandId: 'toggle_focus_mode', label: 'Toggle Editor Focus Mode', category: 'Layout', keys: 'Ctrl+Shift+M', defaultKeys: 'Ctrl+Shift+M' },
+];
+
+export function getIdeWorkspaceState(projectId: string): IdeWorkspaceStateRecord {
+  const row = getDb()
+    .prepare('SELECT * FROM ide_workspace_state WHERE project_id = ?')
+    .get(projectId) as Record<string, unknown> | undefined;
+  if (!row) {
+    return {
+      projectId,
+      favorites: [],
+      recentOpens: [],
+      openTabs: [],
+      activeTabPath: null,
+      updatedAt: nowIso(),
+    };
+  }
+  return {
+    projectId: String(row['project_id']),
+    favorites: safeJsonParse<string[]>(row['favorites_json'], []),
+    recentOpens: safeJsonParse<Array<{ path: string; openedAt: string }>>(row['recent_opens_json'], []),
+    openTabs: safeJsonParse<IdeEditorTab[]>(row['open_tabs_json'], []),
+    activeTabPath: row['active_tab_path'] ? String(row['active_tab_path']) : null,
+    updatedAt: String(row['updated_at']),
+  };
+}
+
+function saveIdeWorkspaceState(state: IdeWorkspaceStateRecord): IdeWorkspaceStateRecord {
+  const ts = nowIso();
+  const next: IdeWorkspaceStateRecord = { ...state, updatedAt: ts };
+  getDb()
+    .prepare(
+      `INSERT INTO ide_workspace_state
+        (project_id, favorites_json, recent_opens_json, open_tabs_json, active_tab_path, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(project_id) DO UPDATE SET
+         favorites_json = excluded.favorites_json,
+         recent_opens_json = excluded.recent_opens_json,
+         open_tabs_json = excluded.open_tabs_json,
+         active_tab_path = excluded.active_tab_path,
+         updated_at = excluded.updated_at`,
+    )
+    .run(
+      next.projectId,
+      JSON.stringify(next.favorites),
+      JSON.stringify(next.recentOpens),
+      JSON.stringify(next.openTabs),
+      next.activeTabPath,
+      next.updatedAt,
+    );
+  return next;
+}
+
+export function recordIdeRecentOpen(projectId: string, relPath: string): IdeWorkspaceStateRecord {
+  const clean = relPath.replace(/\\/g, '/').replace(/^\/+/, '');
+  const state = getIdeWorkspaceState(projectId);
+  const filtered = state.recentOpens.filter((item) => item.path !== clean);
+  filtered.unshift({ path: clean, openedAt: nowIso() });
+  state.recentOpens = filtered.slice(0, 25);
+  return saveIdeWorkspaceState(state);
+}
+
+export function toggleIdeFavorite(projectId: string, relPath: string): {
+  state: IdeWorkspaceStateRecord;
+  favorited: boolean;
+} {
+  const clean = relPath.replace(/\\/g, '/').replace(/^\/+/, '');
+  const state = getIdeWorkspaceState(projectId);
+  const exists = state.favorites.includes(clean);
+  state.favorites = exists
+    ? state.favorites.filter((p) => p !== clean)
+    : [clean, ...state.favorites].slice(0, 100);
+  return {
+    state: saveIdeWorkspaceState(state),
+    favorited: !exists,
+  };
+}
+
+export function updateIdeOpenTabs(
+  projectId: string,
+  tabs: IdeEditorTab[],
+  activeTabPath: string | null,
+): IdeWorkspaceStateRecord {
+  const state = getIdeWorkspaceState(projectId);
+  state.openTabs = tabs.slice(0, 40).map((t) => ({
+    path: t.path.replace(/\\/g, '/').replace(/^\/+/, ''),
+    pinned: Boolean(t.pinned),
+    readOnly: Boolean(t.readOnly),
+    scrollTop: typeof t.scrollTop === 'number' ? t.scrollTop : undefined,
+    cursorLine: typeof t.cursorLine === 'number' ? t.cursorLine : undefined,
+    cursorCol: typeof t.cursorCol === 'number' ? t.cursorCol : undefined,
+  }));
+  state.activeTabPath = activeTabPath ? activeTabPath.replace(/\\/g, '/').replace(/^\/+/, '') : null;
+  return saveIdeWorkspaceState(state);
+}
+
+export function getIdeLayoutPreferences(): IdeLayoutPreferences {
+  const raw = getAppSetting('ide_layout_prefs');
+  const parsed = safeJsonParse<Partial<IdeLayoutPreferences>>(raw, {});
+  return {
+    ...DEFAULT_IDE_LAYOUT_PREFERENCES,
+    ...parsed,
+    sidebarWidth: Math.max(180, Math.min(420, Number(parsed.sidebarWidth ?? DEFAULT_IDE_LAYOUT_PREFERENCES.sidebarWidth))),
+    explorerWidth: Math.max(200, Math.min(520, Number(parsed.explorerWidth ?? DEFAULT_IDE_LAYOUT_PREFERENCES.explorerWidth))),
+    bottomPanelHeight: Math.max(140, Math.min(520, Number(parsed.bottomPanelHeight ?? DEFAULT_IDE_LAYOUT_PREFERENCES.bottomPanelHeight))),
+    rightPanelWidth: Math.max(240, Math.min(560, Number(parsed.rightPanelWidth ?? DEFAULT_IDE_LAYOUT_PREFERENCES.rightPanelWidth))),
+  };
+}
+
+export function saveIdeLayoutPreferences(patch: Partial<IdeLayoutPreferences>): IdeLayoutPreferences {
+  const current = getIdeLayoutPreferences();
+  const next: IdeLayoutPreferences = {
+    ...current,
+    ...patch,
+    sidebarWidth: Math.max(180, Math.min(420, Number(patch.sidebarWidth ?? current.sidebarWidth))),
+    explorerWidth: Math.max(200, Math.min(520, Number(patch.explorerWidth ?? current.explorerWidth))),
+    bottomPanelHeight: Math.max(140, Math.min(520, Number(patch.bottomPanelHeight ?? current.bottomPanelHeight))),
+    rightPanelWidth: Math.max(240, Math.min(560, Number(patch.rightPanelWidth ?? current.rightPanelWidth))),
+  };
+  setAppSetting('ide_layout_prefs', JSON.stringify(next));
+  return next;
+}
+
+export function resetIdeLayoutPreferences(): IdeLayoutPreferences {
+  setAppSetting('ide_layout_prefs', JSON.stringify(DEFAULT_IDE_LAYOUT_PREFERENCES));
+  return { ...DEFAULT_IDE_LAYOUT_PREFERENCES };
+}
+
+export function getKeyboardShortcuts(): KeyboardShortcutBinding[] {
+  const raw = getAppSetting('ide_keyboard_shortcuts');
+  const saved = safeJsonParse<Record<string, string>>(raw, {});
+  return DEFAULT_KEYBOARD_SHORTCUTS.map((def) => ({
+    ...def,
+    keys: typeof saved[def.commandId] === 'string' && saved[def.commandId].trim() ? saved[def.commandId].trim() : def.defaultKeys,
+  }));
+}
+
+export function saveKeyboardShortcuts(bindings: Array<{ commandId: string; keys: string }>): KeyboardShortcutBinding[] {
+  const allowedIds = new Set(DEFAULT_KEYBOARD_SHORTCUTS.map((s) => s.commandId));
+  const currentMap: Record<string, string> = {};
+  for (const b of getKeyboardShortcuts()) {
+    currentMap[b.commandId] = b.keys;
+  }
+  for (const item of bindings) {
+    if (!allowedIds.has(item.commandId)) continue;
+    const normalized = item.keys.trim();
+    if (!normalized) {
+      throw new Error(`Shortcut for "${item.commandId}" cannot be empty.`);
+    }
+    currentMap[item.commandId] = normalized;
+  }
+  // Enforce zero duplicate active shortcuts
+  const seen = new Map<string, string>();
+  for (const [cmdId, combo] of Object.entries(currentMap)) {
+    const key = combo.toLowerCase();
+    const conflictCmd = seen.get(key);
+    if (conflictCmd) {
+      throw new Error(`Duplicate keyboard shortcut "${combo}" assigned to both "${conflictCmd}" and "${cmdId}".`);
+    }
+    seen.set(key, cmdId);
+  }
+  setAppSetting('ide_keyboard_shortcuts', JSON.stringify(currentMap));
+  return getKeyboardShortcuts();
+}
+
+export function resetKeyboardShortcuts(): KeyboardShortcutBinding[] {
+  setAppSetting('ide_keyboard_shortcuts', '{}');
+  return DEFAULT_KEYBOARD_SHORTCUTS.map((s) => ({ ...s }));
+}
+
+function mapLocalExtensionRow(row: Record<string, unknown>): LocalExtensionRecord {
+  const manifest = safeJsonParse<LocalExtensionManifest>(row['manifest_json'], {
+    id: String(row['id']),
+    name: String(row['name']),
+    version: String(row['version']),
+    description: String(row['description'] ?? ''),
+    author: String(row['author'] ?? 'Local'),
+    minSmartCodeVersion: String(row['min_smartcode_version'] ?? '1.0.0'),
+    permissions: safeJsonParse<ExtensionPermission[]>(row['permissions_json'], []),
+  });
+  return {
+    id: String(row['id']),
+    name: String(row['name']),
+    version: String(row['version']),
+    description: String(row['description'] ?? ''),
+    author: String(row['author'] ?? 'Local'),
+    minSmartCodeVersion: String(row['min_smartcode_version'] ?? '1.0.0'),
+    sourceType: row['source_type'] === 'builtin' ? 'builtin' : 'local_package',
+    sourcePath: String(row['source_path'] ?? ''),
+    permissions: safeJsonParse<ExtensionPermission[]>(row['permissions_json'], []),
+    manifest,
+    settingsValues: safeJsonParse<Record<string, boolean | string | number>>(row['settings_values_json'], {}),
+    enabled: Number(row['enabled'] ?? 1) === 1,
+    executionNotice:
+      'Metadata & declarative contribution registry only. Arbitrary third-party code execution is disabled by SmartCode security policy.',
+    installedAt: String(row['installed_at']),
+    updatedAt: String(row['updated_at']),
+  };
+}
+
+export function listLocalExtensions(): LocalExtensionRecord[] {
+  const rows = getDb()
+    .prepare('SELECT * FROM local_extensions ORDER BY source_type ASC, name ASC')
+    .all() as Array<Record<string, unknown>>;
+  return rows.map(mapLocalExtensionRow);
+}
+
+export function getLocalExtensionById(id: string): LocalExtensionRecord | null {
+  const row = getDb()
+    .prepare('SELECT * FROM local_extensions WHERE id = ?')
+    .get(id) as Record<string, unknown> | undefined;
+  return row ? mapLocalExtensionRow(row) : null;
+}
+
+export function upsertLocalExtension(input: {
+  manifest: LocalExtensionManifest;
+  sourceType: 'builtin' | 'local_package';
+  sourcePath: string;
+  enabled?: boolean;
+  settingsValues?: Record<string, boolean | string | number>;
+}): LocalExtensionRecord {
+  const existing = getLocalExtensionById(input.manifest.id);
+  const ts = nowIso();
+  const defaults: Record<string, boolean | string | number> = {};
+  for (const field of input.manifest.contributes?.settings ?? []) {
+    defaults[field.key] = field.defaultValue;
+  }
+  const mergedSettings = {
+    ...defaults,
+    ...(existing?.settingsValues ?? {}),
+    ...(input.settingsValues ?? {}),
+  };
+  const enabled = input.enabled !== undefined ? input.enabled : (existing?.enabled ?? true);
+
+  getDb()
+    .prepare(
+      `INSERT INTO local_extensions
+        (id, name, version, description, author, min_smartcode_version, source_type, source_path, manifest_json, permissions_json, settings_values_json, enabled, installed_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         name = excluded.name,
+         version = excluded.version,
+         description = excluded.description,
+         author = excluded.author,
+         min_smartcode_version = excluded.min_smartcode_version,
+         source_type = excluded.source_type,
+         source_path = excluded.source_path,
+         manifest_json = excluded.manifest_json,
+         permissions_json = excluded.permissions_json,
+         settings_values_json = excluded.settings_values_json,
+         enabled = excluded.enabled,
+         updated_at = excluded.updated_at`,
+    )
+    .run(
+      input.manifest.id,
+      input.manifest.name,
+      input.manifest.version,
+      input.manifest.description,
+      input.manifest.author,
+      input.manifest.minSmartCodeVersion,
+      input.sourceType,
+      input.sourcePath,
+      JSON.stringify(input.manifest),
+      JSON.stringify(input.manifest.permissions),
+      JSON.stringify(mergedSettings),
+      enabled ? 1 : 0,
+      existing?.installedAt ?? ts,
+      ts,
+    );
+  return getLocalExtensionById(input.manifest.id)!;
+}
+
+export function setLocalExtensionEnabled(id: string, enabled: boolean): LocalExtensionRecord {
+  const existing = getLocalExtensionById(id);
+  if (!existing) throw new Error(`Extension "${id}" not found.`);
+  getDb()
+    .prepare('UPDATE local_extensions SET enabled = ?, updated_at = ? WHERE id = ?')
+    .run(enabled ? 1 : 0, nowIso(), id);
+  return getLocalExtensionById(id)!;
+}
+
+export function updateLocalExtensionSettings(
+  id: string,
+  settingsValues: Record<string, boolean | string | number>,
+): LocalExtensionRecord {
+  const existing = getLocalExtensionById(id);
+  if (!existing) throw new Error(`Extension "${id}" not found.`);
+  const next = { ...existing.settingsValues, ...settingsValues };
+  getDb()
+    .prepare('UPDATE local_extensions SET settings_values_json = ?, updated_at = ? WHERE id = ?')
+    .run(JSON.stringify(next), nowIso(), id);
+  return getLocalExtensionById(id)!;
+}
+
+export function deleteLocalExtension(id: string): boolean {
+  const res = getDb().prepare('DELETE FROM local_extensions WHERE id = ?').run(id);
+  return Number(res.changes ?? 0) > 0;
+}
+
 

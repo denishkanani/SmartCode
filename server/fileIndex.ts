@@ -451,7 +451,7 @@ export function clearAllWorkspaceIndexesForTests(): void {
 export function listDirectoryLazy(
   workspaceRoot: string,
   relDir = '',
-  opts?: { extraPatterns?: string[]; maxEntries?: number },
+  opts?: { extraPatterns?: string[]; maxEntries?: number; showHidden?: boolean },
 ): FileTreeNode[] {
   const resolvedRoot = path.resolve(workspaceRoot);
   if (!fs.existsSync(resolvedRoot)) return [];
@@ -466,6 +466,7 @@ export function listDirectoryLazy(
 
   const rules = loadWorkspaceIgnoreRules(resolvedRoot, opts?.extraPatterns ?? []);
   const maxEntries = opts?.maxEntries ?? 600;
+  const showHidden = opts?.showHidden ?? true;
   const entries = fs.readdirSync(targetDir, { withFileTypes: true });
 
   entries.sort((a, b) => {
@@ -480,6 +481,7 @@ export function listDirectoryLazy(
   for (const entry of entries) {
     if (nodes.length >= maxEntries) break;
     if (entry.isSymbolicLink()) continue;
+    if (!showHidden && entry.name.startsWith('.') && entry.name !== '.gitignore') continue;
 
     const rel = cleanBase ? `${cleanBase}/${entry.name}` : entry.name;
     const isDir = entry.isDirectory();

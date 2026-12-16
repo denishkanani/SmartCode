@@ -408,6 +408,81 @@ export function closeTerminalSession(projectId: string, sessionId: string): Term
   return updated;
 }
 
+export function renameTerminalSession(
+  projectId: string,
+  sessionId: string,
+  title: string,
+): TerminalSessionRecord {
+  const project = getProjectById(projectId);
+  if (!project) throw new Error('Project not found');
+  const session = assertTerminalSessionBelongsToProject(sessionId, project.id);
+  const clean = title.trim().slice(0, 60);
+  if (!clean) throw new Error('Terminal session label cannot be empty.');
+  const updated = updateTerminalSessionRecord(session.id, { title: clean });
+  logActivity(project.id, 'terminal', `Renamed terminal session to "${clean}"`, 'info');
+  return updated;
+}
+
+export function resizeTerminalSession(
+  projectId: string,
+  sessionId: string,
+  cols: number,
+  rows: number,
+): TerminalSessionRecord {
+  const project = getProjectById(projectId);
+  if (!project) throw new Error('Project not found');
+  const session = assertTerminalSessionBelongsToProject(sessionId, project.id);
+  const clampedCols = Math.max(20, Math.min(400, Math.round(cols)));
+  const clampedRows = Math.max(5, Math.min(120, Math.round(rows)));
+  return updateTerminalSessionRecord(session.id, { cols: clampedCols, rows: clampedRows });
+}
+
+export function getTerminalCommandHistory(
+  projectId: string,
+  opts?: { terminalSessionId?: string; search?: string; limit?: number },
+): Array<{ command: string; shell: string; cwd: string; status: string; startedAt: string; exitCode: number | null }> {
+  const db = getDb();
+  const limit = Math.max(1, Math.min(200, opts?.limit ?? 80));
+  const rows = opts?.terminalSessionId
+    ? (db
+        .prepare(
+          `SELECT command, shell, cwd, status, started_at, exit_code
+           FROM terminal_logs
+           WHERE project_id = ? AND terminal_session_id = ?
+           ORDER BY started_at DESC LIMIT 250`,
+        )
+        .all(projectId, opts.terminalSessionId) as Array<Record<string, unknown>>)
+    : (db
+        .prepare(
+          `SELECT command, shell, cwd, status, started_at, exit_code
+           FROM terminal_logs
+           WHERE project_id = ?
+           ORDER BY started_at DESC LIMIT 250`,
+        )
+        .all(projectId) as Array<Record<string, unknown>>);
+
+  const searchNeedle = (opts?.search || '').trim().toLowerCase();
+  const seen = new Set<string>();
+  const out: Array<{ command: string; shell: string; cwd: string; status: string; startedAt: string; exitCode: number | null }> = [];
+  for (const row of rows) {
+    const cmd = redactSecrets(String(row['command'] || '').trim());
+    if (!cmd) continue;
+    if (searchNeedle && !cmd.toLowerCase().includes(searchNeedle)) continue;
+    if (seen.has(cmd)) continue;
+    seen.add(cmd);
+    out.push({
+      command: cmd,
+      shell: String(row['shell'] || 'bash'),
+      cwd: String(row['cwd'] || ''),
+      status: String(row['status'] || 'completed'),
+      startedAt: String(row['started_at'] || ''),
+      exitCode: row['exit_code'] !== null && row['exit_code'] !== undefined ? Number(row['exit_code']) : null,
+    });
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
 export function listRunningProcesses(projectId?: string): RunningCommandSummary[] {
   const result: RunningCommandSummary[] = [];
   for (const entry of activeProcesses.values()) {

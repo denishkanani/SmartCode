@@ -3,6 +3,8 @@ import {
   Activity,
   Bug,
   Check,
+  Copy,
+  Edit3,
   FolderOpen,
   History,
   Play,
@@ -18,7 +20,7 @@ import {
   X,
   Sparkles,
 } from 'lucide-react';
-import { apiRequest, formatRelativeTime, phase9Api } from '../lib/api';
+import { apiRequest, formatRelativeTime, phase9Api, phase12Api } from '../lib/api';
 import { streamSseEndpoint, type SseConnectionState } from '../lib/sse';
 import type {
   AdvancedDebugInvestigation,
@@ -126,6 +128,25 @@ export function TerminalView({ project, onRefreshDashboard, onOpenWorkbench }: T
   const [extraStdout, setExtraStdout] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  // Phase 12 terminal productivity state
+  const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState('');
+  const [scrollbackLimit, setScrollbackLimit] = useState<number>(500);
+  const [clearedBeforeIso, setClearedBeforeIso] = useState<string | null>(null);
+  const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false);
+  const [commandHistorySearch, setCommandHistorySearch] = useState('');
+  const [commandHistoryItems, setCommandHistoryItems] = useState<
+    Array<{
+      command: string;
+      shell: string;
+      cwd: string;
+      status: string;
+      startedAt: string;
+      exitCode: number | null;
+    }>
+  >([]);
+  const [historyNavIdx, setHistoryNavIdx] = useState<number>(-1);
 
   const streamAbortRef = useRef<AbortController | null>(null);
 
@@ -289,6 +310,76 @@ export function TerminalView({ project, onRefreshDashboard, onOpenWorkbench }: T
     }
   };
 
+  const handleRenameSession = async (sessionId: string) => {
+    if (!project || !editingTitle.trim()) return;
+    setError(null);
+    try {
+      const res = await phase12Api.updateTerminalSession(project.id, sessionId, {
+        title: editingTitle.trim(),
+      });
+      setSessions((prev) => prev.map((s) => (s.id === sessionId ? res.session : s)));
+      setEditingSessionId(null);
+      setNotice(`Renamed session to "${res.session.title}".`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to rename terminal session');
+    }
+  };
+
+  const handleResizeSession = async (cols: number, rows: number) => {
+    if (!project || !activeSession) return;
+    setError(null);
+    try {
+      const res = await phase12Api.updateTerminalSession(project.id, activeSession.id, {
+        cols,
+        rows,
+      });
+      setSessions((prev) => prev.map((s) => (s.id === res.session.id ? res.session : s)));
+      setNotice(`Resized terminal session to ${res.session.cols}x${res.session.rows}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to resize terminal');
+    }
+  };
+
+  const loadCommandHistory = useCallback(
+    async (searchTerm = commandHistorySearch) => {
+      if (!project) return;
+      try {
+        const res = await phase12Api.getTerminalHistory(project.id, {
+          terminalSessionId: activeSession?.id,
+          search: searchTerm.trim() || undefined,
+          limit: 60,
+        });
+        setCommandHistoryItems(res.history);
+      } catch {
+        // ignore transient errors
+      }
+    },
+    [project, activeSession?.id, commandHistorySearch],
+  );
+
+  useEffect(() => {
+    void loadCommandHistory('');
+  }, [project?.id, activeSession?.id, loadCommandHistory]);
+
+  const handleCopyOutput = async (text: string, label = 'Terminal output') => {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setNotice(`${label} copied to clipboard.`);
+    } catch {
+      setError('Clipboard copy permission unavailable in this browser context.');
+    }
+  };
+
+  const clampScrollback = (text: string): string => {
+    if (!text) return '';
+    const lines = text.split(/\r?\n/);
+    if (lines.length <= scrollbackLimit) return text;
+    return `... (${lines.length - scrollbackLimit} earlier lines trimmed by ${scrollbackLimit}-line scrollback)\n${lines
+      .slice(-scrollbackLimit)
+      .join('\n')}`;
+  };
+
   const streamCommandExecution = async (
     started: {
       log: TerminalLogRecord;
@@ -450,7 +541,9 @@ export function TerminalView({ project, onRefreshDashboard, onOpenWorkbench }: T
         },
       });
       setCommand('');
+      setHistoryNavIdx(-1);
       await streamCommandExecution(started, abortCtrl.signal);
+      void loadCommandHistory(commandHistorySearch);
     } catch (err) {
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
         setError(err instanceof Error ? err.message : 'Command execution failed');
@@ -820,20 +913,56 @@ export function TerminalView({ project, onRefreshDashboard, onOpenWorkbench }: T
                     : 'bg-[#0B0F17] border-slate-800 text-slate-400 hover:text-slate-200'
                 }`}
               >
+                {editingSessionId === sess.id ? (
+                  <div className="flex items-center gap-1">
+                    <input
+                      autoFocus
+                      type="text"
+                      value={editingTitle}
+                      onChange={(e) => setEditingTitle(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') void handleRenameSession(sess.id);
+                        if (e.key === 'Escape') setEditingSessionId(null);
+                      }}
+                      className="w-28 px-1.5 py-0.5 text-xs bg-[#0B0F17] border border-slate-600 rounded text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleRenameSession(sess.id)}
+                      className="text-emerald-400 hover:text-emerald-300"
+                    >
+                      <Check className="w-3 h-3" />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => handleSelectSession(sess)}
+                    className="flex items-center gap-1.5 font-medium"
+                  >
+                    <TerminalSquare className="w-3.5 h-3.5 text-[#3B82F6]" />
+                    <span>{sess.title}</span>
+                    <span className="text-[10px] font-mono text-slate-400">
+                      ({sess.shell} · {sess.cols ?? 120}×{sess.rows ?? 32})
+                    </span>
+                    {sess.status === 'running' && (
+                      <span className="text-[10px] text-amber-400">running</span>
+                    )}
+                    {sess.status === 'crashed' && (
+                      <span className="text-[10px] text-rose-400">crashed</span>
+                    )}
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => handleSelectSession(sess)}
-                  className="flex items-center gap-1.5 font-medium"
+                  title="Rename session"
+                  onClick={() => {
+                    setEditingSessionId(sess.id);
+                    setEditingTitle(sess.title);
+                  }}
+                  className="p-0.5 text-slate-400 hover:text-white"
                 >
-                  <TerminalSquare className="w-3.5 h-3.5 text-[#3B82F6]" />
-                  <span>{sess.title}</span>
-                  <span className="text-[10px] font-mono text-slate-400">({sess.shell})</span>
-                  {sess.status === 'running' && (
-                    <span className="text-[10px] text-amber-400">running</span>
-                  )}
-                  {sess.status === 'crashed' && (
-                    <span className="text-[10px] text-rose-400">crashed</span>
-                  )}
+                  <Edit3 className="w-3 h-3" />
                 </button>
                 <button
                   type="button"
@@ -858,27 +987,139 @@ export function TerminalView({ project, onRefreshDashboard, onOpenWorkbench }: T
           })}
         </div>
 
-        {/* Working Directory Selector */}
+        {/* Working Directory + Resize / Scrollback / Clear / History Controls */}
         {activeSession && (
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-xs">
-            <div className="flex items-center gap-1.5 text-slate-400 shrink-0">
-              <FolderOpen className="w-3.5 h-3.5 text-slate-400" />
-              <span>Working dir:</span>
+          <div className="flex flex-col xl:flex-row xl:items-center gap-2 text-xs">
+            <div className="flex flex-1 items-center gap-2">
+              <div className="flex items-center gap-1.5 text-slate-400 shrink-0">
+                <FolderOpen className="w-3.5 h-3.5 text-slate-400" />
+                <span>CWD:</span>
+              </div>
+              <input
+                aria-label="Session working directory"
+                type="text"
+                value={cwdInput}
+                onChange={(e) => setCwdInput(e.target.value)}
+                className="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-mono bg-[#0B0F17] border border-slate-800 rounded-md text-slate-300"
+              />
+              <button
+                type="button"
+                onClick={() => void handleUpdateCwd()}
+                className="px-2.5 py-1.5 text-xs text-slate-200 bg-[#0B0F17] hover:bg-slate-800 border border-slate-700/80 rounded-md shrink-0"
+              >
+                Set CWD
+              </button>
             </div>
-            <input
-              aria-label="Session working directory"
-              type="text"
-              value={cwdInput}
-              onChange={(e) => setCwdInput(e.target.value)}
-              className="flex-1 px-2.5 py-1.5 text-xs font-mono bg-[#0B0F17] border border-slate-800 rounded-md text-slate-300"
-            />
-            <button
-              type="button"
-              onClick={() => void handleUpdateCwd()}
-              className="px-3 py-1.5 text-xs text-slate-200 bg-[#0B0F17] hover:bg-slate-800 border border-slate-700/80 rounded-md shrink-0"
-            >
-              Set CWD
-            </button>
+
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+              <label className="text-[11px] text-slate-400 flex items-center gap-1">
+                <span>Size:</span>
+                <select
+                  aria-label="Terminal size"
+                  value={`${activeSession.cols ?? 120}x${activeSession.rows ?? 32}`}
+                  onChange={(e) => {
+                    const [c, r] = e.target.value.split('x').map(Number);
+                    if (c && r) void handleResizeSession(c, r);
+                  }}
+                  className="px-2 py-1 text-[11px] font-mono bg-[#0B0F17] border border-slate-800 rounded text-slate-200"
+                >
+                  <option value="80x24">80×24</option>
+                  <option value="120x32">120×32</option>
+                  <option value="160x48">160×48</option>
+                </select>
+              </label>
+
+              <label className="text-[11px] text-slate-400 flex items-center gap-1">
+                <span>Scrollback:</span>
+                <select
+                  aria-label="Terminal scrollback limit"
+                  value={scrollbackLimit}
+                  onChange={(e) => setScrollbackLimit(Number(e.target.value))}
+                  className="px-2 py-1 text-[11px] font-mono bg-[#0B0F17] border border-slate-800 rounded text-slate-200"
+                >
+                  <option value={200}>200 lines</option>
+                  <option value={500}>500 lines</option>
+                  <option value={2000}>2000 lines</option>
+                </select>
+              </label>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setHistoryDrawerOpen((v) => !v);
+                  void loadCommandHistory(commandHistorySearch);
+                }}
+                className={`px-2.5 py-1 text-[11px] rounded border flex items-center gap-1 ${
+                  historyDrawerOpen
+                    ? 'bg-[#2563EB]/20 border-[#3B82F6]/60 text-white'
+                    : 'bg-[#0B0F17] border-slate-800 text-slate-300 hover:text-white'
+                }`}
+              >
+                <History className="w-3 h-3" />
+                <span>History ({commandHistoryItems.length})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setLiveStream(null);
+                  setExtraStdout('');
+                  setClearedBeforeIso(new Date().toISOString());
+                  setNotice('Cleared terminal viewport buffer (audit history preserved on disk).');
+                }}
+                className="px-2.5 py-1 text-[11px] bg-[#0B0F17] hover:bg-slate-800 border border-slate-800 text-slate-300 rounded flex items-center gap-1"
+              >
+                <Trash2 className="w-3 h-3" />
+                <span>Clear Terminal</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {historyDrawerOpen && (
+          <div className="p-3 bg-[#0B0F17] border border-slate-800 rounded-lg space-y-2 text-xs">
+            <div className="flex items-center gap-2">
+              <Search className="w-3.5 h-3.5 text-slate-500" />
+              <input
+                type="text"
+                value={commandHistorySearch}
+                onChange={(e) => {
+                  setCommandHistorySearch(e.target.value);
+                  void loadCommandHistory(e.target.value);
+                }}
+                placeholder="Search executed command history..."
+                className="flex-1 bg-transparent text-white placeholder:text-slate-500 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setHistoryDrawerOpen(false)}
+                className="text-slate-400 hover:text-white text-[11px]"
+              >
+                Close
+              </button>
+            </div>
+            <div className="max-h-36 overflow-y-auto divide-y divide-slate-800/60">
+              {commandHistoryItems.length === 0 ? (
+                <div className="py-2 text-slate-500">No matching commands in history.</div>
+              ) : (
+                commandHistoryItems.map((item, idx) => (
+                  <button
+                    key={`${item.command}-${idx}`}
+                    type="button"
+                    onClick={() => {
+                      setCommand(item.command);
+                      setHistoryDrawerOpen(false);
+                    }}
+                    className="w-full py-1.5 px-2 text-left flex items-center justify-between gap-2 hover:bg-slate-800/50 rounded"
+                  >
+                    <code className="font-mono text-slate-200 truncate">{item.command}</code>
+                    <span className="text-[10px] font-mono text-slate-500 shrink-0">
+                      {item.status} · {formatRelativeTime(item.startedAt)}
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
           </div>
         )}
 
@@ -891,7 +1132,27 @@ export function TerminalView({ project, onRefreshDashboard, onOpenWorkbench }: T
             type="text"
             value={command}
             onChange={(e) => setCommand(e.target.value)}
-            placeholder="Run a command in the active session (e.g., node --test tests/*.test.mjs)"
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowUp' && commandHistoryItems.length > 0) {
+                e.preventDefault();
+                const nextIdx = Math.min(commandHistoryItems.length - 1, historyNavIdx + 1);
+                setHistoryNavIdx(nextIdx);
+                const item = commandHistoryItems[nextIdx];
+                if (item) setCommand(item.command);
+              } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (historyNavIdx <= 0) {
+                  setHistoryNavIdx(-1);
+                  setCommand('');
+                } else {
+                  const nextIdx = historyNavIdx - 1;
+                  setHistoryNavIdx(nextIdx);
+                  const item = commandHistoryItems[nextIdx];
+                  if (item) setCommand(item.command);
+                }
+              }
+            }}
+            placeholder="Run a command in active session (ArrowUp/Down for history, e.g., node --test tests/*.test.mjs)"
             className="flex-1 px-3.5 py-2.5 text-xs font-mono bg-[#0B0F17] border border-slate-700/80 rounded-lg text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-[#3B82F6]"
           />
           <button
@@ -1042,14 +1303,28 @@ export function TerminalView({ project, onRefreshDashboard, onOpenWorkbench }: T
             <div>
               <div className="flex items-center justify-between text-[11px] font-mono text-slate-500 mb-1">
                 <span>stdout</span>
-                {liveStream.stdoutTruncated && (
-                  <span className="text-amber-400">
-                    Output truncated at 128KB inline ({liveStream.stdoutTotalBytes.toLocaleString()} bytes total)
-                  </span>
-                )}
+                <div className="flex items-center gap-2">
+                  {liveStream.stdoutTruncated && (
+                    <span className="text-amber-400">
+                      Output truncated at 128KB inline ({liveStream.stdoutTotalBytes.toLocaleString()} bytes total)
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void handleCopyOutput(
+                        `${liveStream.stdout}${extraStdout}${liveStream.stderr ? `\n${liveStream.stderr}` : ''}`,
+                      )
+                    }
+                    className="px-2 py-0.5 bg-[#0B0F17] hover:bg-slate-800 border border-slate-800 rounded text-slate-300 flex items-center gap-1"
+                  >
+                    <Copy className="w-3 h-3" />
+                    <span>Copy Output</span>
+                  </button>
+                </div>
               </div>
               <pre className="p-3 text-xs font-mono bg-[#0B0F17] border border-slate-800 rounded-lg text-slate-200 whitespace-pre-wrap overflow-x-auto max-h-64">
-                {liveStream.stdout + extraStdout}
+                {clampScrollback(liveStream.stdout + extraStdout)}
               </pre>
               {liveStream.stdoutTruncated &&
                 liveStream.stdout.length + extraStdout.length < liveStream.stdoutTotalBytes && (
@@ -1079,7 +1354,7 @@ export function TerminalView({ project, onRefreshDashboard, onOpenWorkbench }: T
                     : 'bg-rose-950/25 border border-rose-900/50 text-rose-300'
                 }`}
               >
-                {liveStream.stderr}
+                {clampScrollback(liveStream.stderr)}
               </pre>
             </div>
           )}
@@ -1481,21 +1756,36 @@ export function TerminalView({ project, onRefreshDashboard, onOpenWorkbench }: T
 
       {/* Command Output & History */}
       <section className="bg-[#111827] border border-slate-800/80 rounded-xl overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-800/80 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-white">Command Output & History</h2>
-          <span className="text-xs font-mono tabular-nums text-slate-500">
-            {logs.length} execution{logs.length === 1 ? '' : 's'}
-          </span>
+        <div className="px-5 py-3.5 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-white">Command Output &amp; History</h2>
+          <div className="flex items-center gap-2 text-xs">
+            {clearedBeforeIso && (
+              <button
+                type="button"
+                onClick={() => setClearedBeforeIso(null)}
+                className="text-[11px] text-[#60A5FA] hover:underline"
+              >
+                Show cleared history
+              </button>
+            )}
+            <span className="font-mono tabular-nums text-slate-500">
+              {logs.filter((l) => !clearedBeforeIso || l.startedAt >= clearedBeforeIso).length} execution
+              {logs.length === 1 ? '' : 's'}
+            </span>
+          </div>
         </div>
 
         <div className="divide-y divide-slate-800/70">
-          {logs.length === 0 ? (
+          {logs.filter((l) => !clearedBeforeIso || l.startedAt >= clearedBeforeIso).length === 0 ? (
             <div className="p-6 text-xs text-slate-400">
-              No commands executed in this workspace yet. Try running{' '}
-              <code className="text-slate-200">node --test tests/*.test.mjs</code> above.
+              {clearedBeforeIso
+                ? 'Terminal output buffer cleared locally. Click "Show cleared history" to inspect audit logs.'
+                : 'No commands executed in this workspace yet. Try running node --test tests/*.test.mjs above.'}
             </div>
           ) : (
-            logs.map((log) => (
+            logs
+              .filter((l) => !clearedBeforeIso || l.startedAt >= clearedBeforeIso)
+              .map((log) => (
               <div key={log.id} className="p-4 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex flex-wrap items-center gap-2 font-mono">

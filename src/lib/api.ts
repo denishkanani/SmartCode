@@ -33,6 +33,23 @@ import type {
   RefactorKind,
   RefactoringProposalRecord,
   RegressionReportRecord,
+  CodeNavigationResult,
+  FileOutlineResponse,
+  FileSymbolOutlineItem,
+  IdeEditorTab,
+  IdeLayoutPreferences,
+  IdeWorkspaceStateRecord,
+  KeyboardShortcutBinding,
+  LocalExtensionManifest,
+  LocalExtensionRecord,
+  ProjectRecord,
+  ProjectTemplateDefinition,
+  ProjectTemplateId,
+  ProjectTemplatePreviewResponse,
+  TerminalSessionRecord,
+  WorkspaceDiagnosticsReport,
+  WorkspaceReplaceResult,
+  WorkspaceSearchResult,
 } from '../types/smartcode';
 
 let memoryAuthToken: string | null = null;
@@ -804,6 +821,259 @@ export const phase11Api = {
     );
   },
 };
+
+export const phase12Api = {
+  copyPath(projectId: string, from: string, to: string) {
+    return apiRequest<{ from: string; to: string; copiedFiles: number }>(
+      `/api/projects/${encodeURIComponent(projectId)}/files/copy`,
+      { method: 'POST', body: { from, to } },
+    );
+  },
+
+  movePath(projectId: string, from: string, to: string) {
+    return apiRequest<{ from: string; to: string }>(
+      `/api/projects/${encodeURIComponent(projectId)}/files/move`,
+      { method: 'POST', body: { from, to } },
+    );
+  },
+
+  getIdeState(projectId: string) {
+    return apiRequest<{ state: IdeWorkspaceStateRecord }>(
+      `/api/projects/${encodeURIComponent(projectId)}/ide/state`,
+    );
+  },
+
+  recordRecentOpen(projectId: string, path: string) {
+    return apiRequest<{ state: IdeWorkspaceStateRecord }>(
+      `/api/projects/${encodeURIComponent(projectId)}/ide/recent-open`,
+      { method: 'POST', body: { path } },
+    );
+  },
+
+  toggleFavorite(projectId: string, path: string) {
+    return apiRequest<{ state: IdeWorkspaceStateRecord; favorited: boolean }>(
+      `/api/projects/${encodeURIComponent(projectId)}/ide/favorite`,
+      { method: 'POST', body: { path } },
+    );
+  },
+
+  saveOpenTabs(projectId: string, tabs: IdeEditorTab[], activeTabPath: string | null) {
+    return apiRequest<{ state: IdeWorkspaceStateRecord }>(
+      `/api/projects/${encodeURIComponent(projectId)}/ide/tabs`,
+      { method: 'PUT', body: { tabs, activeTabPath } },
+    );
+  },
+
+  searchWorkspace(
+    projectId: string,
+    payload: {
+      query: string;
+      caseSensitive?: boolean;
+      wholeWord?: boolean;
+      isRegex?: boolean;
+      extensions?: string[];
+      excludePatterns?: string[];
+      maxMatches?: number;
+    },
+  ) {
+    return apiRequest<{ result: WorkspaceSearchResult }>(
+      `/api/projects/${encodeURIComponent(projectId)}/ide/search`,
+      { method: 'POST', body: payload },
+    );
+  },
+
+  previewReplace(
+    projectId: string,
+    payload: {
+      query: string;
+      replacement: string;
+      caseSensitive?: boolean;
+      wholeWord?: boolean;
+      isRegex?: boolean;
+      extensions?: string[];
+      excludePatterns?: string[];
+      targetPath?: string;
+      targetLine?: number;
+      targetColumn?: number;
+    },
+  ) {
+    return apiRequest<{ preview: WorkspaceReplaceResult }>(
+      `/api/projects/${encodeURIComponent(projectId)}/ide/replace-preview`,
+      { method: 'POST', body: payload },
+    );
+  },
+
+  executeReplace(
+    projectId: string,
+    payload: {
+      query: string;
+      replacement: string;
+      caseSensitive?: boolean;
+      wholeWord?: boolean;
+      isRegex?: boolean;
+      extensions?: string[];
+      excludePatterns?: string[];
+      targetPath?: string;
+      targetLine?: number;
+      targetColumn?: number;
+    },
+  ) {
+    return apiRequest<{ result: WorkspaceReplaceResult }>(
+      `/api/projects/${encodeURIComponent(projectId)}/ide/replace`,
+      { method: 'POST', body: payload },
+    );
+  },
+
+  getFileOutline(projectId: string, path: string) {
+    return apiRequest<{ outline: FileOutlineResponse }>(
+      `/api/projects/${encodeURIComponent(projectId)}/ide/outline?path=${encodeURIComponent(path)}`,
+    );
+  },
+
+  searchSymbols(projectId: string, query: string, limit = 80) {
+    return apiRequest<{ symbols: FileSymbolOutlineItem[] }>(
+      `/api/projects/${encodeURIComponent(projectId)}/ide/symbols?q=${encodeURIComponent(query)}&limit=${limit}`,
+    );
+  },
+
+  findDefinition(projectId: string, path: string, symbol: string) {
+    return apiRequest<{ result: CodeNavigationResult }>(
+      `/api/projects/${encodeURIComponent(projectId)}/ide/definition?path=${encodeURIComponent(path)}&symbol=${encodeURIComponent(symbol)}`,
+    );
+  },
+
+  findReferences(projectId: string, path: string, symbol: string) {
+    return apiRequest<{ result: CodeNavigationResult }>(
+      `/api/projects/${encodeURIComponent(projectId)}/ide/references?path=${encodeURIComponent(path)}&symbol=${encodeURIComponent(symbol)}`,
+    );
+  },
+
+  runDiagnostics(projectId: string, includeTypeCheck = false) {
+    return apiRequest<{ report: WorkspaceDiagnosticsReport }>(
+      `/api/projects/${encodeURIComponent(projectId)}/ide/diagnostics?typeCheck=${includeTypeCheck ? '1' : '0'}`,
+    );
+  },
+
+  updateTerminalSession(
+    projectId: string,
+    sessionId: string,
+    payload: { title?: string; cols?: number; rows?: number },
+  ) {
+    return apiRequest<{ session: TerminalSessionRecord }>(
+      `/api/projects/${encodeURIComponent(projectId)}/terminal/sessions/${encodeURIComponent(sessionId)}`,
+      { method: 'PATCH', body: payload },
+    );
+  },
+
+  getTerminalHistory(projectId: string, opts?: { terminalSessionId?: string; search?: string; limit?: number }) {
+    const params = new URLSearchParams();
+    if (opts?.terminalSessionId) params.set('terminalSessionId', opts.terminalSessionId);
+    if (opts?.search) params.set('search', opts.search);
+    if (opts?.limit) params.set('limit', String(opts.limit));
+    return apiRequest<{
+      history: Array<{
+        command: string;
+        shell: string;
+        cwd: string;
+        status: string;
+        startedAt: string;
+        exitCode: number | null;
+      }>;
+    }>(`/api/projects/${encodeURIComponent(projectId)}/terminal/history?${params.toString()}`);
+  },
+
+  getLayoutPreferences() {
+    return apiRequest<{ preferences: IdeLayoutPreferences }>('/api/ide/preferences');
+  },
+
+  saveLayoutPreferences(patch: Partial<IdeLayoutPreferences>) {
+    return apiRequest<{ preferences: IdeLayoutPreferences }>('/api/ide/preferences', {
+      method: 'PUT',
+      body: patch,
+    });
+  },
+
+  resetLayoutPreferences() {
+    return apiRequest<{ preferences: IdeLayoutPreferences }>('/api/ide/preferences/reset', {
+      method: 'POST',
+      body: {},
+    });
+  },
+
+  getKeyboardShortcuts() {
+    return apiRequest<{ shortcuts: KeyboardShortcutBinding[] }>('/api/ide/shortcuts');
+  },
+
+  saveKeyboardShortcuts(bindings: Array<{ commandId: string; keys: string }>) {
+    return apiRequest<{ shortcuts: KeyboardShortcutBinding[] }>('/api/ide/shortcuts', {
+      method: 'PUT',
+      body: { bindings },
+    });
+  },
+
+  resetKeyboardShortcuts() {
+    return apiRequest<{ shortcuts: KeyboardShortcutBinding[] }>('/api/ide/shortcuts/reset', {
+      method: 'POST',
+      body: {},
+    });
+  },
+
+  listExtensions() {
+    return apiRequest<{ extensions: LocalExtensionRecord[] }>('/api/extensions');
+  },
+
+  installExtension(manifest: LocalExtensionManifest | Record<string, unknown>, sourcePath?: string) {
+    return apiRequest<{ extension: LocalExtensionRecord }>('/api/extensions/install', {
+      method: 'POST',
+      body: { manifest, sourcePath },
+    });
+  },
+
+  updateExtension(
+    id: string,
+    payload: { enabled?: boolean; settingsValues?: Record<string, boolean | string | number> },
+  ) {
+    return apiRequest<{ extension: LocalExtensionRecord }>(
+      `/api/extensions/${encodeURIComponent(id)}`,
+      { method: 'PATCH', body: payload },
+    );
+  },
+
+  uninstallExtension(id: string) {
+    return apiRequest<{ deleted: boolean }>(`/api/extensions/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+  },
+
+  listTemplates() {
+    return apiRequest<{ templates: ProjectTemplateDefinition[] }>('/api/templates');
+  },
+
+  previewTemplate(payload: {
+    templateId: ProjectTemplateId;
+    projectName: string;
+    destinationDirName?: string;
+  }) {
+    return apiRequest<{ preview: ProjectTemplatePreviewResponse }>('/api/templates/preview', {
+      method: 'POST',
+      body: payload,
+    });
+  },
+
+  createFromTemplate(payload: {
+    templateId: ProjectTemplateId;
+    projectName: string;
+    destinationDirName?: string;
+    confirmed: boolean;
+    description?: string;
+  }) {
+    return apiRequest<{ project: ProjectRecord; createdFiles: string[] }>('/api/templates/create', {
+      method: 'POST',
+      body: payload,
+    });
+  },
+};
+
 
 
 

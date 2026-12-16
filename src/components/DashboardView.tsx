@@ -1,4 +1,14 @@
-import { ArrowRight, CheckCircle2, AlertTriangle, Clock, ShieldAlert } from 'lucide-react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  AlertTriangle,
+  Clock,
+  ShieldAlert,
+  FolderOpen,
+  FileCode2,
+  Activity,
+  Workflow,
+} from 'lucide-react';
 import { formatRelativeTime } from '../lib/api';
 import type { DashboardSummary, IntegrationStatus, NavSection } from '../types/smartcode';
 
@@ -6,6 +16,8 @@ interface DashboardViewProps {
   summary: DashboardSummary | null;
   loading: boolean;
   onNavigate: (section: NavSection) => void;
+  onSelectProject?: (projectId: string) => void;
+  onOpenWorkspaceFile?: (path: string) => void;
 }
 
 function statusTextTone(status: IntegrationStatus['status']): string {
@@ -30,7 +42,13 @@ function statusLabel(status: IntegrationStatus['status']): string {
   }
 }
 
-export function DashboardView({ summary, loading, onNavigate }: DashboardViewProps) {
+export function DashboardView({
+  summary,
+  loading,
+  onNavigate,
+  onSelectProject,
+  onOpenWorkspaceFile,
+}: DashboardViewProps) {
   if (loading && !summary) {
     return (
       <div className="space-y-6 animate-pulse">
@@ -53,6 +71,11 @@ export function DashboardView({ summary, loading, onNavigate }: DashboardViewPro
   }
 
   const { activeProject, taskStats, currentTask, activeSession, integrations, gitStatus } = summary;
+  const recentProjects = summary.recentProjects || [];
+  const recentlyOpenedFiles = summary.recentlyOpenedFiles || [];
+  const recentWorkflowRuns = summary.recentWorkflowRuns || [];
+  const healthSnapshot = summary.projectHealthSnapshot || null;
+  const diagSummary = summary.diagnosticsSummary || null;
 
   return (
     <div className="space-y-6">
@@ -146,7 +169,7 @@ export function DashboardView({ summary, loading, onNavigate }: DashboardViewPro
         </div>
 
         {/* KPI Row */}
-        <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4 pt-5 border-t border-slate-800/80">
+        <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4 pt-5 border-t border-slate-800/80">
           <div>
             <div className="text-xs text-slate-400">Completed Tasks</div>
             <div className="mt-1 text-2xl font-semibold font-mono tabular-nums text-emerald-400">
@@ -154,15 +177,35 @@ export function DashboardView({ summary, loading, onNavigate }: DashboardViewPro
             </div>
           </div>
           <div>
-            <div className="text-xs text-slate-400">Pending & Active</div>
+            <div className="text-xs text-slate-400">Pending &amp; Active</div>
             <div className="mt-1 text-2xl font-semibold font-mono tabular-nums text-white">
               {taskStats.pending + taskStats.inProgress}
             </div>
           </div>
           <div>
-            <div className="text-xs text-slate-400">Failed / Interrupted</div>
-            <div className="mt-1 text-2xl font-semibold font-mono tabular-nums text-amber-400">
-              {taskStats.failed + taskStats.interrupted}
+            <div className="text-xs text-slate-400">Failed Tests</div>
+            <div className="mt-1 text-2xl font-semibold font-mono tabular-nums text-rose-400">
+              {summary.failedTestsCount ?? 0}
+            </div>
+          </div>
+          <div>
+            <div className="text-xs text-slate-400">Diagnostics</div>
+            <div className="mt-1 text-lg font-semibold font-mono tabular-nums text-slate-200">
+              {diagSummary ? `${diagSummary.errors}E / ${diagSummary.warnings}W` : '0E / 0W'}
+            </div>
+          </div>
+          <div>
+            <div className="text-xs text-slate-400">Health Score</div>
+            <div className="mt-1 text-2xl font-semibold font-mono tabular-nums text-sky-400">
+              {healthSnapshot && healthSnapshot.overallScore !== null
+                ? `${healthSnapshot.overallScore}%`
+                : 'N/A'}
+            </div>
+          </div>
+          <div>
+            <div className="text-xs text-slate-400">Terminal Sessions</div>
+            <div className="mt-1 text-2xl font-semibold font-mono tabular-nums text-slate-200">
+              {summary.openTerminalSessionsCount ?? 0}
             </div>
           </div>
           <div>
@@ -173,6 +216,134 @@ export function DashboardView({ summary, loading, onNavigate }: DashboardViewPro
           </div>
         </div>
       </section>
+
+      {/* Productivity Overview: Recent Projects, Recently Opened Files & Workflow Runs */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <section className="bg-[#111827] border border-slate-800/80 rounded-xl overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-slate-800/80 flex items-center justify-between">
+            <div className="flex items-center gap-2 text-sm font-semibold text-white">
+              <FolderOpen className="w-4 h-4 text-[#3B82F6]" />
+              <h2>Recent Projects</h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('projects')}
+              className="text-xs text-[#60A5FA] hover:text-white"
+            >
+              All Projects
+            </button>
+          </div>
+          <div className="divide-y divide-slate-800/70">
+            {recentProjects.length === 0 ? (
+              <div className="p-4 text-xs text-slate-500">No projects created yet.</div>
+            ) : (
+              recentProjects.slice(0, 5).map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectProject?.(p.id);
+                    onNavigate('workspace');
+                  }}
+                  className="w-full px-5 py-3 text-left hover:bg-slate-800/40 flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="font-medium text-slate-100 truncate">{p.name}</div>
+                    <div className="text-[11px] font-mono text-slate-500 truncate">{p.rootPath}</div>
+                  </div>
+                  <span className="text-[10px] font-mono text-slate-500 shrink-0">
+                    {formatRelativeTime(p.updatedAt)}
+                  </span>
+                </button>
+              ))
+            )}
+          </div>
+        </section>
+
+        <section className="bg-[#111827] border border-slate-800/80 rounded-xl overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-slate-800/80 flex items-center justify-between">
+            <div className="flex items-center gap-2 text-sm font-semibold text-white">
+              <FileCode2 className="w-4 h-4 text-[#3B82F6]" />
+              <h2>Recently Opened Files</h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('workspace')}
+              className="text-xs text-[#60A5FA] hover:text-white"
+            >
+              IDE Workbench
+            </button>
+          </div>
+          <div className="divide-y divide-slate-800/70">
+            {recentlyOpenedFiles.length === 0 ? (
+              <div className="p-4 text-xs text-slate-500">
+                Open files in the IDE Workbench to pin your quick-resume list here.
+              </div>
+            ) : (
+              recentlyOpenedFiles.slice(0, 6).map((f) => (
+                <button
+                  key={f.path}
+                  type="button"
+                  onClick={() => {
+                    if (onOpenWorkspaceFile) onOpenWorkspaceFile(f.path);
+                    else onNavigate('workspace');
+                  }}
+                  className="w-full px-5 py-2.5 text-left hover:bg-slate-800/40 flex items-center justify-between gap-2 text-xs"
+                >
+                  <span className="font-mono text-slate-200 truncate">{f.path}</span>
+                  <span className="text-[10px] font-mono text-slate-500 shrink-0">
+                    {formatRelativeTime(f.openedAt)}
+                  </span>
+                </button>
+              ))
+            )}
+          </div>
+        </section>
+
+        <section className="bg-[#111827] border border-slate-800/80 rounded-xl overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-slate-800/80 flex items-center justify-between">
+            <div className="flex items-center gap-2 text-sm font-semibold text-white">
+              <Workflow className="w-4 h-4 text-[#3B82F6]" />
+              <h2>Recent Workflow Runs</h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('dev_intelligence')}
+              className="text-xs text-[#60A5FA] hover:text-white"
+            >
+              Dev Intelligence
+            </button>
+          </div>
+          <div className="divide-y divide-slate-800/70">
+            {recentWorkflowRuns.length === 0 ? (
+              <div className="p-4 text-xs text-slate-500 flex items-center gap-2">
+                <Activity className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                <span>No local automation workflows executed yet.</span>
+              </div>
+            ) : (
+              recentWorkflowRuns.slice(0, 5).map((run) => (
+                <div key={run.id} className="px-5 py-2.5 text-xs flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-medium text-slate-200 truncate">{run.workflowName}</div>
+                    <div className="text-[11px] text-slate-500 truncate">{run.summary}</div>
+                  </div>
+                  <span
+                    className={`text-[10px] font-mono shrink-0 ${
+                      run.status === 'completed'
+                        ? 'text-emerald-400'
+                        : run.status === 'failed'
+                          ? 'text-rose-400'
+                          : 'text-amber-400'
+                    }`}
+                  >
+                    {run.status}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+      </div>
 
       {/* Two-column operational grid */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">

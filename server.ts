@@ -26,6 +26,9 @@ import {
   getDataDir,
   getDb,
   getExecutionPolicy,
+  getIdeLayoutPreferences,
+  getIdeWorkspaceState,
+  getKeyboardShortcuts,
   getLatestDependencyReport,
   getLatestHealthSnapshot,
   getLatestPerformanceReport,
@@ -48,6 +51,7 @@ import {
   listAutomationWorkflowRuns,
   listBackups,
   listChatGptBridgeSessions,
+  listDebuggingIncidents as listDbDebuggingIncidents,
   listDocumentationArtifacts,
   listFileChangeHistory,
   listGitHubIssueRuns,
@@ -66,13 +70,20 @@ import {
   listTerminalLogs,
   listTerminalSessions,
   logActivity,
+  recordIdeRecentOpen,
   recoverInterruptedStateOnStartup,
+  resetIdeLayoutPreferences,
+  resetKeyboardShortcuts,
   resolveApprovalStatus,
   rotateVSCodeBridgeToken,
+  saveIdeLayoutPreferences,
+  saveKeyboardShortcuts,
+  toggleIdeFavorite,
   updateAiSession,
   updateExecutionPolicy,
   updateGitHubIssueRun,
   updateGitHubPrDraft,
+  updateIdeOpenTabs,
   updateProjectMemory,
   updateProjectSettings,
   updateTask,
@@ -90,9 +101,11 @@ import {
   buildFileTree,
   compareWorkspaceFiles,
   computeLineDiff,
+  copyWorkspacePath,
   createWorkspaceFolder,
   deleteWorkspacePath,
   FileConflictError,
+  moveWorkspacePath,
   readWorkspaceFile,
   renameWorkspacePath,
   searchWorkspaceFiles,
@@ -151,17 +164,44 @@ import {
   createTerminalSession,
   detectShellCapabilities,
   executeWorkspaceCommand,
+  getTerminalCommandHistory,
   getTerminalLogOutputPage,
   getTerminalSessionStreamId,
   getTerminalStreamId,
   listRunningProcesses,
   markTerminalLogRejected,
+  renameTerminalSession,
+  resizeTerminalSession,
   restartTerminalSession,
   runApprovedTerminalLog,
   shutdownAllTerminalProcesses,
   startStreamingWorkspaceCommand,
   updateTerminalSessionCwd,
 } from './server/terminal.ts';
+import {
+  executeWorkspaceReplace,
+  previewWorkspaceReplace,
+  searchWorkspaceAdvanced,
+} from './server/ideSearch.ts';
+import {
+  findSymbolDefinition,
+  findSymbolReferences,
+  getFileOutline,
+  searchWorkspaceSymbols,
+} from './server/codeNavigation.ts';
+import { runWorkspaceDiagnostics } from './server/diagnostics.ts';
+import {
+  getRegisteredExtensions,
+  installLocalExtensionManifest,
+  saveExtensionSettings,
+  toggleExtensionState,
+  uninstallLocalExtension,
+} from './server/extensions.ts';
+import {
+  createProjectFromTemplate,
+  listProjectTemplates,
+  previewProjectFromTemplate,
+} from './server/templates.ts';
 import {
   detectProjectVerificationWorkflows,
   runVerificationWorkflow,
@@ -951,6 +991,21 @@ export function createApp() {
       ? listApprovals(activeProject.id).filter((a) => a.status === 'pending')
       : [];
 
+    const ideState = activeProject ? getIdeWorkspaceState(activeProject.id) : null;
+    const termSessions = activeProject ? listTerminalSessions(activeProject.id) : [];
+    const termLogs = activeProject ? listTerminalLogs(activeProject.id, 60) : [];
+    const failedTestRuns = termLogs.filter(
+      (l) => l.status === 'failed' && /\b(?:test|vitest|pytest|unittest|jest|mocha|lint|tsc)\b/i.test(l.command),
+    ).length;
+    const unresolvedIncidents = activeProject
+      ? listDbDebuggingIncidents(activeProject.id, { status: 'unresolved', limit: 50 }).length
+      : 0;
+    const latestHealth = activeProject ? getLatestHealthSnapshot(activeProject.id) : null;
+    const latestMap = activeProject ? getLatestProjectAnalysisReport(activeProject.id) : null;
+    const latestDeps = activeProject ? getLatestDependencyReport(activeProject.id) : null;
+    const recentWorkflowRuns = activeProject ? listAutomationWorkflowRuns(activeProject.id, 6) : [];
+    const recentFileChanges = listRecentFileChanges(activeProject?.id ?? null, 10);
+
     const summary: DashboardSummary = {
       activeProject,
       projectsCount: projects.length,
@@ -969,10 +1024,33 @@ export function createApp() {
       activeSession,
       pendingApprovalsCount: pendingApprovals.length,
       runningCommands: listRunningProcesses(activeProject?.id),
-      recentFileChanges: listRecentFileChanges(activeProject?.id ?? null, 10),
+      recentFileChanges,
       recentActivity: listActivity(activeProject?.id ?? null, 18),
       gitStatus: activeProject ? getLocalGitStatus(activeProject.rootPath) : null,
       backupsCount: activeProject ? listBackups(activeProject.id).length : 0,
+      recentProjects: projects.slice(0, 8),
+      recentlyOpenedFiles: ideState?.recentOpens.slice(0, 12) ?? [],
+      failedTestsCount: failedTestRuns + unresolvedIncidents,
+      openTerminalSessionsCount: termSessions.length,
+      recentWorkflowRuns,
+      projectHealthSnapshot: latestHealth,
+      diagnosticsSummary:
+        latestHealth || latestMap || latestDeps
+          ? (() => {
+              const errors = (latestDeps?.missingCount ?? 0) + unresolvedIncidents;
+              const warnings =
+                (latestMap?.circularDependencies.length ?? 0) +
+                (latestDeps?.duplicateCount ?? 0) +
+                (latestHealth?.counts.performanceWarnings ?? 0);
+              const info = latestMap?.orphanedFiles.length ?? 0;
+              return {
+                errors,
+                warnings,
+                info,
+                total: errors + warnings + info,
+              };
+            })()
+          : null,
     };
 
     res.json(summary);
@@ -1449,10 +1527,28 @@ export function createApp() {
       const settings = getProjectSettings(project.id);
       const lazy = req.query['lazy'] === '1' || req.query['lazy'] === 'true';
       const relDir = typeof req.query['dir'] === 'string' ? req.query['dir'] : '';
+      const showHidden = req.query['showHidden'] !== 'false' && req.query['showHidden'] !== '0';
+      const includeGitStatus = req.query['includeGitStatus'] === '1' || req.query['includeGitStatus'] === 'true';
       const tree = lazy
-        ? listDirectoryLazy(project.rootPath, relDir, { extraPatterns: settings.excludedPatterns })
-        : buildFileTree(project.rootPath, relDir, { extraPatterns: settings.excludedPatterns });
-      res.json({ rootPath: project.rootPath, dir: relDir, lazy, tree });
+        ? listDirectoryLazy(project.rootPath, relDir, { extraPatterns: settings.excludedPatterns, showHidden })
+        : buildFileTree(project.rootPath, relDir, { extraPatterns: settings.excludedPatterns, showHidden });
+      let gitStatusMap: Record<string, string> | undefined;
+      if (includeGitStatus) {
+        const git = getLocalGitStatus(project.rootPath);
+        if (git.isGitRepo) {
+          gitStatusMap = {};
+          for (const ch of git.changedFiles) {
+            gitStatusMap[ch.path] = ch.status;
+          }
+          for (const ch of git.untrackedFiles || []) {
+            gitStatusMap[ch.path] = '??';
+          }
+          for (const ch of git.conflictedFiles || []) {
+            gitStatusMap[ch.path] = 'U';
+          }
+        }
+      }
+      res.json({ rootPath: project.rootPath, dir: relDir, lazy, showHidden, tree, gitStatusMap });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to list files' });
     }
@@ -1533,7 +1629,8 @@ export function createApp() {
       const file = readWorkspaceFile(project.rootPath, relPath);
       res.json({ file });
     } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to read file' });
+      const msg = err instanceof Error ? err.message : 'Unable to read file';
+      res.status(msg.includes('Access denied') ? 403 : 400).json({ error: msg });
     }
   });
 
@@ -5515,6 +5612,459 @@ export function createApp() {
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Workflow recovery failed';
       res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  // --- Phase 12: Professional IDE Experience, Search, Navigation, Diagnostics, Extensions, Templates & Shortcuts ---
+  app.post('/api/projects/:id/files/copy', requireAuth, (req, res) => {
+    try {
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const { from, to } = (req.body || {}) as { from?: string; to?: string };
+      if (!from || !to) {
+        res.status(400).json({ error: 'Both source and destination paths are required.' });
+        return;
+      }
+      const result = copyWorkspacePath(project.rootPath, from, to);
+      invalidateWorkspaceIndex(project.rootPath);
+      broadcastWorkspaceFileChange({
+        projectId: project.id,
+        path: result.to,
+        eventType: 'created',
+        source: 'smartcode',
+      });
+      logActivity(project.id, 'files', `Copied "${result.from}" to "${result.to}"`, 'info');
+      res.status(201).json(result);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Copy failed';
+      res.status(msg.includes('Access denied') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/files/move', requireAuth, (req, res) => {
+    try {
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const { from, to } = (req.body || {}) as { from?: string; to?: string };
+      if (!from || !to) {
+        res.status(400).json({ error: 'Both source and destination paths are required.' });
+        return;
+      }
+      createBackupSnapshot(project.id, `Before move ${from} -> ${to}`, 'before_change');
+      const result = moveWorkspacePath(project.rootPath, from, to);
+      invalidateWorkspaceIndex(project.rootPath);
+      broadcastWorkspaceFileChange({
+        projectId: project.id,
+        path: result.to,
+        previousPath: result.from,
+        eventType: 'renamed',
+        source: 'smartcode',
+      });
+      logActivity(project.id, 'files', `Moved "${result.from}" to "${result.to}"`, 'info');
+      res.json(result);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Move failed';
+      res.status(msg.includes('Access denied') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.get('/api/projects/:id/ide/state', requireAuth, (req, res) => {
+    const project = getProjectById(String(req.params['id']));
+    if (!project) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    res.json({ state: getIdeWorkspaceState(project.id) });
+  });
+
+  app.post('/api/projects/:id/ide/recent-open', requireAuth, (req, res) => {
+    try {
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const filePath = String((req.body as { path?: string } | undefined)?.path || '');
+      if (!filePath.trim()) {
+        res.status(400).json({ error: 'path is required.' });
+        return;
+      }
+      res.json({ state: recordIdeRecentOpen(project.id, filePath) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to record recent open' });
+    }
+  });
+
+  app.post('/api/projects/:id/ide/favorite', requireAuth, (req, res) => {
+    try {
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const filePath = String((req.body as { path?: string } | undefined)?.path || '');
+      if (!filePath.trim()) {
+        res.status(400).json({ error: 'path is required.' });
+        return;
+      }
+      res.json(toggleIdeFavorite(project.id, filePath));
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to toggle favorite' });
+    }
+  });
+
+  app.put('/api/projects/:id/ide/tabs', requireAuth, (req, res) => {
+    try {
+      const project = getProjectById(String(req.params['id']));
+      if (!project) {
+        res.status(404).json({ error: 'Project not found' });
+        return;
+      }
+      const { tabs, activeTabPath } = (req.body || {}) as {
+        tabs?: Array<{ path: string; pinned: boolean; readOnly?: boolean; scrollTop?: number; cursorLine?: number; cursorCol?: number }>;
+        activeTabPath?: string | null;
+      };
+      res.json({
+        state: updateIdeOpenTabs(
+          project.id,
+          Array.isArray(tabs) ? tabs : [],
+          activeTabPath ?? null,
+        ),
+      });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to persist editor tabs' });
+    }
+  });
+
+  app.post('/api/projects/:id/ide/search', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const body = (req.body || {}) as {
+        query?: string;
+        caseSensitive?: boolean;
+        wholeWord?: boolean;
+        isRegex?: boolean;
+        extensions?: string[];
+        excludePatterns?: string[];
+        maxMatches?: number;
+      };
+      res.json({
+        result: searchWorkspaceAdvanced(projectId, {
+          query: String(body.query || ''),
+          caseSensitive: body.caseSensitive,
+          wholeWord: body.wholeWord,
+          isRegex: body.isRegex,
+          extensions: Array.isArray(body.extensions) ? body.extensions : undefined,
+          excludePatterns: Array.isArray(body.excludePatterns) ? body.excludePatterns : undefined,
+          maxMatches: body.maxMatches,
+        }),
+      });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Workspace search failed' });
+    }
+  });
+
+  app.post('/api/projects/:id/ide/replace-preview', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const body = (req.body || {}) as {
+        query?: string;
+        replacement?: string;
+        caseSensitive?: boolean;
+        wholeWord?: boolean;
+        isRegex?: boolean;
+        extensions?: string[];
+        excludePatterns?: string[];
+        targetPath?: string;
+        targetLine?: number;
+        targetColumn?: number;
+      };
+      res.json({
+        preview: previewWorkspaceReplace(projectId, {
+          query: String(body.query || ''),
+          replacement: String(body.replacement ?? ''),
+          caseSensitive: body.caseSensitive,
+          wholeWord: body.wholeWord,
+          isRegex: body.isRegex,
+          extensions: Array.isArray(body.extensions) ? body.extensions : undefined,
+          excludePatterns: Array.isArray(body.excludePatterns) ? body.excludePatterns : undefined,
+          targetPath: body.targetPath,
+          targetLine: body.targetLine,
+          targetColumn: body.targetColumn,
+        }),
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Replace preview failed';
+      res.status(msg.includes('Access denied') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.post('/api/projects/:id/ide/replace', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const body = (req.body || {}) as {
+        query?: string;
+        replacement?: string;
+        caseSensitive?: boolean;
+        wholeWord?: boolean;
+        isRegex?: boolean;
+        extensions?: string[];
+        excludePatterns?: string[];
+        targetPath?: string;
+        targetLine?: number;
+        targetColumn?: number;
+      };
+      res.json({
+        result: executeWorkspaceReplace(projectId, {
+          query: String(body.query || ''),
+          replacement: String(body.replacement ?? ''),
+          caseSensitive: body.caseSensitive,
+          wholeWord: body.wholeWord,
+          isRegex: body.isRegex,
+          extensions: Array.isArray(body.extensions) ? body.extensions : undefined,
+          excludePatterns: Array.isArray(body.excludePatterns) ? body.excludePatterns : undefined,
+          targetPath: body.targetPath,
+          targetLine: body.targetLine,
+          targetColumn: body.targetColumn,
+        }),
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Workspace replace failed';
+      res.status(msg.includes('Access denied') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.get('/api/projects/:id/ide/outline', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const relPath = String(req.query['path'] || '');
+      res.json({ outline: getFileOutline(projectId, relPath) });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Outline failed';
+      res.status(msg.includes('Access denied') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.get('/api/projects/:id/ide/symbols', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const query = String(req.query['q'] || '');
+      const limit = Math.max(1, Math.min(200, Number(req.query['limit'] || 80)));
+      res.json({ symbols: searchWorkspaceSymbols(projectId, query, limit) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Symbol search failed' });
+    }
+  });
+
+  app.get('/api/projects/:id/ide/definition', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const relPath = String(req.query['path'] || '');
+      const symbol = String(req.query['symbol'] || '');
+      res.json({ result: findSymbolDefinition(projectId, relPath, symbol) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Definition lookup failed' });
+    }
+  });
+
+  app.get('/api/projects/:id/ide/references', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const relPath = String(req.query['path'] || '');
+      const symbol = String(req.query['symbol'] || '');
+      res.json({ result: findSymbolReferences(projectId, relPath, symbol) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Reference search failed' });
+    }
+  });
+
+  app.get('/api/projects/:id/ide/diagnostics', requireAuth, async (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const includeTypeCheck =
+        req.query['typeCheck'] === '1' || req.query['typeCheck'] === 'true';
+      const report = await runWorkspaceDiagnostics(projectId, { includeTypeCheck });
+      res.json({ report });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Diagnostics scan failed' });
+    }
+  });
+
+  app.patch('/api/projects/:id/terminal/sessions/:sessionId', requireAuth, (req, res) => {
+    try {
+      const projectId = String(req.params['id']);
+      const sessionId = String(req.params['sessionId']);
+      const { title, cols, rows } = (req.body || {}) as {
+        title?: string;
+        cols?: number;
+        rows?: number;
+      };
+      let session = assertTerminalSessionBelongsToProject(sessionId, projectId);
+      if (typeof title === 'string' && title.trim()) {
+        session = renameTerminalSession(projectId, sessionId, title);
+      }
+      if (typeof cols === 'number' && typeof rows === 'number') {
+        session = resizeTerminalSession(projectId, sessionId, cols, rows);
+      }
+      res.json({ session });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Terminal session update failed';
+      res.status(msg.includes('isolation violation') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.get('/api/projects/:id/terminal/history', requireAuth, (req, res) => {
+    const project = getProjectById(String(req.params['id']));
+    if (!project) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    const terminalSessionId =
+      typeof req.query['terminalSessionId'] === 'string' && req.query['terminalSessionId'].trim()
+        ? req.query['terminalSessionId'].trim()
+        : undefined;
+    const search = typeof req.query['search'] === 'string' ? req.query['search'] : undefined;
+    const limit = Math.max(1, Math.min(200, Number(req.query['limit'] || 80)));
+    res.json({ history: getTerminalCommandHistory(project.id, { terminalSessionId, search, limit }) });
+  });
+
+  app.get('/api/ide/preferences', requireAuth, (_req, res) => {
+    res.json({ preferences: getIdeLayoutPreferences() });
+  });
+
+  app.put('/api/ide/preferences', requireAuth, (req, res) => {
+    try {
+      const patch = (req.body || {}) as Record<string, unknown>;
+      res.json({ preferences: saveIdeLayoutPreferences(patch) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to save layout preferences' });
+    }
+  });
+
+  app.post('/api/ide/preferences/reset', requireAuth, (_req, res) => {
+    res.json({ preferences: resetIdeLayoutPreferences() });
+  });
+
+  app.get('/api/ide/shortcuts', requireAuth, (_req, res) => {
+    res.json({ shortcuts: getKeyboardShortcuts() });
+  });
+
+  app.put('/api/ide/shortcuts', requireAuth, (req, res) => {
+    try {
+      const bindings = (req.body as { bindings?: Array<{ commandId: string; keys: string }> } | undefined)?.bindings;
+      if (!Array.isArray(bindings)) {
+        res.status(400).json({ error: 'bindings array is required.' });
+        return;
+      }
+      res.json({ shortcuts: saveKeyboardShortcuts(bindings) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to save shortcuts' });
+    }
+  });
+
+  app.post('/api/ide/shortcuts/reset', requireAuth, (_req, res) => {
+    res.json({ shortcuts: resetKeyboardShortcuts() });
+  });
+
+  app.get('/api/extensions', requireAuth, (_req, res) => {
+    res.json({ extensions: getRegisteredExtensions() });
+  });
+
+  app.post('/api/extensions/install', requireAuth, (req, res) => {
+    try {
+      const { manifest, sourcePath } = (req.body || {}) as {
+        manifest?: unknown;
+        sourcePath?: string;
+      };
+      const extension = installLocalExtensionManifest(manifest, sourcePath);
+      res.status(201).json({ extension });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Extension installation failed';
+      res.status(msg.includes('Security policy') ? 403 : 400).json({ error: msg });
+    }
+  });
+
+  app.patch('/api/extensions/:id', requireAuth, (req, res) => {
+    try {
+      const id = String(req.params['id']);
+      const { enabled, settingsValues } = (req.body || {}) as {
+        enabled?: boolean;
+        settingsValues?: Record<string, boolean | string | number>;
+      };
+      let extension;
+      if (typeof enabled === 'boolean') {
+        extension = toggleExtensionState(id, enabled);
+      }
+      if (settingsValues && typeof settingsValues === 'object') {
+        extension = saveExtensionSettings(id, settingsValues);
+      }
+      if (!extension) {
+        res.status(400).json({ error: 'Specify enabled or settingsValues to update.' });
+        return;
+      }
+      res.json({ extension });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to update extension' });
+    }
+  });
+
+  app.delete('/api/extensions/:id', requireAuth, (req, res) => {
+    try {
+      const id = String(req.params['id']);
+      res.json(uninstallLocalExtension(id));
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Uninstall failed' });
+    }
+  });
+
+  app.get('/api/templates', requireAuth, (_req, res) => {
+    res.json({ templates: listProjectTemplates() });
+  });
+
+  app.post('/api/templates/preview', requireAuth, (req, res) => {
+    try {
+      const { templateId, projectName, destinationDirName } = (req.body || {}) as {
+        templateId?: string;
+        projectName?: string;
+        destinationDirName?: string;
+      };
+      res.json({
+        preview: previewProjectFromTemplate({
+          templateId: String(templateId || 'nodejs') as Parameters<typeof previewProjectFromTemplate>[0]['templateId'],
+          projectName: String(projectName || ''),
+          destinationDirName,
+        }),
+      });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Template preview failed' });
+    }
+  });
+
+  app.post('/api/templates/create', requireAuth, (req, res) => {
+    try {
+      const { templateId, projectName, destinationDirName, confirmed, description } = (req.body || {}) as {
+        templateId?: string;
+        projectName?: string;
+        destinationDirName?: string;
+        confirmed?: boolean;
+        description?: string;
+      };
+      const result = createProjectFromTemplate({
+        templateId: String(templateId || 'nodejs') as Parameters<typeof createProjectFromTemplate>[0]['templateId'],
+        projectName: String(projectName || ''),
+        destinationDirName,
+        confirmed: Boolean(confirmed),
+        description,
+      });
+      res.status(201).json(result);
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Template creation failed' });
     }
   });
 

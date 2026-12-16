@@ -32,16 +32,30 @@ export class FileConflictError extends Error {
   }
 }
 
+function assertNonProtectedFilePath(relPath: string, actionLabel: string): string {
+  const cleanRel = relPath.replace(/\\/g, '/').replace(/^\/+/, '');
+  if (cleanRel === '.git' || cleanRel.startsWith('.git/') || cleanRel.includes('/.git/')) {
+    throw new Error(`Access denied: cannot ${actionLabel} internal .git files.`);
+  }
+  if (isSensitiveSecretFile(cleanRel)) {
+    throw new Error(
+      `Access denied: sensitive secret file "${cleanRel}" is protected and cannot be ${actionLabel}.`,
+    );
+  }
+  return cleanRel;
+}
+
 export function buildFileTree(
   workspaceRoot: string,
   relDir = '',
-  opts?: { extraPatterns?: string[]; maxDepth?: number },
+  opts?: { extraPatterns?: string[]; maxDepth?: number; showHidden?: boolean },
 ): FileTreeNode[] {
   const absDir = resolveSafeWorkspacePath(workspaceRoot, relDir);
   if (!fs.existsSync(absDir)) return [];
 
   const rules = loadWorkspaceIgnoreRules(workspaceRoot, opts?.extraPatterns ?? []);
   const maxDepth = opts?.maxDepth ?? 12;
+  const showHidden = opts?.showHidden ?? true;
 
   function walk(currentAbs: string, currentRel: string, depth: number): FileTreeNode[] {
     if (depth > maxDepth) return [];
@@ -60,6 +74,7 @@ export function buildFileTree(
 
     const nodes: FileTreeNode[] = [];
     for (const entry of entries) {
+      if (!showHidden && entry.name.startsWith('.') && entry.name !== '.gitignore') continue;
       const relPath = currentRel ? `${currentRel}/${entry.name}` : entry.name;
       const absPath = path.join(currentAbs, entry.name);
       let stat: fs.Stats;
@@ -114,6 +129,7 @@ export function readWorkspaceFile(
   excludedFromAi: boolean;
 } {
   const absPath = resolveSafeWorkspacePath(workspaceRoot, relPath);
+  const cleanRel = assertNonProtectedFilePath(relPath, 'read');
   if (!fs.existsSync(absPath)) {
     throw new Error(`File not found: ${relPath}`);
   }
@@ -125,7 +141,6 @@ export function readWorkspaceFile(
     throw new Error(`File exceeds 512 KB preview limit (${stat.size} bytes)`);
   }
   const content = fs.readFileSync(absPath, 'utf8');
-  const cleanRel = relPath.replace(/\\/g, '/').replace(/^\/+/, '');
   return {
     path: cleanRel,
     content,
@@ -143,7 +158,7 @@ export function writeWorkspaceFile(
   opts?: { expectedHash?: string; forceOverwrite?: boolean },
 ): { path: string; size: number; modifiedAt: string; hash: string; created: boolean } {
   const absPath = resolveSafeWorkspacePath(workspaceRoot, relPath);
-  const cleanRel = relPath.replace(/\\/g, '/').replace(/^\/+/, '');
+  const cleanRel = assertNonProtectedFilePath(relPath, 'modified');
   const existed = fs.existsSync(absPath);
 
   if (existed && opts?.expectedHash && !opts.forceOverwrite) {
@@ -179,8 +194,9 @@ export function writeWorkspaceFile(
 
 export function createWorkspaceFolder(workspaceRoot: string, relPath: string): string {
   const absPath = resolveSafeWorkspacePath(workspaceRoot, relPath);
+  const cleanRel = assertNonProtectedFilePath(relPath, 'created');
   fs.mkdirSync(absPath, { recursive: true });
-  return relPath.replace(/\\/g, '/').replace(/^\/+/, '');
+  return cleanRel;
 }
 
 export function renameWorkspacePath(
@@ -190,22 +206,90 @@ export function renameWorkspacePath(
 ): { from: string; to: string } {
   const absFrom = resolveSafeWorkspacePath(workspaceRoot, fromRelPath);
   const absTo = resolveSafeWorkspacePath(workspaceRoot, toRelPath);
+  const cleanFrom = assertNonProtectedFilePath(fromRelPath, 'renamed');
+  const cleanTo = assertNonProtectedFilePath(toRelPath, 'overwritten');
   if (!fs.existsSync(absFrom)) {
     throw new Error(`Source path not found: ${fromRelPath}`);
   }
   if (fs.existsSync(absTo)) {
     throw new Error(`Destination path already exists: ${toRelPath}`);
   }
+  if (absTo.startsWith(absFrom + path.sep)) {
+    throw new Error('Cannot move a folder inside itself.');
+  }
   fs.mkdirSync(path.dirname(absTo), { recursive: true });
   fs.renameSync(absFrom, absTo);
   return {
-    from: fromRelPath.replace(/\\/g, '/').replace(/^\/+/, ''),
-    to: toRelPath.replace(/\\/g, '/').replace(/^\/+/, ''),
+    from: cleanFrom,
+    to: cleanTo,
   };
+}
+
+export function moveWorkspacePath(
+  workspaceRoot: string,
+  fromRelPath: string,
+  toRelPath: string,
+): { from: string; to: string } {
+  return renameWorkspacePath(workspaceRoot, fromRelPath, toRelPath);
+}
+
+function copySafeRecursive(srcAbs: string, destAbs: string, rootAbs: string): number {
+  const stat = fs.lstatSync(srcAbs);
+  if (stat.isSymbolicLink()) {
+    throw new Error('Access denied: copying symbolic links is blocked.');
+  }
+  const realRoot = fs.existsSync(rootAbs) ? fs.realpathSync(rootAbs) : path.resolve(rootAbs);
+  const realSrc = fs.realpathSync(srcAbs);
+  if (realSrc !== realRoot && !realSrc.startsWith(realRoot + path.sep)) {
+    throw new Error('Access denied: source escapes workspace root.');
+  }
+  if (stat.isDirectory()) {
+    fs.mkdirSync(destAbs, { recursive: true });
+    let count = 0;
+    for (const entry of fs.readdirSync(srcAbs, { withFileTypes: true })) {
+      const childRel = path.relative(rootAbs, path.join(srcAbs, entry.name)).replace(/\\/g, '/');
+      if (isSensitiveSecretFile(childRel) || entry.name === '.git') continue;
+      if (entry.isSymbolicLink()) continue;
+      count += copySafeRecursive(
+        path.join(srcAbs, entry.name),
+        path.join(destAbs, entry.name),
+        rootAbs,
+      );
+    }
+    return count;
+  }
+  fs.mkdirSync(path.dirname(destAbs), { recursive: true });
+  fs.copyFileSync(srcAbs, destAbs);
+  return 1;
+}
+
+export function copyWorkspacePath(
+  workspaceRoot: string,
+  fromRelPath: string,
+  toRelPath: string,
+): { from: string; to: string; copiedFiles: number } {
+  const absFrom = resolveSafeWorkspacePath(workspaceRoot, fromRelPath);
+  const absTo = resolveSafeWorkspacePath(workspaceRoot, toRelPath);
+  const cleanFrom = assertNonProtectedFilePath(fromRelPath, 'copied');
+  const cleanTo = assertNonProtectedFilePath(toRelPath, 'written');
+
+  if (!fs.existsSync(absFrom)) {
+    throw new Error(`Source path not found: ${fromRelPath}`);
+  }
+  if (fs.existsSync(absTo)) {
+    throw new Error(`Destination path already exists: ${toRelPath}`);
+  }
+  if (absTo === absFrom || absTo.startsWith(absFrom + path.sep)) {
+    throw new Error('Cannot copy a folder into itself.');
+  }
+
+  const copiedFiles = copySafeRecursive(absFrom, absTo, path.resolve(workspaceRoot));
+  return { from: cleanFrom, to: cleanTo, copiedFiles };
 }
 
 export function deleteWorkspacePath(workspaceRoot: string, relPath: string): void {
   const absPath = resolveSafeWorkspacePath(workspaceRoot, relPath);
+  assertNonProtectedFilePath(relPath, 'deleted');
   if (absPath === path.resolve(workspaceRoot)) {
     throw new Error('Cannot delete workspace root directory');
   }

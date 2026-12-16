@@ -485,6 +485,8 @@ export interface TerminalSessionRecord {
   activeLogId: string | null;
   lastExitCode: number | null;
   lastCommand: string | null;
+  cols?: number;
+  rows?: number;
   createdAt: string;
   updatedAt: string;
   closedAt: string | null;
@@ -1076,6 +1078,18 @@ export interface DashboardSummary {
   recentActivity: ActivityLogRecord[];
   gitStatus: GitLocalStatus | null;
   backupsCount: number;
+  recentProjects?: ProjectRecord[];
+  recentlyOpenedFiles?: Array<{ path: string; openedAt: string }>;
+  failedTestsCount?: number;
+  openTerminalSessionsCount?: number;
+  recentWorkflowRuns?: AutomationWorkflowRunRecord[];
+  projectHealthSnapshot?: ProjectHealthSnapshot | null;
+  diagnosticsSummary?: {
+    errors: number;
+    warnings: number;
+    info: number;
+    total: number;
+  } | null;
 }
 
 // --- Phase 7: Error Detection, Test Automation & Autonomous Debugging ---
@@ -2082,6 +2096,266 @@ export interface ProjectHealthSnapshot {
   usesExternalAiApi: false;
   summary: string;
 }
+
+// --- Phase 12: Professional IDE Experience & Advanced Developer Productivity ---
+
+export interface IdeEditorTab {
+  path: string;
+  pinned: boolean;
+  readOnly?: boolean;
+  scrollTop?: number;
+  cursorLine?: number;
+  cursorCol?: number;
+}
+
+export interface IdeWorkspaceStateRecord {
+  projectId: string;
+  favorites: string[];
+  recentOpens: Array<{ path: string; openedAt: string }>;
+  openTabs: IdeEditorTab[];
+  activeTabPath: string | null;
+  updatedAt: string;
+}
+
+export interface WorkspaceSearchMatchLine {
+  path: string;
+  line: number;
+  column: number;
+  lineText: string;
+  matchText: string;
+  beforeContext: string[];
+  afterContext: string[];
+}
+
+export interface WorkspaceSearchResult {
+  query: string;
+  isRegex: boolean;
+  caseSensitive: boolean;
+  wholeWord: boolean;
+  filesSearched: number;
+  totalMatches: number;
+  truncated: boolean;
+  durationMs: number;
+  matches: WorkspaceSearchMatchLine[];
+}
+
+export interface WorkspaceReplacePreviewItem {
+  path: string;
+  occurrences: number;
+  beforeSnippet: string;
+  afterSnippet: string;
+}
+
+export interface WorkspaceReplaceResult {
+  backupId: string | null;
+  filesModified: string[];
+  totalReplacements: number;
+  previews: WorkspaceReplacePreviewItem[];
+}
+
+export type SymbolKindExt =
+  | 'function'
+  | 'class'
+  | 'interface'
+  | 'type'
+  | 'const'
+  | 'method'
+  | 'route'
+  | 'model'
+  | 'section'
+  | 'property';
+
+export interface FileSymbolOutlineItem {
+  name: string;
+  kind: SymbolKindExt;
+  filePath: string;
+  line: number;
+  endLine?: number;
+  column: number;
+  exported: boolean;
+  containerName?: string;
+}
+
+export interface FileImportLink {
+  specifier: string;
+  line: number;
+  resolvedPath: string | null;
+  kind: 'internal' | 'external' | 'unresolved';
+  importedNames: string[];
+}
+
+export interface CodeReferenceMatch {
+  filePath: string;
+  line: number;
+  column: number;
+  lineText: string;
+  isDefinition: boolean;
+}
+
+export interface CodeNavigationResult {
+  supported: boolean;
+  language: string;
+  unsupportedReason: string | null;
+  definitions: FileSymbolOutlineItem[];
+  references: CodeReferenceMatch[];
+}
+
+export interface FileOutlineResponse {
+  filePath: string;
+  language: string;
+  supported: boolean;
+  unsupportedReason: string | null;
+  symbols: FileSymbolOutlineItem[];
+  imports: FileImportLink[];
+}
+
+export type DiagnosticSeverity = 'error' | 'warning' | 'info';
+
+export type DiagnosticCategory =
+  | 'syntax_error'
+  | 'typescript'
+  | 'missing_dependency'
+  | 'broken_import'
+  | 'unused_file'
+  | 'circular_dependency'
+  | 'large_file'
+  | 'duplicate_code'
+  | 'workspace_config';
+
+export interface DiagnosticItem {
+  id: string;
+  severity: DiagnosticSeverity;
+  category: DiagnosticCategory;
+  code: string;
+  filePath: string;
+  line: number;
+  column: number;
+  message: string;
+  source: string;
+}
+
+export interface WorkspaceDiagnosticsReport {
+  projectId: string;
+  generatedAt: string;
+  durationMs: number;
+  filesScanned: number;
+  typeCheckAttempted: boolean;
+  typeCheckSupported: boolean;
+  typeCheckNote: string | null;
+  counts: {
+    error: number;
+    warning: number;
+    info: number;
+    total: number;
+  };
+  items: DiagnosticItem[];
+  usesExternalAiApi: false;
+}
+
+export type ExtensionPermission =
+  | 'workspace:read'
+  | 'editor:commands'
+  | 'ui:panels'
+  | 'diagnostics:read'
+  | 'templates:register';
+
+export interface ExtensionSettingField {
+  key: string;
+  label: string;
+  type: 'boolean' | 'string' | 'number' | 'select';
+  defaultValue: boolean | string | number;
+  options?: string[];
+  description?: string;
+}
+
+export interface LocalExtensionManifest {
+  id: string;
+  name: string;
+  version: string;
+  description: string;
+  author: string;
+  minSmartCodeVersion: string;
+  permissions: ExtensionPermission[];
+  contributes?: {
+    commands?: Array<{ id: string; title: string; shortcut?: string }>;
+    settings?: ExtensionSettingField[];
+  };
+}
+
+export interface LocalExtensionRecord {
+  id: string;
+  name: string;
+  version: string;
+  description: string;
+  author: string;
+  minSmartCodeVersion: string;
+  sourceType: 'builtin' | 'local_package';
+  sourcePath: string;
+  permissions: ExtensionPermission[];
+  manifest: LocalExtensionManifest;
+  settingsValues: Record<string, boolean | string | number>;
+  enabled: boolean;
+  executionNotice: string;
+  installedAt: string;
+  updatedAt: string;
+}
+
+export type ProjectTemplateId =
+  | 'nodejs'
+  | 'react_vite'
+  | 'express'
+  | 'python'
+  | 'python_fastapi'
+  | 'html_css_js'
+  | 'typescript';
+
+export interface ProjectTemplateFilePreview {
+  path: string;
+  content: string;
+}
+
+export interface ProjectTemplateDefinition {
+  id: ProjectTemplateId;
+  name: string;
+  description: string;
+  techStack: string[];
+  defaultCommand: string;
+  files: ProjectTemplateFilePreview[];
+}
+
+export interface ProjectTemplatePreviewResponse {
+  template: ProjectTemplateDefinition;
+  projectName: string;
+  slug: string;
+  targetPath: string;
+  exists: boolean;
+  conflicts: string[];
+  canCreate: boolean;
+}
+
+export interface IdeLayoutPreferences {
+  sidebarWidth: number;
+  explorerWidth: number;
+  bottomPanelHeight: number;
+  rightPanelWidth: number;
+  showSidebar: boolean;
+  showExplorer: boolean;
+  showBottomPanel: boolean;
+  bottomPanelTab: 'terminal' | 'diagnostics' | 'problems';
+  showRightPanel: boolean;
+  rightPanelTab: 'outline' | 'search' | 'git' | 'intelligence';
+  editorFocusMode: boolean;
+  fullscreenWorkspace: boolean;
+}
+
+export interface KeyboardShortcutBinding {
+  commandId: string;
+  label: string;
+  category: string;
+  keys: string;
+  defaultKeys: string;
+}
+
 
 
 

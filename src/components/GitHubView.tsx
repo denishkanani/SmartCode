@@ -60,6 +60,9 @@ export function GitHubView({ project, onProjectCloned, onRefreshDashboard }: Git
   const [connecting, setConnecting] = useState(false);
   const [verifyingToken, setVerifyingToken] = useState(false);
   const [resolvingApprovalId, setResolvingApprovalId] = useState<string | null>(null);
+  const [quickBranchOpen, setQuickBranchOpen] = useState(false);
+  const [quickBranchName, setQuickBranchName] = useState('');
+  const [switchingBranch, setSwitchingBranch] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -229,6 +232,52 @@ export function GitHubView({ project, onProjectCloned, onRefreshDashboard }: Git
     }
   };
 
+  const handleQuickCheckoutBranch = async (branchName: string) => {
+    if (!project || !branchName || branchName === gitStatus?.branch) return;
+    setSwitchingBranch(true);
+    setError(null);
+    try {
+      const res = await apiRequest<{ git: GitLocalStatus }>(
+        `/api/projects/${project.id}/git/branch`,
+        {
+          method: 'POST',
+          body: { name: branchName, mode: 'checkout', confirmWithUncommitted: false },
+        },
+      );
+      setGitStatus(res.git);
+      setNotice(`Switched to branch "${res.git.branch}".`);
+      onRefreshDashboard();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to switch branch (check uncommitted changes in Branches tab).');
+    } finally {
+      setSwitchingBranch(false);
+    }
+  };
+
+  const handleQuickCreateBranch = async () => {
+    if (!project || !quickBranchName.trim()) return;
+    setSwitchingBranch(true);
+    setError(null);
+    try {
+      const res = await apiRequest<{ git: GitLocalStatus }>(
+        `/api/projects/${project.id}/git/branch`,
+        {
+          method: 'POST',
+          body: { name: quickBranchName.trim(), mode: 'create' },
+        },
+      );
+      setGitStatus(res.git);
+      setQuickBranchName('');
+      setQuickBranchOpen(false);
+      setNotice(`Created and checked out branch "${res.git.branch}".`);
+      onRefreshDashboard();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to create branch');
+    } finally {
+      setSwitchingBranch(false);
+    }
+  };
+
   if (!project) {
     return (
       <div className="p-8 bg-[#111827] border border-slate-800/80 rounded-xl text-sm text-slate-400">
@@ -323,13 +372,39 @@ export function GitHubView({ project, onProjectCloned, onRefreshDashboard }: Git
 
         {/* Git Dashboard Summary Metrics */}
         {gitStatus?.isGitRepo ? (
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 pt-4 border-t border-slate-800/80 text-xs">
-            <div className="p-2.5 bg-[#0B0F17] border border-slate-800 rounded-lg">
-              <div className="text-[11px] text-slate-400">Active Branch</div>
-              <div className="mt-0.5 font-mono text-emerald-400 font-semibold truncate">
-                {gitStatus.branch || 'HEAD'}
+          <div className="space-y-3 pt-4 border-t border-slate-800/80 text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+              <div className="p-2.5 bg-[#0B0F17] border border-slate-800 rounded-lg">
+                <div className="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>Active Branch</span>
+                  <button
+                    type="button"
+                    onClick={() => setQuickBranchOpen((v) => !v)}
+                    className="text-[10px] text-[#60A5FA] hover:underline"
+                  >
+                    + New
+                  </button>
+                </div>
+                <select
+                  aria-label="Switch active Git branch"
+                  disabled={switchingBranch}
+                  value={gitStatus.branch || ''}
+                  onChange={(e) => void handleQuickCheckoutBranch(e.target.value)}
+                  className="mt-1 w-full bg-[#111827] border border-slate-700/80 rounded px-1.5 py-0.5 font-mono text-emerald-400 font-semibold focus:outline-none"
+                >
+                  {(gitStatus.branchDetails || []).filter((b) => !b.remote).length > 0 ? (
+                    (gitStatus.branchDetails || [])
+                      .filter((b) => !b.remote)
+                      .map((b) => (
+                        <option key={b.name} value={b.name}>
+                          {b.name}
+                        </option>
+                      ))
+                  ) : (
+                    <option value={gitStatus.branch || 'HEAD'}>{gitStatus.branch || 'HEAD'}</option>
+                  )}
+                </select>
               </div>
-            </div>
             <div className="p-2.5 bg-[#0B0F17] border border-slate-800 rounded-lg">
               <div className="text-[11px] text-slate-400">Upstream Sync</div>
               <div className="mt-0.5 font-mono text-slate-200 truncate">
@@ -357,12 +432,40 @@ export function GitHubView({ project, onProjectCloned, onRefreshDashboard }: Git
                 {gitStatus.commits[0] ? `${gitStatus.commits[0].hash} ${gitStatus.commits[0].message}` : 'None'}
               </div>
             </div>
-            <div className="p-2.5 bg-[#0B0F17] border border-slate-800 rounded-lg">
-              <div className="text-[11px] text-slate-400">Remote Repository</div>
-              <div className="mt-0.5 font-mono text-slate-200 truncate">
-                {gitStatus.ownerRepo || (gitStatus.remoteUrl ? 'Custom remote' : 'Local only')}
+              <div className="p-2.5 bg-[#0B0F17] border border-slate-800 rounded-lg">
+                <div className="text-[11px] text-slate-400">Remote Repository</div>
+                <div className="mt-0.5 font-mono text-slate-200 truncate">
+                  {gitStatus.ownerRepo || (gitStatus.remoteUrl ? 'Custom remote' : 'Local only')}
+                </div>
               </div>
             </div>
+            {quickBranchOpen && (
+              <div className="p-2.5 bg-[#0B0F17] border border-slate-800 rounded-lg flex flex-wrap items-center gap-2">
+                <span className="text-slate-400">Create branch from {gitStatus.branch || 'HEAD'}:</span>
+                <input
+                  type="text"
+                  value={quickBranchName}
+                  onChange={(e) => setQuickBranchName(e.target.value)}
+                  placeholder="feature/my-change"
+                  className="px-2.5 py-1 bg-[#111827] border border-slate-700 rounded font-mono text-white"
+                />
+                <button
+                  type="button"
+                  disabled={switchingBranch || !quickBranchName.trim()}
+                  onClick={() => void handleQuickCreateBranch()}
+                  className="px-3 py-1 bg-[#2563EB] hover:bg-[#3B82F6] disabled:opacity-40 text-white rounded font-medium"
+                >
+                  Create &amp; Checkout
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQuickBranchOpen(false)}
+                  className="px-2 py-1 text-slate-400 hover:text-white"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <div className="p-4 bg-[#0B0F17] border border-slate-800 rounded-lg flex flex-wrap items-center justify-between gap-3">

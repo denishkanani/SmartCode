@@ -98,6 +98,7 @@ export function SourceControlPanel({
 }: SourceControlPanelProps) {
   const [selectedFile, setSelectedFile] = useState<string>('');
   const [diffStagedMode, setDiffStagedMode] = useState(false);
+  const [diffRenderMode, setDiffRenderMode] = useState<'inline' | 'side_by_side'>('inline');
   const [compareBaseRef, setCompareBaseRef] = useState('');
   const [compareTargetRef, setCompareTargetRef] = useState('');
   const [diffResult, setDiffResult] = useState<GitFileDiffResult | null>(null);
@@ -626,6 +627,28 @@ export function SourceControlPanel({
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
+                onClick={() => setDiffRenderMode('inline')}
+                className={`px-2 py-1 text-[11px] font-medium rounded-md ${
+                  diffRenderMode === 'inline'
+                    ? 'bg-slate-700 text-white'
+                    : 'bg-[#0B0F17] text-slate-400 border border-slate-800'
+                }`}
+              >
+                Inline
+              </button>
+              <button
+                type="button"
+                onClick={() => setDiffRenderMode('side_by_side')}
+                className={`px-2 py-1 text-[11px] font-medium rounded-md ${
+                  diffRenderMode === 'side_by_side'
+                    ? 'bg-slate-700 text-white'
+                    : 'bg-[#0B0F17] text-slate-400 border border-slate-800'
+                }`}
+              >
+                Side-by-Side
+              </button>
+              <button
+                type="button"
                 onClick={() => void loadFileDiff(selectedFile || undefined, false)}
                 className={`px-2.5 py-1 text-[11px] font-medium rounded-md ${
                   !diffStagedMode && !showFileHistory
@@ -742,8 +765,96 @@ export function SourceControlPanel({
                 </div>
               </div>
 
-              {/* Hunk-by-hunk stageable view when a single unstaged file is active */}
-              {hunks.length > 0 && selectedFile && selectedFile !== 'Working Tree' ? (
+              {/* Side-by-Side OR Inline / Hunk-by-Hunk Diff */}
+              {diffRenderMode === 'side_by_side' ? (
+                <div className="bg-[#0B0F17] border border-slate-800 rounded-lg overflow-auto max-h-[460px]">
+                  <div className="grid grid-cols-2 border-b border-slate-800 bg-[#0E1420] text-[11px] font-mono text-slate-400">
+                    <div className="px-3 py-1.5 border-r border-slate-800">Base / Before</div>
+                    <div className="px-3 py-1.5">Modified / After</div>
+                  </div>
+                  <div className="font-mono text-xs divide-y divide-slate-800/40">
+                    {(() => {
+                      const rows: Array<{ left: string; leftType: string; right: string; rightType: string }> = [];
+                      const lines = (diffResult.diffText || '').split('\n');
+                      let i = 0;
+                      while (i < lines.length) {
+                        const ln = lines[i]!;
+                        if (ln.startsWith('diff --git') || ln.startsWith('index ') || ln.startsWith('---') || ln.startsWith('+++')) {
+                          i++;
+                          continue;
+                        }
+                        if (ln.startsWith('@@ ')) {
+                          rows.push({ left: ln, leftType: 'hunk', right: ln, rightType: 'hunk' });
+                          i++;
+                          continue;
+                        }
+                        if (ln.startsWith('-')) {
+                          const removed: string[] = [];
+                          while (i < lines.length && lines[i]!.startsWith('-') && !lines[i]!.startsWith('---')) {
+                            removed.push(lines[i]!.slice(1));
+                            i++;
+                          }
+                          const added: string[] = [];
+                          while (i < lines.length && lines[i]!.startsWith('+') && !lines[i]!.startsWith('+++')) {
+                            added.push(lines[i]!.slice(1));
+                            i++;
+                          }
+                          const max = Math.max(removed.length, added.length);
+                          for (let k = 0; k < max; k++) {
+                            rows.push({
+                              left: removed[k] ?? '',
+                              leftType: k < removed.length ? 'del' : 'empty',
+                              right: added[k] ?? '',
+                              rightType: k < added.length ? 'add' : 'empty',
+                            });
+                          }
+                          continue;
+                        }
+                        if (ln.startsWith('+')) {
+                          rows.push({ left: '', leftType: 'empty', right: ln.slice(1), rightType: 'add' });
+                          i++;
+                          continue;
+                        }
+                        rows.push({ left: ln.startsWith(' ') ? ln.slice(1) : ln, leftType: 'ctx', right: ln.startsWith(' ') ? ln.slice(1) : ln, rightType: 'ctx' });
+                        i++;
+                      }
+                      if (rows.length === 0) {
+                        return <div className="p-4 text-slate-500">(No textual differences)</div>;
+                      }
+                      return rows.map((r, idx) => (
+                        <div key={idx} className="grid grid-cols-2">
+                          <div
+                            className={`px-2 py-0.5 whitespace-pre-wrap break-all border-r border-slate-800 ${
+                              r.leftType === 'del'
+                                ? 'bg-rose-950/45 text-rose-300'
+                                : r.leftType === 'hunk'
+                                  ? 'bg-slate-900 text-sky-300'
+                                  : r.leftType === 'empty'
+                                    ? 'bg-slate-950/60'
+                                    : 'text-slate-400'
+                            }`}
+                          >
+                            {r.left}
+                          </div>
+                          <div
+                            className={`px-2 py-0.5 whitespace-pre-wrap break-all ${
+                              r.rightType === 'add'
+                                ? 'bg-emerald-950/45 text-emerald-300'
+                                : r.rightType === 'hunk'
+                                  ? 'bg-slate-900 text-sky-300'
+                                  : r.rightType === 'empty'
+                                    ? 'bg-slate-950/60'
+                                    : 'text-slate-400'
+                            }`}
+                          >
+                            {r.right}
+                          </div>
+                        </div>
+                      ));
+                    })()}
+                  </div>
+                </div>
+              ) : hunks.length > 0 && selectedFile && selectedFile !== 'Working Tree' ? (
                 <div className="space-y-3 max-h-[460px] overflow-y-auto">
                   {hunks.map((hunk) => (
                     <div
